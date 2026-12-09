@@ -238,28 +238,40 @@ impl Restart {
 pub fn install(release: &Release, kind: &InstallKind, progress: Arc<Progress>) -> Result<Restart, String> {
     let name = kind.asset_name(&release.version).ok_or_else(|| tr!("update.err.manual"))?;
     let asset = release.assets.iter().find(|a| a.name == name).ok_or_else(|| tr!("update.err.noasset", name = name))?;
-    let work = std::env::temp_dir().join(format!("boxsentry-update-{}", release.version));
-    let _ = fs::remove_dir_all(&work);
-    fs::create_dir_all(&work).map_err(|e| e.to_string())?;
-    let file = download(release, asset, &work, &progress)?;
     let exe = std::env::current_exe().map_err(|e| e.to_string())?;
+    // Dove scaricare. Su Windows si evita la cartella temporanea: un programma che scarica un
+    // eseguibile in %TEMP% e lo avvia è proprio il comportamento che gli antivirus associano
+    // ai virus. L'installer va nella cartella Download, la versione portabile accanto a sé.
+    let work = match kind {
+        InstallKind::WindowsInstalled => dirs::download_dir().unwrap_or_else(std::env::temp_dir),
+        InstallKind::WindowsPortable | InstallKind::LinuxPortable => {
+            exe.parent().map(Path::to_path_buf).ok_or_else(|| tr!("update.err.manual"))?
+        }
+        _ => {
+            let w = std::env::temp_dir().join(format!("boxsentry-update-{}", release.version));
+            let _ = fs::remove_dir_all(&w);
+            fs::create_dir_all(&w).map_err(|e| e.to_string())?;
+            w
+        }
+    };
+    let file = download(release, asset, &work, &progress)?;
 
     match kind {
         InstallKind::WindowsPortable => {
-            let new_exe = extract_zip_file(&file, "BoxSentry.exe", &work)?;
-            self_replace::self_replace(&new_exe).map_err(|e| e.to_string())?;
+            let new_exe = extract_zip_file(&file, "BoxSentry.exe", &work);
+            let _ = fs::remove_file(&file);
+            swap_exe(&exe, &new_exe?)?;
             Ok(Restart::Launch(exe, vec![]))
         }
         InstallKind::WindowsInstalled => {
-            // L'installer chiude BoxSentry, sostituisce i file e lo riavvia.
-            Ok(Restart::Launch(
-                file,
-                ["/SILENT", "/SP-", "/SUPPRESSMSGBOXES", "/NORESTART", "/CLOSEAPPLICATIONS"].iter().map(|s| s.to_string()).collect(),
-            ))
+            // Si avvia l'installer normale, visibile, come se lo apriste voi dalla cartella
+            // Download: nessuna installazione silenziosa in background.
+            Ok(Restart::Launch(file, vec![]))
         }
         InstallKind::LinuxPortable => {
-            let new_exe = extract_tar_file(&file, "boxsentry", &work)?;
-            self_replace::self_replace(&new_exe).map_err(|e| e.to_string())?;
+            let new_exe = extract_tar_file(&file, "boxsentry", &work);
+            let _ = fs::remove_file(&file);
+            swap_exe(&exe, &new_exe?)?;
             Ok(Restart::Launch(exe, vec![]))
         }
         InstallKind::AppImage(target) => {
@@ -309,6 +321,38 @@ pub fn install(release: &Release, kind: &InstallKind, progress: Arc<Progress>) -
             Ok(Restart::OpenMacApp(bundle.clone()))
         }
         InstallKind::Manual => Err(tr!("update.err.manual")),
+    }
+}
+
+/// Nome della copia vecchia lasciata accanto all'eseguibile durante l'aggiornamento.
+fn old_exe_path(exe: &Path) -> PathBuf {
+    exe.with_file_name(format!("{}.old", exe.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default()))
+}
+
+/// Mette la nuova versione al posto di quella in uso con due semplici rinomine nella stessa
+/// cartella: niente copie in cartelle temporanee né processi di appoggio.
+/// Su Windows un eseguibile in uso non si può sovrascrivere ma si può rinominare.
+fn swap_exe(exe: &Path, new_exe: &Path) -> Result<(), String> {
+    set_executable(new_exe);
+    let old = old_exe_path(exe);
+    let _ = fs::remove_file(&old);
+    if cfg!(windows) {
+        fs::rename(exe, &old).map_err(|e| tr!("update.err.write", error = e))?;
+        if let Err(e) = fs::rename(new_exe, exe) {
+            let _ = fs::rename(&old, exe); // ripristina la versione precedente
+            return Err(tr!("update.err.write", error = e));
+        }
+    } else {
+        // Su Linux la rinomina sostituisce il file anche se è in esecuzione.
+        fs::rename(new_exe, exe).map_err(|e| tr!("update.err.write", error = e))?;
+    }
+    Ok(())
+}
+
+/// All'avvio cancella la copia vecchia rimasta dall'ultimo aggiornamento.
+pub fn cleanup_old() {
+    if let Ok(exe) = std::env::current_exe() {
+        let _ = fs::remove_file(old_exe_path(&exe));
     }
 }
 
@@ -430,5 +474,20 @@ mod tests {
         }
         let out = extract_tar_file(&tp, "boxsentry", &dir).unwrap();
         assert_eq!(fs::read(out).unwrap(), b"bin");
+    }
+
+    #[test]
+    fn sostituzione_eseguibile() {
+        let dir = std::env::temp_dir().join("boxsentry-test-swap");
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).unwrap();
+        let exe = dir.join("boxsentry");
+        let new = dir.join("new-boxsentry");
+        fs::write(&exe, b"old").unwrap();
+        fs::write(&new, b"new").unwrap();
+        swap_exe(&exe, &new).unwrap();
+        assert_eq!(fs::read(&exe).unwrap(), b"new");
+        assert!(!new.exists());
+        assert_eq!(old_exe_path(&exe), dir.join("boxsentry.old"));
     }
 }

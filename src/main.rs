@@ -17,6 +17,7 @@ mod util;
 use model::Finding;
 
 fn main() -> eframe::Result {
+    updater::cleanup_old();
     let config = config::Config::load();
     i18n::init();
     if let Some(lang) = &config.language {

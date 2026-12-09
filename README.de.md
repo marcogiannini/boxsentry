@@ -71,7 +71,7 @@ Laden Sie die neueste Version auf der Seite [Releases](https://github.com/marcog
 | macOS 11+ (Intel und Apple Silicon) | `BoxSentry-X.Y.Z-macos-universal.zip` | `BoxSentry-X.Y.Z-macos-universal.dmg` |
 | Linux x86_64 | `BoxSentry-X.Y.Z-linux-x86_64.AppImage` / `.tar.gz` | `.deb` (Ubuntu/Debian) / `.rpm` (Fedora) |
 
-**Windows:** SmartScreen kann eine Warnung anzeigen, weil die Programmdatei nicht signiert ist: Klicken Sie auf „Weitere Informationen“ → „Trotzdem ausführen“. Das Installationsprogramm benötigt keine Administratorrechte (es installiert für den aktuellen Benutzer) und lässt sich über Einstellungen → Apps deinstallieren.
+**Windows:** SmartScreen kann eine Warnung anzeigen, weil die Programmdatei nicht signiert ist: Klicken Sie auf „Weitere Informationen“ → „Trotzdem ausführen“. Das Installationsprogramm benötigt keine Administratorrechte (es installiert für den aktuellen Benutzer) und lässt sich über Einstellungen → Apps deinstallieren. Manche Virenscanner (zum Beispiel Bitdefender) können ein neues, unsigniertes Programm fälschlich melden: Sie können die Datei mit `SHA256SUMS.txt` prüfen und den Fehlalarm dem Hersteller des Virenscanners melden.
 
 **macOS:** Die App ist nicht mit einem Apple-Zertifikat signiert. Klicken Sie beim ersten Start mit der rechten Maustaste auf BoxSentry → Öffnen, oder gehen Sie zu Systemeinstellungen → Datenschutz & Sicherheit → Trotzdem öffnen.
 

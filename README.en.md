@@ -71,7 +71,7 @@ Download the latest version from the [Releases](https://github.com/marcogiannini
 | macOS 11+ (Intel and Apple Silicon) | `BoxSentry-X.Y.Z-macos-universal.zip` | `BoxSentry-X.Y.Z-macos-universal.dmg` |
 | Linux x86_64 | `BoxSentry-X.Y.Z-linux-x86_64.AppImage` / `.tar.gz` | `.deb` (Ubuntu/Debian) / `.rpm` (Fedora) |
 
-**Windows:** SmartScreen may show a warning because the executable is not signed: click «More info» → «Run anyway». The installer does not need administrator rights (it installs for the current user) and can be uninstalled from Settings → Apps.
+**Windows:** SmartScreen may show a warning because the executable is not signed: click «More info» → «Run anyway». The installer does not need administrator rights (it installs for the current user) and can be uninstalled from Settings → Apps. Some antivirus products (Bitdefender, for example) may wrongly flag a new, unsigned program: you can verify the file against `SHA256SUMS.txt` and report the false positive to the antivirus vendor.
 
 **macOS:** the app is not signed with an Apple certificate. On first launch right-click BoxSentry → Open, or go to System Settings → Privacy & Security → Open Anyway.
 

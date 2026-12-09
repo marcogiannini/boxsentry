@@ -32,7 +32,9 @@ pub fn powershell(script: &str) -> Option<String> {
         "[Console]::OutputEncoding=[Text.Encoding]::UTF8; $ErrorActionPreference='Stop'; try {{ {script} }} catch {{ }}"
     );
     let out = Command::new("powershell")
-        .args(["-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-Command", &wrapped])
+        // Niente "-ExecutionPolicy Bypass": con -Command non serve (vale solo per i file di
+        // script) ed è uno dei segnali che gli antivirus associano ai programmi malevoli.
+        .args(["-NoProfile", "-NonInteractive", "-Command", &wrapped])
         .creation_flags(CREATE_NO_WINDOW)
         .output()
         .ok()?;
