@@ -1,126 +1,271 @@
-# Compila BoxSentry per Windows, macOS e Linux.
-# - A ogni push su main: compila e conserva i pacchetti come "artifact" dell'esecuzione.
-# - Con un tag che inizia con "v" (es. v0.1.0): pubblica anche la Release con tutti i file.
-# Si può avviare anche a mano da GitHub → Actions → Release → Run workflow.
-name: Release
+# Compila BoxSentry per Windows, macOS e Linux, in versione portabile e installabile.
+#
+# Tutto è automatico:
+# - a ogni push su main GitHub compila tutti i pacchetti;
+# - se la versione scritta in Cargo.toml non è ancora stata pubblicata,
+#   crea da solo il tag (es. v0.1.0) e la Release con tutti i file.
+# Per pubblicare una nuova versione basta cambiare "version" in Cargo.toml e fare push.
+#
+# Pacchetti prodotti:
+#   Windows  portabile: BoxSentry-X.Y.Z-windows-x64-portable.zip
+#            installabile: BoxSentry-X.Y.Z-windows-x64-setup.exe
+#   macOS    portabile: BoxSentry-X.Y.Z-macos-universal.zip
+#            installabile: BoxSentry-X.Y.Z-macos-universal.dmg
+#   Linux    portabile: BoxSentry-X.Y.Z-linux-x86_64.AppImage e .tar.gz
+#            installabile: .deb (Ubuntu/Debian) e .rpm (Fedora)
+name: Build e Release
 
 on:
   push:
     branches: [main]
-    tags: ["v*"]
+  pull_request:
   workflow_dispatch:
 
 permissions:
   contents: write
 
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   CARGO_TERM_COLOR: always
 
 jobs:
+  version:
+    name: Versione
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.v.outputs.version }}
+      tag: ${{ steps.v.outputs.tag }}
+      release: ${{ steps.v.outputs.release }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: v
+        name: Legge la versione e controlla se è già pubblicata
+        run: |
+          VERSION=$(grep -m1 '^version' Cargo.toml | cut -d '"' -f2)
+          TAG="v${VERSION}"
+          RELEASE=false
+          if [ "${{ github.event_name }}" != "pull_request" ] && [ "${{ github.ref }}" = "refs/heads/main" ]; then
+            if git ls-remote --exit-code --tags origin "refs/tags/${TAG}" >/dev/null 2>&1; then
+              echo "La versione ${TAG} è già pubblicata: compilo senza creare una nuova Release."
+            else
+              echo "Nuova versione ${TAG}: verrà creata la Release."
+              RELEASE=true
+            fi
+          fi
+          echo "version=${VERSION}" >> "$GITHUB_OUTPUT"
+          echo "tag=${TAG}" >> "$GITHUB_OUTPUT"
+          echo "release=${RELEASE}" >> "$GITHUB_OUTPUT"
+
   test:
+    name: Controlli e test
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: clippy
+      - uses: Swatinem/rust-cache@v2
       - name: Dipendenze di sistema
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
 
   linux:
-    needs: test
+    name: Linux (AppImage, tar.gz, deb, rpm)
+    needs: [version, test]
     runs-on: ubuntu-22.04 # glibc più vecchia = compatibile con più distribuzioni
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - name: Dipendenze di sistema
-        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev
-      - run: cargo install cargo-deb cargo-generate-rpm
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev libfuse2
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-deb,cargo-generate-rpm
       - run: cargo build --release
-      - run: cargo deb --no-build
-      - run: cargo generate-rpm
-      - name: Archivio tar.gz
+      - name: Pacchetti installabili (.deb e .rpm)
         run: |
           mkdir -p dist
-          tar -czf dist/boxsentry-linux-x86_64.tar.gz -C target/release boxsentry -C ../../assets boxsentry.desktop boxsentry.png
-          cp target/debian/*.deb dist/
-          cp target/generate-rpm/*.rpm dist/
+          cargo deb --no-build --output dist/
+          cargo generate-rpm --output dist/
+      - name: Versione portabile (.tar.gz)
+        run: |
+          NAME="BoxSentry-${VERSION}-linux-x86_64"
+          mkdir -p "$NAME"
+          cp target/release/boxsentry LICENSE README.md assets/boxsentry.desktop assets/boxsentry.png "$NAME/"
+          touch "$NAME/portable"
+          tar -czf "dist/${NAME}.tar.gz" "$NAME"
+      - name: Versione portabile (AppImage)
+        run: |
+          APPDIR=BoxSentry.AppDir
+          mkdir -p $APPDIR/usr/bin $APPDIR/usr/share/applications $APPDIR/usr/share/icons/hicolor/256x256/apps
+          cp target/release/boxsentry $APPDIR/usr/bin/
+          cp assets/boxsentry.desktop $APPDIR/usr/share/applications/
+          cp assets/boxsentry.png $APPDIR/usr/share/icons/hicolor/256x256/apps/
+          cp assets/boxsentry.desktop assets/boxsentry.png $APPDIR/
+          ln -s boxsentry.png $APPDIR/.DirIcon
+          printf '#!/bin/sh\nHERE="$(dirname "$(readlink -f "$0")")"\nexec "$HERE/usr/bin/boxsentry" "$@"\n' > $APPDIR/AppRun
+          chmod +x $APPDIR/AppRun
+          wget -q https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool-x86_64.AppImage
+          ARCH=x86_64 APPIMAGE_EXTRACT_AND_RUN=1 ./appimagetool-x86_64.AppImage --no-appstream $APPDIR "dist/BoxSentry-${VERSION}-linux-x86_64.AppImage"
+      - run: ls -la dist
       - uses: actions/upload-artifact@v4
         with:
           name: linux
           path: dist/*
 
   windows:
-    needs: test
+    name: Windows (portabile e setup)
+    needs: [version, test]
     runs-on: windows-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
       - run: cargo build --release
-      - name: Archivio zip
+      - name: Versione portabile (.zip)
         shell: pwsh
         run: |
-          New-Item -ItemType Directory -Force dist | Out-Null
-          Compress-Archive -Path target/release/boxsentry.exe -DestinationPath dist/boxsentry-windows-x86_64.zip
+          $name = "BoxSentry-$env:VERSION-windows-x64-portable"
+          New-Item -ItemType Directory -Force dist, $name | Out-Null
+          Copy-Item target/release/boxsentry.exe "$name/BoxSentry.exe"
+          Copy-Item LICENSE "$name/LICENSE.txt"
+          Copy-Item README.md "$name/"
+          New-Item -ItemType File "$name/portable" | Out-Null
+          Compress-Archive -Path $name -DestinationPath "dist/$name.zip"
+      - name: Versione installabile (setup .exe)
+        shell: pwsh
+        run: |
+          $iscc = "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress | Out-Null }
+          & $iscc "/DAppVersion=$env:VERSION" installer\boxsentry.iss
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - run: Get-ChildItem dist
+        shell: pwsh
       - uses: actions/upload-artifact@v4
         with:
           name: windows
           path: dist/*
 
   macos:
-    needs: test
-    strategy:
-      matrix:
-        arch: [aarch64, x86_64]
+    name: macOS (zip e dmg, Intel + Apple Silicon)
+    needs: [version, test]
     runs-on: macos-latest
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
     steps:
       - uses: actions/checkout@v4
       - uses: dtolnay/rust-toolchain@stable
         with:
-          targets: ${{ matrix.arch }}-apple-darwin
-      - run: cargo build --release --target ${{ matrix.arch }}-apple-darwin
-      - name: Pacchetto BoxSentry.app
+          targets: aarch64-apple-darwin, x86_64-apple-darwin
+      - uses: Swatinem/rust-cache@v2
+      - name: Compila per Apple Silicon e Intel
         run: |
-          APP=dist/BoxSentry.app
+          cargo build --release --target aarch64-apple-darwin
+          cargo build --release --target x86_64-apple-darwin
+          lipo -create -output boxsentry \
+            target/aarch64-apple-darwin/release/boxsentry \
+            target/x86_64-apple-darwin/release/boxsentry
+      - name: Crea BoxSentry.app
+        run: |
+          APP=BoxSentry.app
           mkdir -p $APP/Contents/MacOS $APP/Contents/Resources
-          cp target/${{ matrix.arch }}-apple-darwin/release/boxsentry $APP/Contents/MacOS/
+          cp boxsentry $APP/Contents/MacOS/
           mkdir icon.iconset
-          for s in 16 32 128 256; do sips -z $s $s assets/boxsentry.png --out icon.iconset/icon_${s}x${s}.png; done
+          for s in 16 32 128 256 512; do
+            sips -z $s $s assets/boxsentry-512.png --out icon.iconset/icon_${s}x${s}.png >/dev/null
+          done
+          for s in 16 32 128 256; do
+            d=$((s * 2))
+            sips -z $d $d assets/boxsentry-512.png --out icon.iconset/icon_${s}x${s}@2x.png >/dev/null
+          done
           iconutil -c icns icon.iconset -o $APP/Contents/Resources/boxsentry.icns
-          VERSION=$(grep -m1 '^version' Cargo.toml | cut -d '"' -f2)
           cat > $APP/Contents/Info.plist <<PLIST
           <?xml version="1.0" encoding="UTF-8"?>
           <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
           <plist version="1.0"><dict>
             <key>CFBundleName</key><string>BoxSentry</string>
+            <key>CFBundleDisplayName</key><string>BoxSentry</string>
             <key>CFBundleIdentifier</key><string>com.marcosbox.boxsentry</string>
             <key>CFBundleExecutable</key><string>boxsentry</string>
             <key>CFBundleIconFile</key><string>boxsentry</string>
             <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+            <key>CFBundleVersion</key><string>${VERSION}</string>
             <key>CFBundlePackageType</key><string>APPL</string>
+            <key>LSMinimumSystemVersion</key><string>11.0</string>
             <key>NSHighResolutionCapable</key><true/>
+            <key>NSHumanReadableCopyright</key><string>© 2026 Marco Giannini - Marco's Box</string>
             <key>NSLocalNetworkUsageDescription</key><string>BoxSentry cerca telecamere e router nella tua rete locale.</string>
           </dict></plist>
           PLIST
           codesign --force --deep --sign - $APP
-          cd dist && zip -qry boxsentry-macos-${{ matrix.arch }}.zip BoxSentry.app && rm -rf BoxSentry.app
+      - name: Versione portabile (.zip) e installabile (.dmg)
+        run: |
+          mkdir -p dist
+          NAME="BoxSentry-${VERSION}-macos-universal"
+          ditto -c -k --keepParent BoxSentry.app "dist/${NAME}.zip"
+          mkdir dmg
+          cp -R BoxSentry.app dmg/
+          ln -s /Applications dmg/Applications
+          hdiutil create -volname "BoxSentry ${VERSION}" -srcfolder dmg -ov -format UDZO "dist/${NAME}.dmg"
+          ls -la dist
       - uses: actions/upload-artifact@v4
         with:
-          name: macos-${{ matrix.arch }}
+          name: macos
           path: dist/*
 
   release:
-    needs: [linux, windows, macos]
+    name: Pubblica la Release
+    needs: [version, linux, windows, macos]
+    if: needs.version.outputs.release == 'true'
     runs-on: ubuntu-latest
-    if: startsWith(github.ref, 'refs/tags/')
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      TAG: ${{ needs.version.outputs.tag }}
     steps:
+      - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with:
           path: dist
           merge-multiple: true
+      - name: Note della Release
+        run: |
+          {
+            if [ -f ".github/release-notes/${TAG}.md" ]; then
+              cat ".github/release-notes/${TAG}.md"
+              echo
+            fi
+            echo "## Download"
+            echo
+            echo "| Sistema | Portabile (non richiede installazione) | Installabile |"
+            echo "|---|---|---|"
+            echo "| **Windows** 10/11 (64 bit) | \`BoxSentry-${VERSION}-windows-x64-portable.zip\` | \`BoxSentry-${VERSION}-windows-x64-setup.exe\` |"
+            echo "| **macOS** 11+ (Intel e Apple Silicon) | \`BoxSentry-${VERSION}-macos-universal.zip\` | \`BoxSentry-${VERSION}-macos-universal.dmg\` |"
+            echo "| **Linux** (x86_64) | \`BoxSentry-${VERSION}-linux-x86_64.AppImage\` · \`.tar.gz\` | \`.deb\` (Ubuntu/Debian) · \`.rpm\` (Fedora) |"
+            echo
+            echo "**Windows:** SmartScreen può mostrare un avviso perché il programma non è firmato: «Ulteriori informazioni» → «Esegui comunque»."
+            echo
+            echo "**macOS:** al primo avvio fai clic destro su BoxSentry → Apri (oppure Impostazioni di Sistema → Privacy e sicurezza → Apri comunque)."
+            echo
+            echo "**Linux AppImage:** rendilo eseguibile con \`chmod +x BoxSentry-*.AppImage\` e avvialo."
+            echo
+            echo "Le versioni portabili salvano le impostazioni nella stessa cartella del programma."
+          } > RELEASE_NOTES.md
+          cat RELEASE_NOTES.md
       - uses: softprops/action-gh-release@v2
         with:
+          tag_name: ${{ needs.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: BoxSentry ${{ needs.version.outputs.tag }}
+          body_path: RELEASE_NOTES.md
           files: dist/*
-          generate_release_notes: true
+          fail_on_unmatched_files: true

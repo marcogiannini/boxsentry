@@ -1,5 +1,6 @@
 //! Impostazioni salvate sul computer (lingua scelta e chiave LeakCheck facoltativa).
-//! Percorso: cartella di configurazione dell'utente / boxsentry / config.json
+//! Percorso: cartella di configurazione dell'utente / boxsentry / config.json,
+//! oppure accanto all'eseguibile nella versione portabile.
 
 use std::path::PathBuf;
 
@@ -13,7 +14,18 @@ pub struct Config {
     pub leakcheck_key: String,
 }
 
+/// Versione portabile: se accanto all'eseguibile c'è il file `portable`,
+/// le impostazioni vengono salvate lì e non nella cartella dell'utente.
+fn portable_dir() -> Option<PathBuf> {
+    let exe = std::env::current_exe().ok()?;
+    let dir = exe.parent()?;
+    dir.join("portable").is_file().then(|| dir.to_path_buf())
+}
+
 fn path() -> Option<PathBuf> {
+    if let Some(dir) = portable_dir() {
+        return Some(dir.join("boxsentry-config.json"));
+    }
     dirs::config_dir().map(|d| d.join("boxsentry").join("config.json"))
 }
 

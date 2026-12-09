@@ -55,20 +55,19 @@ Dal terminale: `boxsentry --report report.html`
 
 ## Download
 
-I pacchetti si trovano nella pagina [Releases](https://github.com/marcogiannini/boxsentry/releases):
+Scarica l'ultima versione dalla pagina [Releases](https://github.com/marcogiannini/boxsentry/releases/latest). Per ogni sistema c'è una versione **portabile** (si avvia senza installare nulla e salva le impostazioni nella sua cartella) e una **installabile**.
 
-| Sistema | File |
-|---|---|
-| Windows | `boxsentry-windows-x86_64.zip` |
-| macOS Apple Silicon | `boxsentry-macos-aarch64.zip` |
-| macOS Intel | `boxsentry-macos-x86_64.zip` |
-| Ubuntu / Debian | `boxsentry_*.deb` |
-| Fedora | `boxsentry-*.rpm` |
-| Altre distribuzioni | `boxsentry-linux-x86_64.tar.gz` |
+| Sistema | Portabile | Installabile |
+|---|---|---|
+| Windows 10/11 (64 bit) | `BoxSentry-X.Y.Z-windows-x64-portable.zip` | `BoxSentry-X.Y.Z-windows-x64-setup.exe` |
+| macOS 11+ (Intel e Apple Silicon) | `BoxSentry-X.Y.Z-macos-universal.zip` | `BoxSentry-X.Y.Z-macos-universal.dmg` |
+| Linux x86_64 | `BoxSentry-X.Y.Z-linux-x86_64.AppImage` / `.tar.gz` | `.deb` (Ubuntu/Debian) / `.rpm` (Fedora) |
 
-**macOS:** l'app non è firmata con un certificato Apple. Al primo avvio fai clic destro su BoxSentry.app → Apri, oppure vai in Impostazioni di Sistema → Privacy e sicurezza → Apri comunque.
+**Windows:** SmartScreen potrebbe mostrare un avviso perché l'eseguibile non è firmato: clic su «Ulteriori informazioni» → «Esegui comunque». L'installer non richiede i permessi di amministratore (installa per l'utente corrente) e si può disinstallare da Impostazioni → App.
 
-**Windows:** SmartScreen potrebbe mostrare un avviso perché l'eseguibile non è firmato: clic su «Ulteriori informazioni» → «Esegui comunque».
+**macOS:** l'app non è firmata con un certificato Apple. Al primo avvio fai clic destro su BoxSentry → Apri, oppure vai in Impostazioni di Sistema → Privacy e sicurezza → Apri comunque.
+
+**Linux (AppImage):** `chmod +x BoxSentry-*.AppImage` e poi avvialo con un doppio clic.
 
 ## Compilare dai sorgenti
 
@@ -91,13 +90,13 @@ cargo run --release -- --report report.html     # report HTML
 
 ## Pubblicare una nuova versione
 
-1. Aggiorna `version` in `Cargo.toml`.
-2. Crea e invia il tag:
-   ```bash
-   git tag v0.1.0
-   git push origin v0.1.0
-   ```
-3. GitHub Actions compila per Windows, macOS (Intel e Apple Silicon) e Linux (.deb, .rpm, .tar.gz) e crea la Release con tutti i file.
+È tutto automatico con GitHub Actions:
+
+1. Aggiorna `version` in `Cargo.toml` (es. `0.2.0`).
+2. Facoltativo: scrivi le novità in `.github/release-notes/v0.2.0.md`.
+3. Fai commit e push su `main`.
+
+GitHub compila le versioni portabili e installabili per Windows, macOS e Linux, crea il tag `v0.2.0` e pubblica la Release con tutti i file. A ogni push i pacchetti vengono comunque compilati (scaricabili dalla scheda Actions); la Release viene creata solo quando la versione cambia.
 
 ## Traduzioni
 
