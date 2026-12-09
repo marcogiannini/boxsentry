@@ -362,8 +362,83 @@ fn scan_chromium(c: &Chromium, latest: &LatestVersions) -> Vec<Finding> {
             );
         }
         out.extend(chromium_extensions(&label, &profile));
+        out.extend(chromium_tracking(c.name, &label, &c.dir, &profile, &prefs));
     }
     out
+}
+
+// ---------------------------------------------------------------------------
+// Protezione dal tracciamento: cookie di terze parti, DNS cifrato, blocco della pubblicità
+// ---------------------------------------------------------------------------
+
+/// Estensioni open source che bloccano pubblicità e tracker (ID di Chrome Web Store / Edge).
+const CHROMIUM_BLOCKERS: &[&str] = &[
+    "cjpalhdlnbpafiamejdnhcphjbkeiagm", // uBlock Origin
+    "ddkjiahejlhfcafbddmgiahcphecmpfh", // uBlock Origin Lite
+    "odfafepnkmbhccpbejgmiehpchacaeak", // uBlock Origin (Edge)
+    "pkehgijcmpdhfbdbbnkijodmdjhbjlgp", // Privacy Badger
+    "bgnkhhnnamicmpeenaelnjfhikgbkllg", // AdGuard
+    "mlomiejdfkolichcflejclcbmpeaniij", // Ghostery
+];
+const FIREFOX_BLOCKERS: &[&str] = &["uBlock0@raymondhill.net", "jid1-MnnxcxisBPnSXQ@jetpack", "adguardadblocker@adguard.com", "firefox@ghostery.com"];
+
+/// Una sola scheda informativa per profilo, con le migliorie possibili.
+fn tracking_finding(label: &str, items: Vec<(String, String)>) -> Option<Finding> {
+    if items.is_empty() {
+        return None;
+    }
+    let detail = items.iter().map(|(d, _)| format!("• {d}")).collect::<Vec<_>>().join("\n");
+    let mut f = Finding::new(Category::Browser, Severity::Info, tr!("browser.track.title", label = label)).detail(detail);
+    for (_, a) in items {
+        f = f.advice(a);
+    }
+    Some(f)
+}
+
+fn chromium_tracking(browser: &str, label: &str, dir: &Path, profile: &Path, prefs: &Value) -> Option<Finding> {
+    // Brave blocca già pubblicità, tracker e cookie di terze parti di serie.
+    if browser.starts_with("Brave") {
+        return None;
+    }
+    let mut items = Vec::new();
+    let blocks_3p = prefs["profile"]["cookie_controls_mode"].as_u64() == Some(2) || prefs["profile"]["block_third_party_cookies"].as_bool() == Some(true);
+    if !blocks_3p {
+        items.push((tr!("browser.track.cookies"), tr!("browser.track.cookies.a_chromium")));
+    }
+    let local_state = read_json(&dir.join("Local State")).unwrap_or(Value::Null);
+    if local_state["dns_over_https"]["mode"].as_str() == Some("off") {
+        items.push((tr!("browser.track.doh"), tr!("browser.track.doh.a_chromium")));
+    }
+    // Vivaldi ha un blocco di tracker e pubblicità integrato.
+    if !browser.starts_with("Vivaldi") {
+        let has_blocker = CHROMIUM_BLOCKERS.iter().any(|id| profile.join("Extensions").join(id).is_dir());
+        if !has_blocker {
+            items.push((tr!("browser.track.blocker"), tr!("browser.track.blocker.a_chromium")));
+        }
+    }
+    tracking_finding(label, items)
+}
+
+fn firefox_tracking(browser: &str, label: &str, profile: &Path, prefs: &str) -> Option<Finding> {
+    let mut items = Vec::new();
+    let trr = prefs
+        .lines()
+        .find_map(|l| l.strip_prefix("user_pref(\"network.trr.mode\", "))
+        .and_then(|v| v.trim_end_matches(");").trim().parse::<u32>().ok())
+        .unwrap_or(0);
+    if !(trr == 2 || trr == 3) {
+        items.push((tr!("browser.track.doh"), tr!("browser.track.doh.a_firefox")));
+    }
+    if browser != "LibreWolf" {
+        let addons = read_json(&profile.join("extensions.json")).unwrap_or(Value::Null);
+        let has_blocker = addons["addons"].as_array().is_some_and(|a| {
+            a.iter().any(|x| x["active"].as_bool() == Some(true) && x["id"].as_str().is_some_and(|id| FIREFOX_BLOCKERS.contains(&id)))
+        });
+        if !has_blocker {
+            items.push((tr!("browser.track.blocker"), tr!("browser.track.blocker.a_firefox")));
+        }
+    }
+    tracking_finding(label, items)
 }
 
 /// Permessi che danno a un'estensione un controllo ampio sul browser.
@@ -508,6 +583,7 @@ fn scan_firefox(name: &str, base: &Path, latest: &LatestVersions) -> Vec<Finding
             );
         }
         out.extend(firefox_extensions(&label, &profile));
+        out.extend(firefox_tracking(name, &label, &profile, &prefs));
     }
     out
 }

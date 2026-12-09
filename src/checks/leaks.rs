@@ -188,7 +188,68 @@ pub fn check_email(email: &str) -> Vec<Finding> {
     if exposed(&breaches, "credit") || exposed(&breaches, "bank") {
         finding = finding.advice(tr!("leak.payment_exposed"));
     }
-    vec![finding.advice(tr!("leak.phishing"))]
+    let mut out = vec![finding.advice(tr!("leak.phishing"))];
+    out.extend(two_factor(&breaches));
+    out
+}
+
+// ---------------------------------------------------------------------------
+// Verifica in due passaggi per i servizi coinvolti (2fa.directory, open source)
+// ---------------------------------------------------------------------------
+
+/// Toglie "www." e il dominio di primo livello: "www.LinkedIn.com" → "linkedin".
+fn base_name(s: &str) -> String {
+    let s = s.trim().to_lowercase();
+    let s = s.strip_prefix("www.").unwrap_or(&s);
+    match s.rsplit_once('.') {
+        Some((a, tld)) if (2..=6).contains(&tld.len()) && tld.chars().all(|c| c.is_ascii_alphabetic()) => a.to_string(),
+        _ => s.to_string(),
+    }
+}
+
+/// Per ogni servizio coinvolto, il link alla guida per attivare la verifica in due passaggi.
+fn match_2fa(names: &[&str], directory: &Value) -> Vec<(String, String)> {
+    let mut out = Vec::new();
+    let Some(list) = directory.as_array() else { return out };
+    for name in names {
+        let key = base_name(name);
+        if key.len() < 3 {
+            continue;
+        }
+        let hit = list.iter().find(|e| {
+            let n = e[0].as_str().unwrap_or("").to_lowercase();
+            let d = &e[1];
+            let mut domains: Vec<String> = d["domain"].as_str().map(|x| vec![x.to_string()]).unwrap_or_default();
+            domains.extend(d["additional-domains"].as_array().into_iter().flatten().filter_map(|x| x.as_str().map(String::from)));
+            n == key || domains.iter().any(|x| base_name(x) == key)
+        });
+        if let Some(e) = hit {
+            let d = &e[1];
+            if d["tfa"].as_array().is_some_and(|a| !a.is_empty()) {
+                let link = d["documentation"].as_str().map(String::from).or_else(|| d["domain"].as_str().map(|x| format!("https://{x}"))).unwrap_or_default();
+                let label = e[0].as_str().unwrap_or(name).to_string();
+                if !out.iter().any(|(l, _): &(String, String)| *l == label) {
+                    out.push((label, link));
+                }
+            }
+        }
+    }
+    out
+}
+
+fn two_factor(breaches: &[Breach]) -> Option<Finding> {
+    let directory: Value = http().get("https://api.2fa.directory/v3/all.json").send().ok()?.json().ok()?;
+    let names: Vec<&str> = breaches.iter().map(|b| b.name.as_str()).collect();
+    let hits = match_2fa(&names, &directory);
+    if hits.is_empty() {
+        return None;
+    }
+    let lines: Vec<String> = hits.iter().map(|(n, l)| format!("• {n}: {l}")).collect();
+    Some(
+        f(Severity::Info, tr!("leak.tfa.title", n = hits.len()))
+            .detail(format!("{}\n{}", tr!("leak.tfa.detail"), lines.join("\n")))
+            .advice(tr!("leak.tfa.a1")),
+    )
 }
 
 // ---------------------------------------------------------------------------
@@ -305,6 +366,8 @@ pub fn check_password(password: Zeroizing<String>) -> Vec<Finding> {
     if password.is_empty() {
         return vec![];
     }
+    // Robustezza calcolata sul computer con zxcvbn: nessun dato esce.
+    let strength = strength_finding(&password);
     let hash = Zeroizing::new(hex::encode_upper(Sha1::digest(password.as_bytes())));
     drop(password);
     let (prefix, suffix) = hash.split_at(5);
@@ -316,7 +379,7 @@ pub fn check_password(password: Zeroizing<String>) -> Vec<Finding> {
         .and_then(|r| r.error_for_status())
         .and_then(|r| r.text());
     let Ok(body) = resp else {
-        return vec![f(Severity::Info, tr!("leak.service_down")).detail(tr!("leak.service_down.detail"))];
+        return vec![strength, f(Severity::Info, tr!("leak.service_down")).detail(tr!("leak.service_down.detail"))];
     };
     let count = body
         .lines()
@@ -326,9 +389,10 @@ pub fn check_password(password: Zeroizing<String>) -> Vec<Finding> {
         .unwrap_or(0);
 
     if count == 0 {
-        return vec![f(Severity::Ok, tr!("leak.pw.clean")).detail(tr!("leak.pw.clean.detail"))];
+        return vec![strength, f(Severity::Ok, tr!("leak.pw.clean")).detail(tr!("leak.pw.clean.detail"))];
     }
     vec![
+        strength,
         f(Severity::Critical, tr!("leak.pw.found"))
             .detail(tr!("leak.pw.found.detail", count = count))
             .advice(tr!("leak.pw.a1"))
@@ -337,9 +401,61 @@ pub fn check_password(password: Zeroizing<String>) -> Vec<Finding> {
     ]
 }
 
+/// Tempo per indovinare la password, in parole semplici.
+fn time_label(secs: f64) -> String {
+    const MIN: f64 = 60.0;
+    const HOUR: f64 = 3600.0;
+    const DAY: f64 = 86400.0;
+    const YEAR: f64 = 31_557_600.0;
+    let key = match secs {
+        s if s < MIN => "leak.pwstr.t.instant",
+        s if s < HOUR => "leak.pwstr.t.minutes",
+        s if s < DAY => "leak.pwstr.t.hours",
+        s if s < 31.0 * DAY => "leak.pwstr.t.days",
+        s if s < YEAR => "leak.pwstr.t.months",
+        s if s < 100.0 * YEAR => "leak.pwstr.t.years",
+        _ => "leak.pwstr.t.centuries",
+    };
+    tr!(key)
+}
+
+/// Punteggio zxcvbn (0-4) e secondi per indovinarla con un attacco su un archivio rubato
+/// protetto bene (10.000 tentativi al secondo).
+pub(crate) fn strength(password: &str) -> (u8, f64) {
+    let e = zxcvbn::zxcvbn(password, &[]);
+    let secs = std::time::Duration::from(e.crack_times().offline_slow_hashing_1e4_per_second()).as_secs_f64();
+    (u8::from(e.score()), secs)
+}
+
+fn strength_finding(password: &str) -> Finding {
+    let (score, secs) = strength(password);
+    let time = time_label(secs);
+    let detail = tr!("leak.pwstr.detail", score = score, time = time);
+    match score {
+        0 | 1 => f(Severity::Critical, tr!("leak.pwstr.weak")).detail(detail).advice(tr!("leak.pwstr.a1")).advice(tr!("leak.pwstr.a2")),
+        2 => f(Severity::Warning, tr!("leak.pwstr.medium")).detail(detail).advice(tr!("leak.pwstr.a1")).advice(tr!("leak.pwstr.a2")),
+        _ => f(Severity::Ok, tr!("leak.pwstr.strong")).detail(detail),
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn robustezza_e_2fa() {
+        assert!(strength("password").0 <= 1);
+        assert!(strength("cavallo-batteria-graffetta-Tramonto-91").0 >= 3);
+        let dir = serde_json::json!([
+            ["LinkedIn", {"domain": "linkedin.com", "documentation": "https://www.linkedin.com/help/linkedin/answer/544", "tfa": ["sms", "totp"]}],
+            ["Dropbox", {"domain": "dropbox.com", "additional-domains": ["getdropbox.com"], "tfa": ["totp"]}],
+            ["Senza2FA", {"domain": "senza.it"}]
+        ]);
+        let hits = match_2fa(&["linkedin.com", "LinkedIn", "getdropbox.com", "Senza2FA", "Sconosciuto"], &dir);
+        assert_eq!(hits.len(), 2);
+        assert_eq!(hits[0].1, "https://www.linkedin.com/help/linkedin/answer/544");
+        assert_eq!(hits[1], ("Dropbox".to_string(), "https://dropbox.com".to_string()));
+    }
     #[test]
     fn email_validation() {
         assert!(valid_email("mario.rossi@example.it"));

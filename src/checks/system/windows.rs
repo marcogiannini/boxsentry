@@ -7,7 +7,7 @@ use crate::tr;
 use crate::util::powershell;
 
 pub fn scan() -> Vec<Finding> {
-    [version(), defender(), firewall(), bitlocker(), secure_boot(), uac(), rdp(), smb1(), updates()]
+    [version(), defender(), firewall(), bitlocker(), secure_boot(), uac(), rdp(), smb1(), updates(), privacy(), camera_mic()]
         .into_iter()
         .flatten()
         .collect()
@@ -137,4 +137,90 @@ fn updates() -> Option<Finding> {
     } else {
         f(Severity::Warning, tr!("win.updates.title")).detail(titles.join("\n")).advice(tr!("win.updates.a1"))
     })
+}
+
+/// Impostazioni di privacy di Windows leggibili senza permessi di amministratore.
+fn privacy() -> Option<Finding> {
+    let v = json(
+        r"function g($p,$n){ try { (Get-ItemProperty -Path $p -Name $n -ErrorAction Stop).$n } catch { $null } }
+        [pscustomobject]@{
+          adid = g 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' 'Enabled'
+          tailored = g 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy' 'TailoredExperiencesWithDiagnosticDataEnabled'
+          telemetry = g 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection' 'AllowTelemetry'
+          policy = g 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection' 'AllowTelemetry'
+        }",
+    )?;
+    let on = |k: &str| v[k].as_u64() == Some(1);
+    // La politica aziendale, se presente, vince sull'impostazione dell'utente.
+    let telemetry = v["policy"].as_u64().or(v["telemetry"].as_u64());
+    let mut items: Vec<(String, String)> = Vec::new();
+    if on("adid") {
+        items.push((tr!("win.priv.adid"), tr!("win.priv.adid.a1")));
+    }
+    if telemetry.is_some_and(|t| t >= 3) {
+        items.push((tr!("win.priv.diag"), tr!("win.priv.diag.a1")));
+    }
+    if on("tailored") {
+        items.push((tr!("win.priv.tailored"), tr!("win.priv.tailored.a1")));
+    }
+    if items.is_empty() {
+        return Some(f(Severity::Ok, tr!("win.priv.ok")));
+    }
+    let mut finding = f(Severity::Info, tr!("win.priv.title", n = items.len()))
+        .detail(items.iter().map(|(d, _)| format!("• {d}")).collect::<Vec<_>>().join("\n"));
+    for (_, a) in items {
+        finding = finding.advice(a);
+    }
+    Some(finding)
+}
+
+/// Programmi che hanno usato fotocamera o microfono negli ultimi 30 giorni.
+fn camera_mic() -> Option<Finding> {
+    let v = json(
+        r"$out=@()
+        foreach($cap in 'webcam','microphone'){
+          $base='HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\' + $cap
+          foreach($k in (Get-ChildItem $base -ErrorAction SilentlyContinue)){
+            if($k.PSChildName -eq 'NonPackaged'){ $subs = Get-ChildItem $k.PSPath -ErrorAction SilentlyContinue } else { $subs = @($k) }
+            foreach($s in $subs){
+              $p = Get-ItemProperty $s.PSPath -ErrorAction SilentlyContinue
+              if($p.LastUsedTimeStart){ $out += [pscustomobject]@{cap=$cap; key=$s.PSChildName; start=[int64]$p.LastUsedTimeStart; stop=[int64]$p.LastUsedTimeStop} }
+            }
+          }
+        }
+        ,$out",
+    )?;
+    let list = match v {
+        Value::Array(a) => a,
+        o @ Value::Object(_) => vec![o],
+        _ => vec![],
+    };
+    let items: Vec<(String, String, i64, i64)> = list
+        .iter()
+        .filter_map(|x| Some((x["cap"].as_str()?.to_string(), x["key"].as_str()?.to_string(), x["start"].as_i64()?, x["stop"].as_i64().unwrap_or(0))))
+        .collect();
+    let now = chrono::Utc::now().timestamp();
+    let uses = super::capability_usage(&items, now, 30);
+    if uses.is_empty() {
+        return None;
+    }
+    let cap_name = |c: &str| if c == "webcam" { tr!("win.cam.camera") } else { tr!("win.cam.mic") };
+    let lines: Vec<String> = uses
+        .iter()
+        .map(|u| {
+            let when = if u.active {
+                tr!("win.cam.now")
+            } else {
+                chrono::DateTime::from_timestamp(u.last, 0).map(|d| d.with_timezone(&chrono::Local).format("%d/%m/%Y %H:%M").to_string()).unwrap_or_default()
+            };
+            format!("• {} ({}) — {}", u.app, u.caps.iter().map(|c| cap_name(c)).collect::<Vec<_>>().join(", "), when)
+        })
+        .collect();
+    let odd: Vec<&super::CapUse> = uses.iter().filter(|u| crate::checks::startup::suspicious(&u.path).is_some()).collect();
+    let sev = if odd.is_empty() { Severity::Info } else { Severity::Warning };
+    let mut finding = f(sev, tr!("win.cam.title", n = uses.len())).detail(lines.join("\n")).advice(tr!("win.cam.a1")).advice(tr!("win.cam.a2"));
+    if !odd.is_empty() {
+        finding = finding.advice(tr!("win.cam.odd", list = odd.iter().map(|u| u.path.as_str()).collect::<Vec<_>>().join(", ")));
+    }
+    Some(finding)
 }

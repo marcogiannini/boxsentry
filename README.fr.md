@@ -27,12 +27,21 @@ BoxSentry vérifie votre ordinateur, vos navigateurs, votre réseau domestique e
 
 Toutes les vérifications fonctionnent **sans droits d'administrateur**.
 
+En plus :
+- **Programmes installés à mettre à jour** avec [winget](https://github.com/microsoft/winget-cli) (Windows) et [Homebrew](https://brew.sh) (macOS).
+- **Vulnérabilités connues corrigées par les mises à jour en attente** (Debian, Ubuntu, Pop!_OS, Alpine) avec [OSV.dev](https://osv.dev) : seules les failles réellement corrigées par la mise à jour disponible sont signalées.
+- **Programmes lancés au démarrage** (clés Run et dossier Démarrage, LaunchAgents, autostart, services systemd de l'utilisateur et crontab), avec un avertissement pour ceux placés à des endroits suspects.
+- **Windows :** paramètres de confidentialité (identifiant de publicité, données de diagnostic facultatives, expériences personnalisées) et programmes ayant utilisé la caméra ou le micro ces 30 derniers jours.
+- **Linux :** mises à jour de sécurité automatiques, AppArmor/SELinux et protections contre les failles du processeur.
+- **Outils open source déjà installés :** avec [ClamAV](https://www.clamav.net), BoxSentry vérifie que les signatures sont à jour et analyse le dossier Téléchargements ; avec [Lynis](https://cisofy.com/lynis/) (Linux et macOS), il affiche son indice de durcissement et ses avertissements.
+
 ### Navigateurs
 Chrome, Chromium, Edge, Brave, Vivaldi, Firefox et LibreWolf (y compris Snap et Flatpak sous Linux) :
 - version installée comparée à la dernière version **stable** réellement distribuée (Chrome, Edge, Brave, Vivaldi, Chromium, Firefox, Firefox ESR, LibreWolf) : les versions de test et celles publiées depuis quelques jours ne sont pas signalées ;
 - version de **Thunderbird** (stable ou ESR) ;
 - navigation sécurisée / protection contre l'hameçonnage désactivée ;
 - mode HTTPS uniquement (Firefox) ;
+- protection contre le pistage : cookies tiers, DNS sécurisé et présence d'un bloqueur open source de publicités et de traqueurs (uBlock Origin, Privacy Badger…) ;
 - extensions ayant accès à tous les sites ou des autorisations dangereuses.
 
 BoxSentry lit uniquement des fichiers de configuration : **il n'accède jamais aux cookies, à l'historique ni aux mots de passe enregistrés**.
@@ -41,6 +50,7 @@ BoxSentry lit uniquement des fichiers de configuration : **il n'accède jamais a
 - **IP publique** sur [Shodan InternetDB](https://internetdb.shodan.io) : ports ouverts, vulnérabilités connues (CVE) et signes de caméras ou d'enregistreurs vidéo visibles depuis Internet.
 - **UPnP du routeur** : liste des ports ouverts automatiquement, avec un avertissement s'ils pointent vers une caméra.
 - **Caméras du réseau local** via ONVIF (WS-Discovery).
+- **Wi-Fi utilisé** : avertissement si le réseau est ouvert ou utilise une protection dépassée comme WEP ou WPA.
 
 BoxSentry analyse uniquement votre IP publique et le réseau auquel l'ordinateur est connecté.
 
@@ -48,6 +58,8 @@ BoxSentry analyse uniquement votre IP publique et le réseau auquel l'ordinateur
 - **E-mail** → [XposedOrNot](https://xposedornot.com) et l'API publique de [LeakCheck](https://leakcheck.io) : les fuites de données où il apparaît et les données exposées.
 - **Numéro de téléphone** → aucun service gratuit ne propose la recherche de numéros de téléphone via une API. Avec une clé **LeakCheck Pro** (facultative, enregistrée uniquement sur votre ordinateur), BoxSentry vérifie le numéro automatiquement ; sans clé, il indique comment protéger votre numéro et la vérification gratuite à faire dans le navigateur.
 - **Mot de passe** → [Pwned Passwords](https://haveibeenpwned.com/Passwords) avec *k-anonymat* : le mot de passe est transformé en empreinte SHA-1 sur votre ordinateur et **seuls les 5 premiers caractères de l'empreinte** sont envoyés au service. Le mot de passe ne quitte jamais votre ordinateur et est effacé de la mémoire après la vérification.
+- **Robustesse du mot de passe** calculée sur votre ordinateur avec [zxcvbn](https://github.com/dropbox/zxcvbn) (score et temps estimé pour le deviner).
+- **Validation en deux étapes** : pour les services touchés par une fuite, le lien vers le guide pour l'activer, depuis [2fa.directory](https://2fa.directory).
 
 Les vérifications de l'e-mail et du mot de passe utilisent des services gratuits qui ne demandent aucune clé API.
 

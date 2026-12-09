@@ -27,12 +27,21 @@ BoxSentry prüft Ihren Computer, Ihre Browser, Ihr Heimnetz und Datenlecks Ihrer
 
 Alle Prüfungen funktionieren **ohne Administratorrechte**.
 
+Außerdem:
+- **Installierte Programme mit verfügbaren Updates** über [winget](https://github.com/microsoft/winget-cli) (Windows) und [Homebrew](https://brew.sh) (macOS).
+- **Bekannte Sicherheitslücken, die ausstehende Updates schließen** (Debian, Ubuntu, Pop!_OS, Alpine), über [OSV.dev](https://osv.dev): Gemeldet werden nur Lücken, die das verfügbare Update tatsächlich behebt.
+- **Autostart-Programme** (Run-Schlüssel und Autostart-Ordner, LaunchAgents, autostart, systemd-Benutzerdienste und crontab), mit Warnung bei verdächtigen Speicherorten.
+- **Windows:** Datenschutzeinstellungen (Werbe-ID, optionale Diagnosedaten, personalisierte Benutzererfahrung) und Programme, die in den letzten 30 Tagen Kamera oder Mikrofon genutzt haben.
+- **Linux:** automatische Sicherheitsupdates, AppArmor/SELinux und Schutz vor Prozessorlücken.
+- **Bereits installierte Open-Source-Werkzeuge:** Mit [ClamAV](https://www.clamav.net) prüft BoxSentry, ob die Signaturen aktuell sind, und scannt den Download-Ordner; mit [Lynis](https://cisofy.com/lynis/) (Linux und macOS) zeigt es dessen Härtungsindex und Warnungen.
+
 ### Browser
 Chrome, Chromium, Edge, Brave, Vivaldi, Firefox und LibreWolf (unter Linux auch als Snap und Flatpak):
 - installierte Version im Vergleich zur neuesten tatsächlich verteilten **stabilen** Version (Chrome, Edge, Brave, Vivaldi, Chromium, Firefox, Firefox ESR, LibreWolf): Testversionen und erst vor wenigen Tagen erschienene Versionen werden nicht gemeldet;
 - Version von **Thunderbird** (stabil oder ESR);
 - deaktiviertes Safe Browsing / deaktivierter Phishing-Schutz;
 - Nur-HTTPS-Modus (Firefox);
+- Schutz vor Tracking: Drittanbieter-Cookies, sicheres DNS und ein Open-Source-Blocker für Werbung und Tracker (uBlock Origin, Privacy Badger…);
 - Erweiterungen mit Zugriff auf alle Websites oder gefährlichen Berechtigungen.
 
 BoxSentry liest nur Konfigurationsdateien: **Es greift niemals auf Cookies, Verlauf oder gespeicherte Passwörter zu**.
@@ -41,6 +50,7 @@ BoxSentry liest nur Konfigurationsdateien: **Es greift niemals auf Cookies, Verl
 - **Öffentliche IP** bei [Shodan InternetDB](https://internetdb.shodan.io): offene Ports, bekannte Schwachstellen (CVE) und Hinweise auf aus dem Internet sichtbare Kameras oder Videorekorder.
 - **UPnP des Routers**: Liste automatisch geöffneter Ports, mit Warnung, wenn sie auf eine Kamera zeigen.
 - **Kameras im lokalen Netzwerk** über ONVIF (WS-Discovery).
+- **Aktuelles WLAN**: Warnung, wenn das Netz offen ist oder veralteten Schutz wie WEP oder WPA nutzt.
 
 BoxSentry analysiert nur Ihre öffentliche IP und das Netzwerk, mit dem der Computer verbunden ist.
 
@@ -48,6 +58,8 @@ BoxSentry analysiert nur Ihre öffentliche IP und das Netzwerk, mit dem der Comp
 - **E-Mail** → [XposedOrNot](https://xposedornot.com) und die öffentliche API von [LeakCheck](https://leakcheck.io): die Datenlecks, in denen sie vorkommt, und welche Daten offengelegt wurden.
 - **Telefonnummer** → Kein kostenloser Dienst bietet die Suche nach Telefonnummern per API an. Mit einem **LeakCheck-Pro**-Schlüssel (optional, nur auf Ihrem Computer gespeichert) prüft BoxSentry die Nummer automatisch; ohne Schlüssel zeigt es, wie Sie Ihre Nummer schützen, und die kostenlose Prüfung im Browser.
 - **Passwort** → [Pwned Passwords](https://haveibeenpwned.com/Passwords) mit *k-Anonymität*: Das Passwort wird auf Ihrem Computer in einen SHA-1-Hash umgewandelt, und an den Dienst werden **nur die ersten 5 Zeichen des Hashs** gesendet. Das Passwort verlässt nie Ihren Computer und wird nach der Prüfung aus dem Speicher gelöscht.
+- **Passwortstärke**, berechnet auf Ihrem Computer mit [zxcvbn](https://github.com/dropbox/zxcvbn) (Bewertung und geschätzte Zeit zum Erraten).
+- **Zwei-Schritt-Verifizierung**: Für Dienste aus einem Datenleck der Link zur Anleitung, von [2fa.directory](https://2fa.directory).
 
 Die Prüfungen von E-Mail und Passwort nutzen kostenlose Dienste, die keinen API-Schlüssel benötigen.
 

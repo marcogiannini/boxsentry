@@ -27,12 +27,21 @@ BoxSentry checks your computer, your browsers, your home network and leaks of yo
 
 All checks work **without administrator rights**.
 
+Also:
+- **Installed programs that need updating** via [winget](https://github.com/microsoft/winget-cli) (Windows) and [Homebrew](https://brew.sh) (macOS).
+- **Known vulnerabilities fixed by pending updates** (Debian, Ubuntu, Pop!_OS, Alpine) via [OSV.dev](https://osv.dev): only flaws that the available update actually fixes are reported.
+- **Programs that start automatically** (Run keys and Startup folder, LaunchAgents, autostart, user systemd services and crontab), with a warning for those in suspicious locations.
+- **Windows:** privacy settings (advertising ID, optional diagnostic data, tailored experiences) and programs that used the camera or microphone in the last 30 days.
+- **Linux:** automatic security updates, AppArmor/SELinux and processor-flaw mitigations.
+- **Open source tools already installed:** with [ClamAV](https://www.clamav.net), BoxSentry checks that signatures are up to date and scans the Downloads folder; with [Lynis](https://cisofy.com/lynis/) (Linux and macOS), it shows its hardening index and warnings.
+
 ### Browsers
 Chrome, Chromium, Edge, Brave, Vivaldi, Firefox and LibreWolf (including Snap and Flatpak on Linux):
 - installed version compared with the latest **stable** version actually being shipped (Chrome, Edge, Brave, Vivaldi, Chromium, Firefox, Firefox ESR, LibreWolf): test builds and versions released in the last few days are not reported;
 - **Thunderbird** version (stable or ESR);
 - Safe Browsing / phishing protection turned off;
 - HTTPS-Only Mode (Firefox);
+- tracking protection: third-party cookies, secure DNS and an open source ad and tracker blocker (uBlock Origin, Privacy Badger…);
 - extensions with access to every site or dangerous permissions.
 
 BoxSentry only reads configuration files: **it never accesses cookies, history or saved passwords**.
@@ -41,6 +50,7 @@ BoxSentry only reads configuration files: **it never accesses cookies, history o
 - **Public IP** on [Shodan InternetDB](https://internetdb.shodan.io): open ports, known vulnerabilities (CVE) and signs of cameras or video recorders visible from the internet.
 - **Router UPnP**: list of ports opened automatically, with a warning if they point to a camera.
 - **Cameras on the local network** via ONVIF (WS-Discovery).
+- **Current Wi-Fi**: warning if the network is open or uses outdated protection such as WEP or WPA.
 
 BoxSentry only analyses your public IP and the network the computer is connected to.
 
@@ -48,6 +58,8 @@ BoxSentry only analyses your public IP and the network the computer is connected
 - **Email** → [XposedOrNot](https://xposedornot.com) and the public [LeakCheck](https://leakcheck.io) API: the data breaches it appears in and which data was exposed.
 - **Phone number** → no free service offers phone number search through an API. With a **LeakCheck Pro** key (optional, stored only on your computer) BoxSentry checks the number automatically; without a key it shows how to protect your number and the free check you can do in the browser.
 - **Password** → [Pwned Passwords](https://haveibeenpwned.com/Passwords) with *k-anonymity*: the password is turned into a SHA-1 hash on your computer and **only the first 5 characters of the hash** are sent to the service. The password never leaves your computer and is wiped from memory after the check.
+- **Password strength** calculated on your computer with [zxcvbn](https://github.com/dropbox/zxcvbn) (score and estimated time to guess it).
+- **Two-step verification**: for services involved in a breach, a link to the guide to turn it on, from [2fa.directory](https://2fa.directory).
 
 Email and password checks use free services that require no API key.
 

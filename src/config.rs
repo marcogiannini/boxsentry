@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 
 /// Versione dell'avviso iniziale: se cambia il testo, lo si mostra di nuovo.
-pub const DISCLAIMER_VERSION: u64 = 2;
+pub const DISCLAIMER_VERSION: u64 = 3;
 
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
 pub enum Theme {

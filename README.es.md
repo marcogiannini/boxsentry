@@ -27,12 +27,21 @@ BoxSentry revisa tu equipo, tus navegadores, la red de casa y las filtraciones d
 
 Todas las comprobaciones funcionan **sin permisos de administrador**.
 
+Además:
+- **Programas instalados por actualizar** con [winget](https://github.com/microsoft/winget-cli) (Windows) y [Homebrew](https://brew.sh) (macOS).
+- **Vulnerabilidades conocidas que corrigen las actualizaciones pendientes** (Debian, Ubuntu, Pop!_OS, Alpine) con [OSV.dev](https://osv.dev): solo se señalan los fallos que la actualización disponible corrige de verdad.
+- **Programas que se inician solos** (claves Run y carpeta Inicio, LaunchAgents, autostart, servicios systemd del usuario y crontab), con aviso para los que están en ubicaciones sospechosas.
+- **Windows:** ajustes de privacidad (ID de publicidad, datos de diagnóstico opcionales, experiencias personalizadas) y programas que usaron la cámara o el micrófono en los últimos 30 días.
+- **Linux:** actualizaciones de seguridad automáticas, AppArmor/SELinux y defensas contra los fallos del procesador.
+- **Herramientas de código abierto ya instaladas:** con [ClamAV](https://www.clamav.net), BoxSentry comprueba que las firmas estén al día y analiza la carpeta Descargas; con [Lynis](https://cisofy.com/lynis/) (Linux y macOS), muestra su índice de robustez y sus avisos.
+
 ### Navegadores
 Chrome, Chromium, Edge, Brave, Vivaldi, Firefox y LibreWolf (también Snap y Flatpak en Linux):
 - versión instalada comparada con la última versión **estable** que se está distribuyendo de verdad (Chrome, Edge, Brave, Vivaldi, Chromium, Firefox, Firefox ESR, LibreWolf): no se señalan las versiones de prueba ni las recién publicadas;
 - versión de **Thunderbird** (estable o ESR);
 - Navegación segura / protección contra phishing desactivada;
 - modo solo HTTPS (Firefox);
+- protección contra el rastreo: cookies de terceros, DNS seguro y un bloqueador de anuncios y rastreadores de código abierto (uBlock Origin, Privacy Badger…);
 - extensiones con acceso a todos los sitios o permisos peligrosos.
 
 BoxSentry solo lee archivos de configuración: **nunca accede a cookies, historial ni contraseñas guardadas**.
@@ -41,6 +50,7 @@ BoxSentry solo lee archivos de configuración: **nunca accede a cookies, histori
 - **IP pública** en [Shodan InternetDB](https://internetdb.shodan.io): puertos abiertos, vulnerabilidades conocidas (CVE) y señales de cámaras o grabadores de vídeo visibles desde internet.
 - **UPnP del router**: lista de puertos abiertos automáticamente, con un aviso si apuntan a una cámara.
 - **Cámaras en la red local** mediante ONVIF (WS-Discovery).
+- **Wi-Fi en uso**: aviso si la red está abierta o usa protecciones obsoletas como WEP o WPA.
 
 BoxSentry solo analiza tu IP pública y la red a la que está conectado el equipo.
 
@@ -48,6 +58,8 @@ BoxSentry solo analiza tu IP pública y la red a la que está conectado el equip
 - **Correo electrónico** → [XposedOrNot](https://xposedornot.com) y la API pública de [LeakCheck](https://leakcheck.io): filtraciones de datos en las que aparece y qué datos quedaron expuestos.
 - **Número de teléfono** → ningún servicio gratuito ofrece la búsqueda de números de teléfono mediante API. Con una clave de **LeakCheck Pro** (opcional, guardada solo en tu equipo) BoxSentry comprueba el número automáticamente; sin clave te muestra cómo proteger tu número y la comprobación gratuita que puedes hacer en el navegador.
 - **Contraseña** → [Pwned Passwords](https://haveibeenpwned.com/Passwords) con *k-anonimato*: la contraseña se convierte en un hash SHA-1 en tu equipo y al servicio **solo le llegan los 5 primeros caracteres del hash**. La contraseña nunca sale de tu equipo y se borra de la memoria tras la comprobación.
+- **Robustez de la contraseña** calculada en tu equipo con [zxcvbn](https://github.com/dropbox/zxcvbn) (puntuación y tiempo estimado para adivinarla).
+- **Verificación en dos pasos**: para los servicios afectados por una filtración, el enlace a la guía para activarla, de [2fa.directory](https://2fa.directory).
 
 Las comprobaciones de correo y contraseña usan servicios gratuitos que no requieren clave API.
 

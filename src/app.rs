@@ -132,7 +132,7 @@ fn cat_status(list: &[&Finding], running: bool, cat: Category, p: &style::Palett
 
 /// Estrae un comando da copiare da un consiglio ("… con: sudo apt upgrade").
 fn command_in(text: &str) -> Option<String> {
-    let start = ["sudo ", "csrutil ", "systemctl "].iter().filter_map(|k| text.find(k)).min()?;
+    let start = ["sudo ", "csrutil ", "systemctl ", "flatpak ", "winget ", "brew "].iter().filter_map(|k| text.find(k)).min()?;
     let mut cmd = &text[start..];
     if let Some(i) = cmd.find(" (") {
         cmd = &cmd[..i];

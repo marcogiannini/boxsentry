@@ -27,12 +27,21 @@ BoxSentry controlla il computer, i browser, la rete di casa e i leak di dati per
 
 Tutti i controlli funzionano **senza permessi di amministratore**.
 
+Inoltre:
+- **Programmi installati da aggiornare** con [winget](https://github.com/microsoft/winget-cli) (Windows) e [Homebrew](https://brew.sh) (macOS).
+- **Vulnerabilità note corrette dagli aggiornamenti in sospeso** (Debian, Ubuntu, Pop!_OS, Alpine) con [OSV.dev](https://osv.dev): vengono segnalate solo le falle che l'aggiornamento disponibile corregge davvero.
+- **Programmi che partono all'avvio** (chiavi Run ed Esecuzione automatica, LaunchAgents, autostart, servizi systemd dell'utente e crontab), con avviso per quelli in posizioni sospette.
+- **Windows:** impostazioni di privacy (ID pubblicità, dati di diagnostica facoltativi, esperienze personalizzate) e programmi che hanno usato fotocamera o microfono negli ultimi 30 giorni.
+- **Linux:** aggiornamenti automatici di sicurezza, AppArmor/SELinux e difese contro le falle del processore.
+- **Strumenti open source già installati:** se c'è [ClamAV](https://www.clamav.net), BoxSentry controlla che le firme siano aggiornate e analizza la cartella Download; se c'è [Lynis](https://cisofy.com/lynis/) (Linux e macOS), ne mostra l'indice di robustezza e gli avvisi.
+
 ### Browser
 Chrome, Chromium, Edge, Brave, Vivaldi, Firefox e LibreWolf (anche Snap e Flatpak su Linux):
 - versione installata confrontata con l'ultima versione **stabile** davvero distribuita (Chrome, Edge, Brave, Vivaldi, Chromium, Firefox, Firefox ESR, LibreWolf): le versioni in prova o appena uscite non vengono segnalate;
 - versione di **Thunderbird** (stabile o ESR);
 - Navigazione sicura / protezione da phishing disattivata;
 - modalità solo HTTPS (Firefox);
+- protezione dal tracciamento: cookie di terze parti, DNS sicuro e presenza di un blocco di pubblicità e tracker open source (uBlock Origin, Privacy Badger…);
 - estensioni con accesso a tutti i siti o permessi pericolosi.
 
 BoxSentry legge solo i file di configurazione: **non accede mai a cookie, cronologia o password salvate**.
@@ -41,6 +50,7 @@ BoxSentry legge solo i file di configurazione: **non accede mai a cookie, cronol
 - **IP pubblico** su [Shodan InternetDB](https://internetdb.shodan.io): porte aperte, vulnerabilità note (CVE) e segni di telecamere o videoregistratori visibili da internet.
 - **UPnP del router**: elenco delle porte aperte in automatico, con avviso se puntano a una telecamera.
 - **Telecamere nella rete locale** tramite ONVIF (WS-Discovery).
+- **Wi-Fi in uso**: avviso se la rete è aperta o usa protezioni superate come WEP o WPA.
 
 BoxSentry analizza solo il tuo IP pubblico e la rete a cui è collegato il computer.
 
@@ -48,6 +58,8 @@ BoxSentry analizza solo il tuo IP pubblico e la rete a cui è collegato il compu
 - **Email** → [XposedOrNot](https://xposedornot.com) e API pubblica di [LeakCheck](https://leakcheck.io): elenco dei data breach in cui compare e quali dati sono stati esposti.
 - **Numero di telefono** → nessun servizio gratuito offre la ricerca dei numeri di telefono tramite API. Con una chiave **LeakCheck Pro** (facoltativa, salvata solo sul computer) BoxSentry controlla il numero in automatico; senza chiave mostra come proteggere il numero e la verifica gratuita da fare nel browser.
 - **Password** → [Pwned Passwords](https://haveibeenpwned.com/Passwords) con *k-anonymity*: la password viene trasformata in hash SHA-1 sul computer e al servizio arrivano **solo i primi 5 caratteri dell'hash**. La password non lascia mai il computer e viene cancellata dalla memoria dopo il controllo.
+- **Robustezza della password** calcolata sul computer con [zxcvbn](https://github.com/dropbox/zxcvbn) (punteggio e tempo stimato per indovinarla).
+- **Verifica in due passaggi**: per i servizi coinvolti in un leak, il link alla guida per attivarla, da [2fa.directory](https://2fa.directory).
 
 Email e password usano servizi gratuiti che non richiedono chiavi API.
 

@@ -15,6 +15,22 @@ use crate::model::{Category, Finding, Severity};
 use crate::util::run;
 
 pub fn scan() -> Vec<Finding> {
+    // I controlli più lenti (programmi installati, ClamAV, Lynis) girano in parallelo.
+    let (software, startup, tools) = std::thread::scope(|s| {
+        let a = s.spawn(super::software::scan);
+        let b = s.spawn(super::startup::scan);
+        let c = s.spawn(super::tools::scan);
+        let mut out = base();
+        out.extend(a.join().unwrap_or_default());
+        (out, b.join().unwrap_or_default(), c.join().unwrap_or_default())
+    });
+    let mut out = software;
+    out.extend(startup);
+    out.extend(tools);
+    out
+}
+
+fn base() -> Vec<Finding> {
     let mut out = Vec::new();
     #[cfg(target_os = "linux")]
     out.extend(linux::scan());
@@ -55,6 +71,81 @@ pub(crate) fn split_mac_updates(out: &str, current_major: u64) -> (Vec<String>, 
     }
     flush(&mut label, None);
     (normal, major)
+}
+
+/// App che hanno usato fotocamera o microfono, dall'archivio dei consensi di Windows.
+/// Ogni voce: (nome app, percorso o pacchetto, risorse usate, ultimo uso in secondi Unix, in uso ora).
+#[derive(Debug, PartialEq)]
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) struct CapUse {
+    pub app: String,
+    pub path: String,
+    pub caps: Vec<String>,
+    pub last: i64,
+    pub active: bool,
+}
+
+/// FILETIME di Windows (100 ns dal 1601) → secondi Unix.
+#[cfg_attr(not(windows), allow(dead_code))]
+fn filetime_to_unix(ft: i64) -> i64 {
+    ft / 10_000_000 - 11_644_473_600
+}
+
+/// `items`: (risorsa "webcam"/"microphone", chiave del registro, LastUsedTimeStart, LastUsedTimeStop).
+/// Si tengono gli usi degli ultimi `days` giorni.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn capability_usage(items: &[(String, String, i64, i64)], now: i64, days: i64) -> Vec<CapUse> {
+    let mut map: std::collections::BTreeMap<String, CapUse> = std::collections::BTreeMap::new();
+    for (cap, key, start, stop) in items {
+        if *start <= 0 {
+            continue;
+        }
+        let last = filetime_to_unix(*start.max(stop));
+        let active = *stop == 0;
+        if now - last > days * 86_400 && !active {
+            continue;
+        }
+        // Programmi classici: "C:#Program Files#Zoom#bin#Zoom.exe". App dello Store: "Nome_hash".
+        let (app, path) = if key.contains('#') {
+            let path = key.replace('#', "\\");
+            let name = path.rsplit('\\').next().unwrap_or(&path).trim_end_matches(".exe").to_string();
+            (name, path)
+        } else {
+            (key.split('_').next().unwrap_or(key).rsplit('.').next().unwrap_or(key).to_string(), key.clone())
+        };
+        let e = map.entry(path.clone()).or_insert(CapUse { app, path, caps: vec![], last, active: false });
+        if !e.caps.contains(cap) {
+            e.caps.push(cap.clone());
+        }
+        e.last = e.last.max(last);
+        e.active |= active;
+    }
+    let mut v: Vec<CapUse> = map.into_values().collect();
+    v.sort_by_key(|u| std::cmp::Reverse(u.last));
+    v
+}
+
+#[cfg(test)]
+mod cap_tests {
+    #[test]
+    fn uso_fotocamera_microfono() {
+        // 1 dicembre 2026 = 1796083200 (Unix) → FILETIME
+        let ft = |unix: i64| (unix + 11_644_473_600) * 10_000_000;
+        let now = 1_796_083_200;
+        let items = vec![
+            ("webcam".to_string(), "C:#Program Files#Zoom#bin#Zoom.exe".to_string(), ft(now - 3600), ft(now - 1800)),
+            ("microphone".to_string(), "C:#Program Files#Zoom#bin#Zoom.exe".to_string(), ft(now - 3600), ft(now - 1800)),
+            ("microphone".to_string(), "Microsoft.WindowsSoundRecorder_8wekyb3d8bbwe".to_string(), ft(now - 60), 0),
+            ("webcam".to_string(), "C:#Vecchio#app.exe".to_string(), ft(now - 90 * 86_400), ft(now - 90 * 86_400)),
+        ];
+        let v = super::capability_usage(&items, now, 30);
+        assert_eq!(v.len(), 2);
+        assert_eq!(v[0].app, "WindowsSoundRecorder");
+        assert!(v[0].active);
+        assert_eq!(v[1].app, "Zoom");
+        assert_eq!(v[1].caps, vec!["webcam".to_string(), "microphone".to_string()]);
+        assert_eq!(v[1].path, "C:\\Program Files\\Zoom\\bin\\Zoom.exe");
+    }
 }
 
 #[cfg(test)]

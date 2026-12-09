@@ -31,7 +31,139 @@ pub fn scan() -> Vec<Finding> {
     out.extend(public_ip_exposure());
     out.extend(upnp_findings(&mappings, &cameras));
     out.extend(camera_findings(&cameras));
+    out.extend(wifi());
     out
+}
+
+// ---------------------------------------------------------------------------
+// Sicurezza della rete Wi-Fi in uso
+// ---------------------------------------------------------------------------
+
+/// Protezione della rete Wi-Fi, dalla più debole alla più forte.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
+pub(crate) enum WifiSec {
+    Open,
+    Wep,
+    Wpa,
+    Wpa2,
+    Wpa3,
+    /// "Enhanced Open" (OWE): rete senza password ma con traffico cifrato.
+    Owe,
+}
+
+/// Riconosce la protezione da un testo come "WPA2-Personal", "WPA3 Personal", "WEP", "Open".
+pub(crate) fn wifi_sec(s: &str) -> Option<WifiSec> {
+    let u = s.to_uppercase();
+    if u.contains("OWE") || u.contains("ENHANCED OPEN") {
+        Some(WifiSec::Owe)
+    } else if u.contains("WPA3") || u.contains("SAE") {
+        Some(WifiSec::Wpa3)
+    } else if u.contains("WPA2") || u.contains("RSN") {
+        Some(WifiSec::Wpa2)
+    } else if u.contains("WPA") {
+        Some(WifiSec::Wpa)
+    } else if u.contains("WEP") {
+        Some(WifiSec::Wep)
+    } else {
+        let t = u.trim();
+        let open = ["OPEN", "NONE", "--", "", "APERTA", "OUVERT", "OFFEN", "ABIERTA"];
+        open.iter().any(|o| t == *o || (!o.is_empty() && t.starts_with(o))).then_some(WifiSec::Open)
+    }
+}
+
+/// `nmcli -t -f ACTIVE,SSID,SECURITY dev wifi`: "yes:Casa:WPA2 WPA3" (i ":" nel nome sono "\:").
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub(crate) fn parse_nmcli(text: &str) -> Option<(String, WifiSec)> {
+    for line in text.lines() {
+        let fields = split_escaped(line);
+        if fields.len() >= 3 && fields[0] == "yes" {
+            return Some((fields[1].clone(), wifi_sec(&fields[2])?));
+        }
+    }
+    None
+}
+
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+fn split_escaped(line: &str) -> Vec<String> {
+    let mut out = vec![String::new()];
+    let mut chars = line.chars();
+    while let Some(c) = chars.next() {
+        match c {
+            '\\' => {
+                if let Some(n) = chars.next() {
+                    out.last_mut().unwrap().push(n);
+                }
+            }
+            ':' => out.push(String::new()),
+            _ => out.last_mut().unwrap().push(c),
+        }
+    }
+    out
+}
+
+/// `netsh wlan show interfaces`: le etichette cambiano con la lingua, quindi si cercano i
+/// valori: SSID e il primo valore che descrive una protezione nota.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub(crate) fn parse_netsh(text: &str) -> Option<(String, WifiSec)> {
+    let mut ssid = None;
+    let mut sec = None;
+    for line in text.lines() {
+        let Some((k, v)) = line.split_once(':') else { continue };
+        let (k, v) = (k.trim(), v.trim());
+        if k == "SSID" && ssid.is_none() {
+            ssid = Some(v.to_string());
+        }
+        // Riga "Autenticazione/Authentication: WPA2-Personal". La cifratura ("CCMP") non conta.
+        if sec.is_none() && !v.is_empty() && (v.contains("WPA") || v.contains("WEP") || v == "Open" || v.contains("Personal") || v.contains("Enterprise")) {
+            sec = wifi_sec(v);
+        }
+    }
+    Some((ssid?, sec?))
+}
+
+/// `system_profiler SPAirPortDataType`: dopo "Current Network Information:" c'è il nome della
+/// rete e poi "Security: WPA2 Personal".
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn parse_airport(text: &str) -> Option<(String, WifiSec)> {
+    let mut lines = text.lines().skip_while(|l| !l.contains("Current Network Information:")).skip(1);
+    let ssid = lines.next()?.trim().trim_end_matches(':').to_string();
+    for l in lines {
+        if let Some(v) = l.trim().strip_prefix("Security:") {
+            return Some((ssid, wifi_sec(v)?));
+        }
+    }
+    None
+}
+
+fn wifi() -> Option<Finding> {
+    #[cfg(target_os = "linux")]
+    let net = crate::util::run("nmcli", &["-t", "-f", "ACTIVE,SSID,SECURITY", "dev", "wifi"]).and_then(|t| parse_nmcli(&t));
+    #[cfg(windows)]
+    let net = {
+        use std::os::windows::process::CommandExt;
+        std::process::Command::new("netsh")
+            .args(["wlan", "show", "interfaces"])
+            .creation_flags(0x0800_0000)
+            .output()
+            .ok()
+            .and_then(|o| parse_netsh(&String::from_utf8_lossy(&o.stdout)))
+    };
+    #[cfg(target_os = "macos")]
+    let net = crate::util::run("system_profiler", &["SPAirPortDataType"]).and_then(|t| parse_airport(&t));
+    #[cfg(not(any(target_os = "linux", windows, target_os = "macos")))]
+    let net: Option<(String, WifiSec)> = None;
+
+    let (ssid, sec) = net?;
+    Some(match sec {
+        WifiSec::Wpa3 | WifiSec::Wpa2 => f(Severity::Ok, tr!("wifi.ok", ssid = ssid)).detail(tr!(if sec == WifiSec::Wpa3 { "wifi.ok.wpa3" } else { "wifi.ok.wpa2" })),
+        WifiSec::Owe => f(Severity::Info, tr!("wifi.owe.title", ssid = ssid)).detail(tr!("wifi.owe.detail")).advice(tr!("wifi.public.a1")),
+        WifiSec::Open => f(Severity::Warning, tr!("wifi.open.title", ssid = ssid))
+            .detail(tr!("wifi.open.detail"))
+            .advice(tr!("wifi.public.a1"))
+            .advice(tr!("wifi.home.a1")),
+        WifiSec::Wep => f(Severity::Critical, tr!("wifi.wep.title", ssid = ssid)).detail(tr!("wifi.wep.detail")).advice(tr!("wifi.home.a1")).advice(tr!("wifi.home.a2")),
+        WifiSec::Wpa => f(Severity::Warning, tr!("wifi.wpa.title", ssid = ssid)).detail(tr!("wifi.wpa.detail")).advice(tr!("wifi.home.a1")).advice(tr!("wifi.home.a2")),
+    })
 }
 
 fn f(sev: Severity, title: String) -> Finding {
@@ -242,4 +374,20 @@ fn camera_findings(cameras: &[Camera]) -> Vec<Finding> {
             .advice(tr!("net.onvif.a2"))
             .advice(tr!("net.onvif.a3")),
     ]
+}
+
+#[cfg(test)]
+mod wifi_tests {
+    use super::*;
+    #[test]
+    fn wifi_parsers() {
+        assert_eq!(parse_nmcli("no:Vicino:WPA2\nyes:Casa\\:5G:WPA2 WPA3\n"), Some(("Casa:5G".to_string(), WifiSec::Wpa3)));
+        assert_eq!(parse_nmcli("yes:Bar:\n"), Some(("Bar".to_string(), WifiSec::Open)));
+        assert_eq!(parse_nmcli("yes:Vecchia:WEP\n"), Some(("Vecchia".to_string(), WifiSec::Wep)));
+        let netsh = "    Nome                    : Wi-Fi\n    Stato                   : connessa\n    SSID                    : Casa\n    BSSID                   : aa:bb:cc:dd:ee:ff\n    Autenticazione          : WPA2-Personal\n    Crittografia            : CCMP\n";
+        assert_eq!(parse_netsh(netsh), Some(("Casa".to_string(), WifiSec::Wpa2)));
+        let mac = "Wi-Fi:\n      Interfaces:\n        en0:\n          Current Network Information:\n            Ufficio:\n              PHY Mode: 802.11ax\n              Security: WPA3 Personal\n          Other Local Wi-Fi Networks:\n";
+        assert_eq!(parse_airport(mac), Some(("Ufficio".to_string(), WifiSec::Wpa3)));
+        assert_eq!(wifi_sec("WPA (TKIP)"), Some(WifiSec::Wpa));
+    }
 }

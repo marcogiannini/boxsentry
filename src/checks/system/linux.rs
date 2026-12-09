@@ -7,10 +7,84 @@ use crate::tr;
 use crate::util::run;
 
 pub fn scan() -> Vec<Finding> {
-    [updates(), flatpak_updates(), snap_updates(), reboot_required(), firewall(), encryption(), secure_boot(), ssh()]
+    [
+        updates(),
+        flatpak_updates(),
+        snap_updates(),
+        auto_updates(),
+        reboot_required(),
+        firewall(),
+        encryption(),
+        secure_boot(),
+        mac_framework(),
+        cpu_vulnerabilities(),
+        ssh(),
+    ]
         .into_iter()
         .flatten()
         .collect()
+}
+
+/// Aggiornamenti automatici di sicurezza attivi davvero (non solo installati).
+fn auto_updates() -> Option<Finding> {
+    let enabled_timer = |t: &str| run("systemctl", &["is-enabled", t]).is_some_and(|s| s.trim() == "enabled");
+    let on = if Path::new("/usr/bin/unattended-upgrade").exists() {
+        // Debian/Ubuntu: il pacchetto c'è, ma deve essere acceso in 20auto-upgrades.
+        // I file vengono letti in ordine alfabetico, come fa APT.
+        let mut files: Vec<_> = std::fs::read_dir("/etc/apt/apt.conf.d").map(|rd| rd.flatten().map(|e| e.path()).collect()).unwrap_or_default();
+        files.sort();
+        let conf = files.iter().map(|p| std::fs::read_to_string(p).unwrap_or_default()).collect::<Vec<_>>().join("\n");
+        apt_unattended_on(&conf)
+    } else if has("dnf") {
+        enabled_timer("dnf-automatic.timer") || enabled_timer("dnf5-automatic.timer") || enabled_timer("dnf-automatic-install.timer")
+    } else {
+        return None; // altre distribuzioni: nessun metodo standard da verificare
+    };
+    Some(if on {
+        f(Severity::Ok, tr!("linux.auto.ok"))
+    } else {
+        f(Severity::Info, tr!("linux.auto.title")).detail(tr!("linux.auto.detail")).advice(tr!(if has("dnf") { "linux.auto.a_dnf" } else { "linux.auto.a_apt" }))
+    })
+}
+
+/// `APT::Periodic::Unattended-Upgrade "1";` (l'ultima impostazione letta vince).
+fn apt_unattended_on(conf: &str) -> bool {
+    conf.lines()
+        .rfind(|l| l.trim_start().starts_with("APT::Periodic::Unattended-Upgrade"))
+        .is_some_and(|l| l.contains("\"1\"") || l.contains("\"always\""))
+}
+
+/// AppArmor o SELinux: limitano cosa può fare un programma anche se viene compromesso.
+fn mac_framework() -> Option<Finding> {
+    let apparmor = std::fs::read_to_string("/sys/module/apparmor/parameters/enabled").is_ok_and(|s| s.trim() == "Y");
+    let selinux = std::fs::read_to_string("/sys/fs/selinux/enforce").ok().map(|s| s.trim().to_string());
+    Some(match (apparmor, selinux.as_deref()) {
+        (_, Some("1")) => f(Severity::Ok, tr!("linux.mac.ok", name = "SELinux")),
+        (_, Some("0")) => f(Severity::Warning, tr!("linux.selinux.permissive")).detail(tr!("linux.selinux.permissive.detail")).advice(tr!("linux.selinux.a1")),
+        (true, _) => f(Severity::Ok, tr!("linux.mac.ok", name = "AppArmor")),
+        _ => f(Severity::Info, tr!("linux.mac.none")).detail(tr!("linux.mac.none.detail")),
+    })
+}
+
+/// Difese del kernel contro le falle dei processori (Spectre, Meltdown e simili).
+fn cpu_vulnerabilities() -> Option<Finding> {
+    let rd = std::fs::read_dir("/sys/devices/system/cpu/vulnerabilities").ok()?;
+    let mut vulnerable: Vec<String> = rd
+        .flatten()
+        .filter_map(|e| {
+            let state = std::fs::read_to_string(e.path()).ok()?;
+            state.trim().starts_with("Vulnerable").then(|| format!("• {}: {}", e.file_name().to_string_lossy(), state.trim()))
+        })
+        .collect();
+    vulnerable.sort();
+    Some(if vulnerable.is_empty() {
+        f(Severity::Ok, tr!("linux.cpu.ok"))
+    } else {
+        f(Severity::Warning, tr!("linux.cpu.title", n = vulnerable.len()))
+            .detail(vulnerable.join("\n"))
+            .advice(tr!("linux.cpu.a1"))
+            .advice(tr!("linux.cpu.a2"))
+    })
 }
 
 /// App e runtime Flatpak con un aggiornamento disponibile (utente e sistema).
@@ -188,6 +262,13 @@ fn ssh() -> Option<Finding> {
 
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn aggiornamenti_automatici_apt() {
+        assert!(super::apt_unattended_on("APT::Periodic::Update-Package-Lists \"1\";\nAPT::Periodic::Unattended-Upgrade \"1\";\n"));
+        assert!(!super::apt_unattended_on("APT::Periodic::Unattended-Upgrade \"1\";\nAPT::Periodic::Unattended-Upgrade \"0\";\n"));
+        assert!(!super::apt_unattended_on(""));
+    }
+
     #[test]
     fn conteggi_flatpak_snap() {
         assert_eq!(super::count_flatpak("org.mozilla.firefox\norg.gnome.Platform\n"), 2);
