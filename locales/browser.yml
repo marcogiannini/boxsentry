@@ -36,6 +36,12 @@ browser.outdated.a2:
   fr: "Sous Linux, mettez à jour via le gestionnaire de paquets (apt, dnf, snap ou flatpak)."
   de: "Unter Linux aktualisieren Sie über die Paketverwaltung (apt, dnf, snap oder flatpak)."
   es: "En Linux, actualiza con el gestor de paquetes (apt, dnf, snap o flatpak)."
+browser.mail.outdated.a1:
+  en: "Open Thunderbird → Help → About Thunderbird: the update starts automatically. Then restart Thunderbird."
+  it: "Apri Thunderbird → Aiuto → Informazioni su Thunderbird: l'aggiornamento parte da solo. Poi riavvia Thunderbird."
+  fr: "Ouvrez Thunderbird → Aide → À propos de Thunderbird : la mise à jour démarre seule. Redémarrez ensuite Thunderbird."
+  de: "Öffnen Sie Thunderbird → Hilfe → Über Thunderbird: Das Update startet automatisch. Starten Sie Thunderbird danach neu."
+  es: "Abre Thunderbird → Ayuda → Acerca de Thunderbird: la actualización empieza sola. Después reinicia Thunderbird."
 browser.uptodate:
   en: "%{browser} up to date"
   it: "%{browser} aggiornato"

@@ -90,7 +90,11 @@ pub fn scan() -> Vec<Finding> {
     for (name, dir) in &firefoxes {
         out.extend(scan_firefox(name, dir, &latest));
     }
-    if chromiums.is_empty() && firefoxes.is_empty() {
+    let mails = thunderbird_dirs();
+    for (name, dir) in &mails {
+        out.extend(scan_thunderbird(name, dir, &latest));
+    }
+    if chromiums.is_empty() && firefoxes.is_empty() && mails.is_empty() {
         out.push(
             Finding::new(Category::Browser, Severity::Info, tr!("browser.none.title"))
                 .detail(tr!("browser.none.detail")),
@@ -100,33 +104,104 @@ pub fn scan() -> Vec<Finding> {
 }
 
 /// Ultime versioni stabili, scaricate dai siti ufficiali.
+///
+/// Per Chrome non si usa la versione più alta del canale stabile: Google distribuisce le nuove
+/// versioni a scaglioni (a volte allo 0,5% degli utenti) e "Cerca aggiornamenti" non le offre
+/// a tutti. Si prende invece la versione **più bassa tra quelle distribuite in questo momento**:
+/// se quella installata è più vecchia, l'aggiornamento è davvero disponibile per chiunque.
 #[derive(Default)]
 struct LatestVersions {
     chrome: Option<String>,
+    edge: Option<String>,
     firefox: Option<String>,
     firefox_esr: Option<String>,
+    thunderbird: Option<String>,
+    thunderbird_esr: Option<String>,
+    /// Mozilla ha pubblicato una versione negli ultimi giorni: l'aggiornamento automatico
+    /// la distribuisce a scaglioni, quindi per ora si segnala solo un ritardo vero.
+    mozilla_fresh: bool,
 }
+
+/// Giorni di tolleranza per le nuove versioni di Edge, Firefox e Thunderbird, che arrivano
+/// anch'esse in modo graduale.
+const GRACE_DAYS: i64 = 3;
 
 impl LatestVersions {
     fn fetch() -> Self {
         let client = http();
+        let get_json = |url: &str| client.get(url).send().and_then(|r| r.json::<Value>()).ok();
+
         let platform = if cfg!(windows) { "win64" } else if cfg!(target_os = "macos") { "mac" } else { "linux" };
-        let chrome = client
-            .get(format!(
-                "https://versionhistory.googleapis.com/v1/chrome/platforms/{platform}/channels/stable/versions?pageSize=1"
-            ))
-            .send()
-            .and_then(|r| r.json::<Value>())
-            .ok()
-            .and_then(|v| v["versions"][0]["version"].as_str().map(String::from));
-        let ff = client
-            .get("https://product-details.mozilla.org/1.0/firefox_versions.json")
-            .send()
-            .and_then(|r| r.json::<Value>())
-            .ok();
-        let get = |k: &str| ff.as_ref().and_then(|v| v[k].as_str().map(String::from));
-        Self { chrome, firefox: get("LATEST_FIREFOX_VERSION"), firefox_esr: get("FIREFOX_ESR") }
+        let chrome = get_json(&format!(
+            "https://versionhistory.googleapis.com/v1/chrome/platforms/{platform}/channels/stable/versions/all/releases?filter=endtime=none"
+        ))
+        .and_then(|v| chrome_min_serving(&v));
+
+        let edge = get_json("https://edgeupdates.microsoft.com/api/products").and_then(|v| edge_stable(&v));
+
+        let ff = get_json("https://product-details.mozilla.org/1.0/firefox_versions.json");
+        let tb = get_json("https://product-details.mozilla.org/1.0/thunderbird_versions.json");
+        let get = |j: &Option<Value>, k: &str| j.as_ref().and_then(|v| v[k].as_str().map(String::from));
+        let mozilla_fresh = get(&ff, "LAST_RELEASE_DATE")
+            .and_then(|d| chrono::NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok())
+            .is_some_and(|d| chrono::Utc::now().date_naive() - d < chrono::Duration::days(GRACE_DAYS));
+        Self {
+            chrome,
+            edge,
+            firefox: get(&ff, "LATEST_FIREFOX_VERSION"),
+            firefox_esr: get(&ff, "FIREFOX_ESR"),
+            thunderbird: get(&tb, "LATEST_THUNDERBIRD_VERSION"),
+            thunderbird_esr: get(&tb, "THUNDERBIRD_ESR"),
+            mozilla_fresh,
+        }
     }
+}
+
+/// Versione più bassa tra quelle che Chrome sta distribuendo ora (frazione > 0).
+fn chrome_min_serving(v: &Value) -> Option<String> {
+    v["releases"]
+        .as_array()?
+        .iter()
+        .filter(|r| r["fraction"].as_f64().unwrap_or(0.0) > 0.0)
+        .filter_map(|r| r["version"].as_str())
+        .min_by(|a, b| if version_lt(a, b) { std::cmp::Ordering::Less } else if version_lt(b, a) { std::cmp::Ordering::Greater } else { std::cmp::Ordering::Equal })
+        .map(String::from)
+}
+
+/// Ultima versione stabile di Edge per questo sistema, pubblicata da almeno qualche giorno.
+fn edge_stable(v: &Value) -> Option<String> {
+    let platform = if cfg!(windows) { "Windows" } else if cfg!(target_os = "macos") { "MacOS" } else { "Linux" };
+    let arch = if cfg!(target_os = "macos") {
+        "universal"
+    } else if cfg!(target_arch = "aarch64") {
+        "arm64"
+    } else if cfg!(target_arch = "x86") {
+        "x86"
+    } else {
+        "x64"
+    };
+    let stable = v.as_array()?.iter().find(|p| p["Product"] == "Stable")?;
+    let cutoff = chrono::Utc::now().naive_utc() - chrono::Duration::days(GRACE_DAYS);
+    let mut best: Option<(&str, bool)> = None; // (versione, abbastanza vecchia)
+    let mut best_old: Option<&str> = None;
+    for r in stable["Releases"].as_array()? {
+        if r["Platform"] != platform || r["Architecture"] != arch {
+            continue;
+        }
+        let Some(ver) = r["ProductVersion"].as_str() else { continue };
+        let old_enough = r["PublishedTime"]
+            .as_str()
+            .and_then(|t| chrono::NaiveDateTime::parse_from_str(t, "%Y-%m-%dT%H:%M:%S").ok())
+            .is_some_and(|t| t <= cutoff);
+        if best.is_none_or(|(b, _)| version_lt(b, ver)) {
+            best = Some((ver, old_enough));
+        }
+        if old_enough && best_old.is_none_or(|b| version_lt(b, ver)) {
+            best_old = Some(ver);
+        }
+    }
+    // Preferisce l'ultima versione già distribuita da qualche giorno.
+    best_old.or(best.map(|(v, _)| v)).map(String::from)
 }
 
 fn major(v: &str) -> u64 {
@@ -153,14 +228,20 @@ fn scan_chromium(c: &Chromium, latest: &LatestVersions) -> Vec<Finding> {
     let version = fs::read_to_string(c.dir.join("Last Version")).ok().map(|s| s.trim().to_string());
 
     // Versione
-    if let (Some(v), Some(l)) = (&version, &latest.chrome) {
-        let is_chrome = c.name.starts_with("Google Chrome");
-        let behind = if is_chrome { version_lt(v, l) } else if c.name.starts_with("Microsoft Edge") || c.name.starts_with("Chromium") {
-            // Edge e Chromium seguono la numerazione principale di Chrome.
-            major(v) + 1 < major(l)
-        } else {
-            false
-        };
+    let reference = if c.name.starts_with("Google Chrome") {
+        latest.chrome.as_ref().map(|l| (l, false))
+    } else if c.name.starts_with("Microsoft Edge") {
+        // Edge ha la sua numerazione: si confronta con l'ultima Edge stabile ufficiale.
+        // Se il sito Microsoft non risponde, si ripiega sul numero principale di Chrome.
+        latest.edge.as_ref().map(|l| (l, false)).or(latest.chrome.as_ref().map(|l| (l, true)))
+    } else if c.name.starts_with("Chromium") {
+        latest.chrome.as_ref().map(|l| (l, true))
+    } else {
+        None
+    };
+    if let (Some(v), Some((l, major_only))) = (&version, reference) {
+        // Con il solo numero principale si segnala solo un ritardo di almeno due versioni.
+        let behind = if major_only { major(v) + 1 < major(l) } else { version_lt(v, l) };
         if behind {
             out.push(outdated(c.name, v, l));
         } else {
@@ -311,19 +392,7 @@ fn scan_firefox(name: &str, base: &Path, latest: &LatestVersions) -> Vec<Finding
         if !version_done && name != "LibreWolf" {
             version_done = true;
             // Un Firefox ESR va confrontato con l'ultima ESR.
-            let is_esr = latest.firefox_esr.as_ref().is_some_and(|e| major(e) == major(&version));
-            let target = if is_esr { &latest.firefox_esr } else { &latest.firefox };
-            if let Some(l) = target {
-                let l = l.trim_end_matches("esr");
-                if version_lt(&version, l) {
-                    out.push(outdated(name, &version, l));
-                } else {
-                    out.push(
-                        Finding::new(Category::Browser, Severity::Ok, tr!("browser.uptodate", browser = name))
-                            .detail(tr!("common.version", v = version)),
-                    );
-                }
-            }
+            out.extend(mozilla_version(name, &version, &latest.firefox, &latest.firefox_esr, latest.mozilla_fresh, false));
         }
 
         let prefs = fs::read_to_string(profile.join("prefs.js")).unwrap_or_default();
@@ -351,6 +420,63 @@ fn scan_firefox(name: &str, base: &Path, latest: &LatestVersions) -> Vec<Finding
         out.extend(firefox_extensions(&label, &profile));
     }
     out
+}
+
+/// Confronta la versione di un prodotto Mozilla (Firefox o Thunderbird) con l'ultima stabile,
+/// o con l'ultima ESR se quella installata è una ESR. Beta, Nightly e simili non vengono mai
+/// segnalate come "vecchie" rispetto alla stabile.
+fn mozilla_version(name: &str, version: &str, release: &Option<String>, esr: &Option<String>, fresh: bool, mail: bool) -> Option<Finding> {
+    let is_esr = esr.as_ref().is_some_and(|e| major(e) == major(version));
+    let l = if is_esr { esr } else { release }.as_ref()?.trim_end_matches("esr");
+    // Nei giorni subito dopo un rilascio si segnala solo chi è indietro di almeno due versioni.
+    let behind = if fresh { major(version) + 1 < major(l) } else { version_lt(version, l) };
+    Some(if behind {
+        if mail {
+            Finding::new(Category::Browser, Severity::Critical, tr!("browser.outdated.title", browser = name))
+                .detail(tr!("browser.outdated.detail", installed = version, latest = l))
+                .advice(tr!("browser.mail.outdated.a1"))
+                .advice(tr!("browser.outdated.a2"))
+        } else {
+            outdated(name, version, l)
+        }
+    } else {
+        Finding::new(Category::Browser, Severity::Ok, tr!("browser.uptodate", browser = name)).detail(tr!("common.version", v = version))
+    })
+}
+
+/// Cartelle dei profili di Thunderbird.
+fn thunderbird_dirs() -> Vec<(&'static str, PathBuf)> {
+    let mut v: Vec<(&'static str, Option<PathBuf>)> = Vec::new();
+    #[cfg(target_os = "linux")]
+    {
+        let home = dirs::home_dir();
+        let j = |p: &str| home.as_ref().map(|b| b.join(p));
+        v.push(("Thunderbird", j(".thunderbird")));
+        v.push(("Thunderbird (Snap)", j("snap/thunderbird/common/.thunderbird")));
+        v.push(("Thunderbird (Flatpak)", j(".var/app/org.mozilla.Thunderbird/.thunderbird")));
+    }
+    #[cfg(target_os = "macos")]
+    v.push(("Thunderbird", dirs::config_dir().map(|b| b.join("Thunderbird"))));
+    #[cfg(windows)]
+    v.push(("Thunderbird", dirs::config_dir().map(|b| b.join("Thunderbird"))));
+    v.into_iter().filter_map(|(n, p)| p.filter(|p| p.join("profiles.ini").is_file()).map(|p| (n, p))).collect()
+}
+
+/// Client di posta Thunderbird: solo il controllo della versione.
+fn scan_thunderbird(name: &str, base: &Path, latest: &LatestVersions) -> Option<Finding> {
+    // La versione più recente tra i profili usati.
+    let version = firefox_profiles(base)
+        .iter()
+        .filter_map(|p| {
+            fs::read_to_string(p.join("compatibility.ini"))
+                .ok()?
+                .lines()
+                .find_map(|l| l.strip_prefix("LastVersion="))
+                .and_then(|v| v.split('_').next())
+                .map(String::from)
+        })
+        .reduce(|a, b| if version_lt(&a, &b) { b } else { a })?;
+    mozilla_version(name, &version, &latest.thunderbird, &latest.thunderbird_esr, latest.mozilla_fresh, true)
 }
 
 fn firefox_extensions(label: &str, profile: &Path) -> Vec<Finding> {
@@ -392,4 +518,36 @@ fn firefox_extensions(label: &str, profile: &Path) -> Vec<Finding> {
 
 fn ext_title(label: &str, n: usize, total: usize) -> String {
     if n == 1 { tr!("browser.ext.title_one", label = label, total = total) } else { tr!("browser.ext.title_many", label = label, n = n, total = total) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn chrome_ignora_le_versioni_in_prova() {
+        // Dati reali del 9 dicembre 2026 (win64): la 160 era allo 0,5% degli utenti.
+        let v: Value = serde_json::json!({"releases": [
+            {"version": "158.0.8127.108", "fraction": 0.792},
+            {"version": "158.0.8127.110", "fraction": 0.005},
+            {"version": "159.0.8154.58", "fraction": 0.099},
+            {"version": "160.0.8195.19", "fraction": 0.005},
+            {"version": "159.0.8154.59", "fraction": 1.0},
+            {"version": "158.0.8127.90", "fraction": 0.0}
+        ]});
+        assert_eq!(chrome_min_serving(&v).as_deref(), Some("158.0.8127.108"));
+    }
+
+    #[test]
+    fn mozilla_beta_e_rilascio_recente() {
+        let rel = Some("162.0".to_string());
+        let esr = Some("153.9.0esr".to_string());
+        let ok = |f: Option<Finding>| f.unwrap().severity == Severity::Ok;
+        assert!(ok(mozilla_version("Firefox", "163.0b2", &rel, &esr, false, false)));
+        assert!(ok(mozilla_version("Firefox", "161.0.1", &rel, &esr, true, false)));
+        assert!(!ok(mozilla_version("Firefox", "161.0.1", &rel, &esr, false, false)));
+        assert!(!ok(mozilla_version("Firefox", "160.0", &rel, &esr, true, false)));
+        assert!(ok(mozilla_version("Firefox", "153.9.0", &rel, &esr, false, false)));
+        assert!(!ok(mozilla_version("Thunderbird", "153.8.0", &rel, &esr, false, true)));
+    }
 }
