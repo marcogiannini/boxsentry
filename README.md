@@ -55,6 +55,11 @@ Il pulsante **Esporta report** salva un report HTML con punteggio di sicurezza (
 
 Dal terminale: `boxsentry --report report.html`
 
+### Aggiornamenti, tema e trasparenza
+- **Aggiornamenti automatici:** all'avvio BoxSentry controlla su GitHub se c'è una nuova versione e la installa con il pulsante «Aggiorna ora», qualunque sia il tipo di installazione (portabile, installer, app macOS, AppImage, .deb/.rpm). Ogni file viene verificato con l'impronta SHA-256 pubblicata; se non corrisponde, l'aggiornamento viene rifiutato. Il controllo si può disattivare in «Informazioni».
+- **Tema chiaro, scuro o come il sistema**, dai pulsanti in basso a sinistra.
+- **Avviso al primo avvio** che spiega cosa resta sul computer e cosa viene inviato, a quali servizi. Si può rileggere da «Informazioni» → «Come funziona la scansione».
+
 ## Download
 
 Scarica l'ultima versione dalla pagina [Releases](https://github.com/marcogiannini/boxsentry/releases/latest). Per ogni sistema c'è una versione **portabile** (si avvia senza installare nulla e salva le impostazioni nella sua cartella) e una **installabile**.

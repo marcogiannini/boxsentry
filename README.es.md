@@ -55,6 +55,11 @@ El botón **Exportar informe** guarda un informe HTML con una puntuación de seg
 
 Desde el terminal: `boxsentry --report informe.html`
 
+### Actualizaciones, tema y transparencia
+- **Actualizaciones automáticas:** al iniciar, BoxSentry comprueba en GitHub si hay una versión nueva y la instala con el botón «Actualizar ahora», sea cual sea el tipo de instalación (portable, instalador, app de macOS, AppImage, .deb/.rpm). Cada archivo se verifica con su huella SHA-256 publicada; si no coincide, la actualización se rechaza. La comprobación se puede desactivar en «Acerca de».
+- **Tema claro, oscuro o igual que el sistema**, con los botones de la esquina inferior izquierda.
+- **Aviso en el primer inicio** que explica qué se queda en el equipo y qué se envía, y a qué servicios. Se puede volver a leer desde «Acerca de» → «Cómo funciona el análisis».
+
 ## Descarga
 
 Descarga la última versión desde la página de [Releases](https://github.com/marcogiannini/boxsentry/releases/latest). Para cada sistema hay una versión **portable** (se ejecuta sin instalar nada y guarda sus ajustes en su propia carpeta) y una **instalable**.

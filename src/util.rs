@@ -87,6 +87,16 @@ pub fn http() -> reqwest::blocking::Client {
         .expect("client HTTP")
 }
 
+/// Client HTTP per scaricare file grandi (aggiornamenti): niente limite di tempo totale.
+pub fn http_download() -> reqwest::blocking::Client {
+    reqwest::blocking::Client::builder()
+        .connect_timeout(Duration::from_secs(20))
+        .timeout(Duration::from_secs(1800))
+        .user_agent(concat!("BoxSentry/", env!("CARGO_PKG_VERSION"), " (+https://github.com/marcogiannini/boxsentry)"))
+        .build()
+        .expect("client HTTP")
+}
+
 /// Confronta due versioni puntate ("147.0.7727.55"). Restituisce `true` se `a < b`.
 pub fn version_lt(a: &str, b: &str) -> bool {
     let parse = |v: &str| -> Vec<u64> {

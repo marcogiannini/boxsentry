@@ -55,6 +55,11 @@ Die Schaltfläche **Bericht exportieren** speichert einen HTML-Bericht mit Siche
 
 Im Terminal: `boxsentry --report bericht.html`
 
+### Updates, Design und Transparenz
+- **Automatische Updates:** Beim Start prüft BoxSentry auf GitHub, ob es eine neue Version gibt, und installiert sie mit der Schaltfläche „Jetzt aktualisieren“ – unabhängig von der Installationsart (portabel, Installationsprogramm, macOS-App, AppImage, .deb/.rpm). Jede Datei wird anhand ihres veröffentlichten SHA-256-Fingerabdrucks geprüft; stimmt er nicht, wird das Update abgelehnt. Die Prüfung lässt sich unter „Über“ abschalten.
+- **Helles, dunkles oder systemabhängiges Design** über die Schaltflächen unten links.
+- **Hinweis beim ersten Start**, der erklärt, was auf dem Computer bleibt und was an welche Dienste gesendet wird. Er lässt sich unter „Über“ → „So funktioniert die Prüfung“ erneut lesen.
+
 ## Download
 
 Laden Sie die neueste Version auf der Seite [Releases](https://github.com/marcogiannini/boxsentry/releases/latest) herunter. Für jedes System gibt es eine **portable** Version (startet ohne Installation und speichert ihre Einstellungen im eigenen Ordner) und eine **installierbare** Version.

@@ -10,6 +10,7 @@ mod config;
 mod i18n;
 mod model;
 mod report;
+mod updater;
 mod util;
 
 use model::Finding;

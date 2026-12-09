@@ -55,6 +55,11 @@ Le bouton **Exporter le rapport** enregistre un rapport HTML avec un score de s�
 
 Depuis le terminal : `boxsentry --report rapport.html`
 
+### Mises à jour, thème et transparence
+- **Mises à jour automatiques :** au démarrage, BoxSentry vérifie sur GitHub s'il existe une nouvelle version et l'installe avec le bouton « Mettre à jour », quel que soit le type d'installation (portable, installateur, app macOS, AppImage, .deb/.rpm). Chaque fichier est vérifié avec son empreinte SHA-256 publiée ; si elle ne correspond pas, la mise à jour est refusée. La vérification peut être désactivée dans « À propos ».
+- **Thème clair, sombre ou comme le système**, avec les boutons en bas à gauche.
+- **Avertissement au premier lancement** qui explique ce qui reste sur l'ordinateur et ce qui est envoyé, et à quels services. Il peut être relu depuis « À propos » → « Fonctionnement de l'analyse ».
+
 ## Téléchargement
 
 Téléchargez la dernière version depuis la page [Releases](https://github.com/marcogiannini/boxsentry/releases/latest). Pour chaque système, il existe une version **portable** (se lance sans rien installer et garde ses réglages dans son propre dossier) et une version **installable**.

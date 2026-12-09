@@ -237,6 +237,8 @@ jobs:
         with:
           path: dist
           merge-multiple: true
+      - name: Impronte SHA-256 (usate anche dall'aggiornamento automatico)
+        run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Note della Release
         run: |
           {
@@ -259,6 +261,8 @@ jobs:
             echo "**Linux AppImage:** rendilo eseguibile con \`chmod +x BoxSentry-*.AppImage\` e avvialo."
             echo
             echo "Le versioni portabili salvano le impostazioni nella stessa cartella del programma."
+            echo
+            echo "Dalla versione 0.2.0 BoxSentry avvisa quando esce una nuova versione e si aggiorna da solo con il pulsante «Aggiorna ora». Le impronte SHA-256 di tutti i file sono in \`SHA256SUMS.txt\`."
           } > RELEASE_NOTES.md
           cat RELEASE_NOTES.md
       - uses: softprops/action-gh-release@v2

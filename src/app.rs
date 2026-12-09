@@ -1,6 +1,7 @@
 //! Interfaccia grafica di BoxSentry (egui).
 
 use std::collections::{HashMap, HashSet};
+use std::sync::Arc;
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
 
@@ -8,11 +9,34 @@ use eframe::egui::{self, Color32, RichText, TextureHandle, Vec2};
 use zeroize::Zeroizing;
 
 use crate::checks;
-use crate::config::Config;
+use crate::config::{Config, DISCLAIMER_VERSION, Theme};
 use crate::i18n;
 use crate::model::{Category, Finding, Severity, score};
 use crate::report;
 use crate::tr;
+use crate::updater::{self, InstallKind, Progress, Release, Restart};
+
+enum UpdateState {
+    Idle,
+    Checking,
+    UpToDate,
+    Available(Release),
+    Installing(Release, Arc<Progress>),
+    Failed(String),
+}
+
+enum UpdateMsg {
+    Checked(Result<Option<Release>, String>),
+    Installed(Result<Restart, String>),
+}
+
+fn apply_theme(ctx: &egui::Context, theme: Theme) {
+    ctx.set_theme(match theme {
+        Theme::System => egui::ThemePreference::System,
+        Theme::Light => egui::ThemePreference::Light,
+        Theme::Dark => egui::ThemePreference::Dark,
+    });
+}
 
 static ICON_PNG: &[u8] = include_bytes!("../assets/boxsentry.png");
 static LOGO_ON_DARK: &[u8] = include_bytes!("../assets/logo-on-dark.png");
@@ -76,6 +100,13 @@ pub struct BoxSentryApp {
     icon: Option<(TextureHandle, Vec2)>,
     logo_dark: Option<(TextureHandle, Vec2)>,
     logo_light: Option<(TextureHandle, Vec2)>,
+    disclaimer_open: bool,
+    disclaimer_ack: bool,
+    update: UpdateState,
+    update_banner: bool,
+    update_tx: Sender<UpdateMsg>,
+    update_rx: Receiver<UpdateMsg>,
+    install_kind: InstallKind,
 }
 
 impl BoxSentryApp {
@@ -83,7 +114,11 @@ impl BoxSentryApp {
         cc.egui_ctx.set_zoom_factor(1.1);
         let (tx, rx) = channel();
         let key_input = Zeroizing::new(config.leakcheck_key.clone());
-        Self {
+        apply_theme(&cc.egui_ctx, config.theme);
+        let (update_tx, update_rx) = channel();
+        let disclaimer_open = config.disclaimer_accepted < DISCLAIMER_VERSION;
+        let check_updates = config.check_updates;
+        let mut app = Self {
             tab: Tab::Overview,
             config,
             results: HashMap::new(),
@@ -98,7 +133,54 @@ impl BoxSentryApp {
             icon: texture(&cc.egui_ctx, "icon", ICON_PNG),
             logo_dark: texture(&cc.egui_ctx, "logo-on-dark", LOGO_ON_DARK),
             logo_light: texture(&cc.egui_ctx, "logo-on-light", LOGO_ON_LIGHT),
+            disclaimer_open,
+            disclaimer_ack: false,
+            update: UpdateState::Idle,
+            update_banner: true,
+            update_tx,
+            update_rx,
+            install_kind: updater::install_kind(),
+        };
+        if check_updates {
+            app.check_updates(&cc.egui_ctx);
         }
+        app
+    }
+
+    fn check_updates(&mut self, ctx: &egui::Context) {
+        if matches!(self.update, UpdateState::Checking | UpdateState::Installing(..)) {
+            return;
+        }
+        self.update = UpdateState::Checking;
+        self.update_banner = true;
+        let tx = self.update_tx.clone();
+        let ctx = ctx.clone();
+        thread::spawn(move || {
+            let _ = tx.send(UpdateMsg::Checked(updater::check()));
+            ctx.request_repaint();
+        });
+    }
+
+    fn install_update(&mut self, release: Release, ctx: &egui::Context) {
+        if !self.install_kind.can_self_update() {
+            crate::util::open_path(&release.page);
+            return;
+        }
+        let progress = Arc::new(Progress::default());
+        self.update = UpdateState::Installing(release.clone(), progress.clone());
+        let tx = self.update_tx.clone();
+        let ctx = ctx.clone();
+        let kind = self.install_kind.clone();
+        thread::spawn(move || {
+            let _ = tx.send(UpdateMsg::Installed(updater::install(&release, &kind, progress)));
+            ctx.request_repaint();
+        });
+    }
+
+    fn set_theme(&mut self, theme: Theme, ctx: &egui::Context) {
+        self.config.theme = theme;
+        self.config.save();
+        apply_theme(ctx, theme);
     }
 
     fn start(&mut self, job: Job, ctx: &egui::Context) {
@@ -271,6 +353,19 @@ impl eframe::App for BoxSentryApp {
             self.running.remove(&job);
             self.results.insert(job, res);
         }
+        while let Ok(msg) = self.update_rx.try_recv() {
+            match msg {
+                UpdateMsg::Checked(Ok(Some(r))) => self.update = UpdateState::Available(r),
+                UpdateMsg::Checked(Ok(None)) => self.update = UpdateState::UpToDate,
+                UpdateMsg::Checked(Err(e)) => self.update = UpdateState::Failed(e),
+                UpdateMsg::Installed(Ok(restart)) => restart.run(),
+                UpdateMsg::Installed(Err(e)) => self.update = UpdateState::Failed(e),
+            }
+        }
+        if matches!(self.update, UpdateState::Installing(..)) {
+            ctx.request_repaint_after(std::time::Duration::from_millis(100));
+        }
+        self.disclaimer(&ctx);
         if !self.running.is_empty() {
             ctx.request_repaint_after(std::time::Duration::from_millis(200));
         }
@@ -343,6 +438,20 @@ impl eframe::App for BoxSentryApp {
                     }
                 });
                 ui.label(RichText::new(tr!("ui.lang.label")).small());
+                ui.add_space(6.0);
+                ui.horizontal(|ui| {
+                    for (theme, icon, tip) in [
+                        (Theme::Light, "☀", tr!("ui.theme.light")),
+                        (Theme::Dark, "🌙", tr!("ui.theme.dark")),
+                        (Theme::System, "💻", tr!("ui.theme.system")),
+                    ] {
+                        let b = egui::Button::selectable(self.config.theme == theme, RichText::new(icon).size(16.0)).min_size([54.0, 26.0].into());
+                        if ui.add(b).on_hover_text(tip).clicked() {
+                            self.set_theme(theme, &ctx);
+                        }
+                    }
+                });
+                ui.label(RichText::new(tr!("ui.theme.label")).small());
                 ui.add_space(10.0);
                 let logo = self.logo(ui).clone();
                 if let Some(r) = image(ui, &logo, 170.0) {
@@ -360,13 +469,20 @@ impl eframe::App for BoxSentryApp {
         });
 
         egui::CentralPanel::default_margins().show(ui, |ui| {
+            self.update_banner_ui(ui, &ctx);
             egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| match self.tab {
                 Tab::Overview => self.overview(ui),
                 Tab::Section(Category::Leaks) => self.leaks(ui, &ctx),
                 Tab::Section(cat) => self.section(ui, cat, &ctx),
                 Tab::About => {
                     let logo = self.logo(ui).clone();
-                    about(ui, &self.icon, &logo)
+                    about(ui, &self.icon, &logo);
+                    ui.add_space(12.0);
+                    if ui.button(format!("ℹ {}", tr!("disclaimer.open"))).clicked() {
+                        self.disclaimer_open = true;
+                    }
+                    ui.add_space(12.0);
+                    self.updates_section(ui, &ctx);
                 }
             });
         });
@@ -374,6 +490,140 @@ impl eframe::App for BoxSentryApp {
 }
 
 impl BoxSentryApp {
+    /// Avviso sul funzionamento della scansione: al primo avvio e su richiesta.
+    fn disclaimer(&mut self, ctx: &egui::Context) {
+        if !self.disclaimer_open {
+            return;
+        }
+        let first_time = self.config.disclaimer_accepted < DISCLAIMER_VERSION;
+        egui::Modal::new(egui::Id::unique("boxsentry-disclaimer")).show(ctx, |ui| {
+            ui.set_max_width(640.0);
+            ui.horizontal(|ui| {
+                image(ui, &self.icon, 40.0);
+                ui.heading(tr!("disclaimer.title"));
+            });
+            ui.add_space(6.0);
+            egui::ScrollArea::vertical().max_height(ctx.content_rect().height() * 0.6).show(ui, |ui| {
+                ui.label(tr!("disclaimer.intro"));
+                for (head, keys) in [
+                    ("disclaimer.local.title", &["disclaimer.local.1", "disclaimer.local.2"][..]),
+                    (
+                        "disclaimer.online.title",
+                        &["disclaimer.online.ip", "disclaimer.online.versions", "disclaimer.online.email", "disclaimer.online.phone", "disclaimer.online.password", "disclaimer.online.updates"][..],
+                    ),
+                    ("disclaimer.privacy.title", &["disclaimer.privacy.1", "disclaimer.privacy.2"][..]),
+                    ("disclaimer.limits.title", &["disclaimer.limits.1", "disclaimer.limits.2", "disclaimer.limits.3"][..]),
+                ] {
+                    ui.add_space(8.0);
+                    ui.label(RichText::new(rust_i18n::t!(head).to_string()).strong());
+                    for k in keys {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label("•");
+                            ui.label(rust_i18n::t!(*k).to_string());
+                        });
+                    }
+                }
+            });
+            ui.separator();
+            if first_time {
+                ui.checkbox(&mut self.disclaimer_ack, tr!("disclaimer.ack"));
+                ui.add_space(4.0);
+                if ui.add_enabled(self.disclaimer_ack, egui::Button::new(RichText::new(tr!("disclaimer.continue")).strong())).clicked() {
+                    self.config.disclaimer_accepted = DISCLAIMER_VERSION;
+                    self.config.save();
+                    self.disclaimer_open = false;
+                }
+            } else if ui.button(tr!("disclaimer.close")).clicked() {
+                self.disclaimer_open = false;
+            }
+        });
+    }
+
+    /// Barra in cima alla pagina quando c'è un aggiornamento.
+    fn update_banner_ui(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        let mut action: Option<Release> = None;
+        match &self.update {
+            UpdateState::Available(r) if self.update_banner => {
+                egui::Frame::new().fill(color(Severity::Info).gamma_multiply(0.25)).corner_radius(6).inner_margin(8).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(RichText::new(format!("🔔 {}", tr!("update.available", new = r.version, current = updater::current_version()))).strong());
+                        let label = if self.install_kind.can_self_update() { tr!("update.install") } else { tr!("update.download") };
+                        if ui.button(RichText::new(label).strong()).clicked() {
+                            action = Some(r.clone());
+                        }
+                        if ui.button(tr!("update.notes")).clicked() {
+                            crate::util::open_path(&r.page);
+                        }
+                        if ui.button(tr!("update.later")).clicked() {
+                            self.update_banner = false;
+                        }
+                    });
+                });
+                ui.add_space(6.0);
+            }
+            UpdateState::Installing(r, p) => {
+                egui::Frame::new().fill(color(Severity::Info).gamma_multiply(0.25)).corner_radius(6).inner_margin(8).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.label(RichText::new(tr!("update.installing", new = r.version)).strong());
+                    ui.add(egui::ProgressBar::new(p.fraction()).show_percentage().animate(true));
+                });
+                ui.add_space(6.0);
+            }
+            UpdateState::Failed(e) if self.update_banner => {
+                let e = e.clone();
+                egui::Frame::new().fill(color(Severity::Warning).gamma_multiply(0.25)).corner_radius(6).inner_margin(8).show(ui, |ui| {
+                    ui.set_width(ui.available_width());
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(tr!("update.failed", error = e));
+                        if ui.button(tr!("update.download")).clicked() {
+                            crate::util::open_path(updater::RELEASES_URL);
+                        }
+                        if ui.button("✖").clicked() {
+                            self.update_banner = false;
+                        }
+                    });
+                });
+                ui.add_space(6.0);
+            }
+            _ => {}
+        }
+        if let Some(r) = action {
+            self.install_update(r, ctx);
+        }
+    }
+
+    /// Sezione «Aggiornamenti» nella pagina Informazioni.
+    fn updates_section(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        ui.label(RichText::new(tr!("update.section")).strong());
+        if ui.checkbox(&mut self.config.check_updates, tr!("update.auto_check")).changed() {
+            self.config.save();
+        }
+        ui.horizontal(|ui| {
+            let busy = matches!(self.update, UpdateState::Checking | UpdateState::Installing(..));
+            if ui.add_enabled(!busy, egui::Button::new(tr!("update.check_now"))).clicked() {
+                self.check_updates(ctx);
+            }
+            match &self.update {
+                UpdateState::Checking => {
+                    ui.spinner();
+                }
+                UpdateState::UpToDate => {
+                    ui.label(RichText::new(tr!("update.uptodate")).color(color(Severity::Ok)));
+                }
+                UpdateState::Available(r) => {
+                    ui.label(RichText::new(tr!("update.available_short", new = r.version)).color(color(Severity::Info)));
+                    self.update_banner = true;
+                }
+                UpdateState::Failed(e) => {
+                    ui.label(RichText::new(tr!("update.failed", error = e)).color(color(Severity::Warning)));
+                }
+                _ => {}
+            }
+        });
+        note(ui, tr!("update.how"));
+    }
+
     fn overview(&mut self, ui: &mut egui::Ui) {
         ui.heading(tr!("ui.tab.overview"));
         ui.add_space(6.0);

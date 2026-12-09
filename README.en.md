@@ -55,6 +55,11 @@ The **Export report** button saves an HTML report with a security score (0–100
 
 From the terminal: `boxsentry --report report.html`
 
+### Updates, theme and transparency
+- **Automatic updates:** at startup BoxSentry checks GitHub for a new version and installs it with the «Update now» button, whatever the installation type (portable, installer, macOS app, AppImage, .deb/.rpm). Every file is verified against its published SHA-256 fingerprint; if it doesn't match, the update is refused. The check can be turned off in «About».
+- **Light, dark or system theme**, from the buttons in the bottom-left corner.
+- **First-run notice** explaining what stays on the computer and what is sent, and to which services. It can be read again from «About» → «How the scan works».
+
 ## Download
 
 Download the latest version from the [Releases](https://github.com/marcogiannini/boxsentry/releases/latest) page. For each system there is a **portable** version (runs without installing anything and keeps its settings in its own folder) and an **installable** one.

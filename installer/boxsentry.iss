@@ -57,4 +57,4 @@ Name: "{autoprograms}\BoxSentry"; Filename: "{app}\BoxSentry.exe"
 Name: "{autodesktop}\BoxSentry"; Filename: "{app}\BoxSentry.exe"; Tasks: desktopicon
 
 [Run]
-Filename: "{app}\BoxSentry.exe"; Description: "{cm:LaunchProgram,BoxSentry}"; Flags: nowait postinstall skipifsilent
+Filename: "{app}\BoxSentry.exe"; Description: "{cm:LaunchProgram,BoxSentry}"; Flags: nowait postinstall
