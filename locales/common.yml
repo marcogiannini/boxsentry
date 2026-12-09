@@ -1,0 +1,64 @@
+_version: 2
+
+severity.ok:
+  en: "OK"
+  it: "OK"
+  fr: "OK"
+  de: "OK"
+  es: "OK"
+severity.info:
+  en: "Info"
+  it: "Info"
+  fr: "Info"
+  de: "Info"
+  es: "Info"
+severity.warning:
+  en: "Warning"
+  it: "Attenzione"
+  fr: "Attention"
+  de: "Warnung"
+  es: "Atención"
+severity.critical:
+  en: "Critical"
+  it: "Critico"
+  fr: "Critique"
+  de: "Kritisch"
+  es: "Crítico"
+
+category.system:
+  en: "System"
+  it: "Sistema"
+  fr: "Système"
+  de: "System"
+  es: "Sistema"
+category.browser:
+  en: "Browser"
+  it: "Browser"
+  fr: "Navigateur"
+  de: "Browser"
+  es: "Navegador"
+category.network:
+  en: "Network"
+  it: "Rete"
+  fr: "Réseau"
+  de: "Netzwerk"
+  es: "Red"
+category.leaks:
+  en: "Leaks & privacy"
+  it: "Leak e privacy"
+  fr: "Fuites et confidentialité"
+  de: "Datenlecks & Privatsphäre"
+  es: "Filtraciones y privacidad"
+
+common.version:
+  en: "Version %{v}"
+  it: "Versione %{v}"
+  fr: "Version %{v}"
+  de: "Version %{v}"
+  es: "Versión %{v}"
+common.how_to_fix:
+  en: "How to fix:"
+  it: "Come risolvere:"
+  fr: "Comment corriger :"
+  de: "So beheben Sie das Problem:"
+  es: "Cómo solucionarlo:"

@@ -1,1 +1,125 @@
-# boxsentry
+# BoxSentry
+
+**Controllo di sicurezza e privacy per Windows, macOS e Linux**, con interfaccia grafica in Rust ([egui](https://github.com/emilk/egui)).
+Un progetto di [Marco's Box](https://marcosbox.com).
+
+BoxSentry controlla il computer, i browser, la rete di casa e i leak di dati personali. Per ogni problema trovato spiega **come risolverlo**, passo per passo.
+
+**Lingue:** italiano, inglese, francese, tedesco e spagnolo. BoxSentry usa la lingua del sistema; se non è tra queste, usa l'inglese. Si può cambiare lingua dal menu in basso a sinistra.
+
+## Cosa controlla
+
+### Sistema
+| | Windows | macOS | Linux |
+|---|---|---|---|
+| Aggiornamenti in sospeso | Windows Update | softwareupdate | apt / dnf / pacman |
+| Supporto del sistema | Windows 10 a fine vita | – | riavvio richiesto |
+| Firewall | profili del firewall | Application Firewall | ufw / firewalld / nftables |
+| Antivirus | Centro sicurezza (Defender o altri) | – | – |
+| Cifratura disco | BitLocker / Crittografia dispositivo | FileVault | LUKS |
+| Secure Boot | ✓ | – | ✓ |
+| Protezioni di sistema | UAC, SMBv1, Desktop remoto | SIP, Gatekeeper | configurazione SSH |
+| Servizi esposti in rete (FTP, Telnet, RDP, VNC, database…) | ✓ | ✓ | ✓ |
+
+Tutti i controlli funzionano **senza permessi di amministratore**.
+
+### Browser
+Chrome, Chromium, Edge, Brave, Vivaldi, Firefox e LibreWolf (anche Snap e Flatpak su Linux):
+- versione installata confrontata con l'ultima versione ufficiale (Chrome, Edge, Chromium, Firefox, Firefox ESR);
+- Navigazione sicura / protezione da phishing disattivata;
+- modalità solo HTTPS (Firefox);
+- estensioni con accesso a tutti i siti o permessi pericolosi.
+
+BoxSentry legge solo i file di configurazione: **non accede mai a cookie, cronologia o password salvate**.
+
+### Rete
+- **IP pubblico** su [Shodan InternetDB](https://internetdb.shodan.io): porte aperte, vulnerabilità note (CVE) e segni di telecamere o videoregistratori visibili da internet.
+- **UPnP del router**: elenco delle porte aperte in automatico, con avviso se puntano a una telecamera.
+- **Telecamere nella rete locale** tramite ONVIF (WS-Discovery).
+
+BoxSentry analizza solo il tuo IP pubblico e la rete a cui è collegato il computer.
+
+### Leak e privacy
+- **Email** → [XposedOrNot](https://xposedornot.com) e API pubblica di [LeakCheck](https://leakcheck.io): elenco dei data breach in cui compare e quali dati sono stati esposti.
+- **Numero di telefono** → nessun servizio gratuito offre la ricerca dei numeri di telefono tramite API. Con una chiave **LeakCheck Pro** (facoltativa, salvata solo sul computer) BoxSentry controlla il numero in automatico; senza chiave mostra come proteggere il numero e la verifica gratuita da fare nel browser.
+- **Password** → [Pwned Passwords](https://haveibeenpwned.com/Passwords) con *k-anonymity*: la password viene trasformata in hash SHA-1 sul computer e al servizio arrivano **solo i primi 5 caratteri dell'hash**. La password non lascia mai il computer e viene cancellata dalla memoria dopo il controllo.
+
+Email e password usano servizi gratuiti che non richiedono chiavi API.
+
+### Report di sicurezza
+Il pulsante **Esporta report** salva un report HTML con punteggio di sicurezza (0–100), elenco delle priorità e soluzioni per ogni problema. Si apre in qualsiasi browser e si può stampare o salvare in PDF. Nel report email e numeri di telefono sono parzialmente nascosti.
+
+Dal terminale: `boxsentry --report report.html`
+
+## Download
+
+I pacchetti si trovano nella pagina [Releases](https://github.com/marcogiannini/boxsentry/releases):
+
+| Sistema | File |
+|---|---|
+| Windows | `boxsentry-windows-x86_64.zip` |
+| macOS Apple Silicon | `boxsentry-macos-aarch64.zip` |
+| macOS Intel | `boxsentry-macos-x86_64.zip` |
+| Ubuntu / Debian | `boxsentry_*.deb` |
+| Fedora | `boxsentry-*.rpm` |
+| Altre distribuzioni | `boxsentry-linux-x86_64.tar.gz` |
+
+**macOS:** l'app non è firmata con un certificato Apple. Al primo avvio fai clic destro su BoxSentry.app → Apri, oppure vai in Impostazioni di Sistema → Privacy e sicurezza → Apri comunque.
+
+**Windows:** SmartScreen potrebbe mostrare un avviso perché l'eseguibile non è firmato: clic su «Ulteriori informazioni» → «Esegui comunque».
+
+## Compilare dai sorgenti
+
+Serve [Rust](https://rustup.rs) (versione stabile recente).
+
+```bash
+# Linux: dipendenze per l'interfaccia grafica
+sudo apt install libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev   # Ubuntu/Debian
+sudo dnf install libxkbcommon-devel wayland-devel mesa-libGL-devel libX11-devel # Fedora
+
+cargo run --release
+```
+
+Rapporto testuale nel terminale (senza interfaccia grafica):
+
+```bash
+cargo run --release -- --cli                    # rapporto nel terminale
+cargo run --release -- --report report.html     # report HTML
+```
+
+## Pubblicare una nuova versione
+
+1. Aggiorna `version` in `Cargo.toml`.
+2. Crea e invia il tag:
+   ```bash
+   git tag v0.1.0
+   git push origin v0.1.0
+   ```
+3. GitHub Actions compila per Windows, macOS (Intel e Apple Silicon) e Linux (.deb, .rpm, .tar.gz) e crea la Release con tutti i file.
+
+## Traduzioni
+
+I testi sono nei file `locales/*.yml` (formato [rust-i18n](https://github.com/longbridge/rust-i18n)): ogni chiave contiene le 5 lingue. Per correggere una traduzione basta modificare il file YAML; per aggiungere una lingua, aggiungi il suo codice a ogni chiave e in `src/i18n.rs`.
+
+## Struttura del codice
+
+```
+src/
+├── main.rs              avvio dell'app e modalità --cli / --report
+├── app.rs               interfaccia grafica (egui)
+├── i18n.rs              scelta della lingua
+├── config.rs            impostazioni salvate (lingua, chiave LeakCheck)
+├── report.rs            report HTML e testuale
+├── model.rs             risultati (Finding) e gravità
+├── util.rs              comandi di sistema, client HTTP, confronto versioni
+└── checks/
+    ├── system/          controlli Windows, macOS, Linux + porte in ascolto
+    ├── browser.rs       versioni, Navigazione sicura, estensioni
+    ├── network.rs       Shodan InternetDB, UPnP, telecamere ONVIF
+    └── leaks.rs         email, telefono e password
+locales/                 traduzioni (IT, EN, FR, DE, ES)
+```
+
+## Limiti
+
+BoxSentry controlla lo **stato di sicurezza** del computer: non è un antivirus e non sostituisce uno scanner di vulnerabilità professionale. Alcuni risultati dipendono da servizi esterni che possono cambiare o essere temporaneamente non disponibili.

@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Name=BoxSentry
+GenericName=Security check
+GenericName[it]=Controllo sicurezza
+Comment=Check system, browser, network and data leaks
+Comment[it]=Controlla sistema, browser, rete e leak di dati
+Exec=boxsentry
+Icon=boxsentry
+Terminal=false
+Categories=System;Security;Utility;
+Keywords=security;privacy;leak;firewall;sicurezza;

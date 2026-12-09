@@ -1,0 +1,224 @@
+_version: 2
+
+leak.service_down:
+  en: "Breach-check service unreachable"
+  it: "Servizio di verifica leak non raggiungibile"
+  fr: "Service de vérification des fuites injoignable"
+  de: "Prüfdienst für Datenlecks nicht erreichbar"
+  es: "Servicio de comprobación de filtraciones no disponible"
+leak.service_down.detail:
+  en: "Check your connection and try again later."
+  it: "Controlla la connessione e riprova più tardi."
+  fr: "Vérifiez votre connexion et réessayez plus tard."
+  de: "Prüfen Sie Ihre Verbindung und versuchen Sie es später erneut."
+  es: "Comprueba la conexión y vuelve a intentarlo más tarde."
+leak.ratelimit:
+  en: "Too many requests, try again in a minute"
+  it: "Troppe richieste, riprova tra un minuto"
+  fr: "Trop de requêtes, réessayez dans une minute"
+  de: "Zu viele Anfragen, versuchen Sie es in einer Minute erneut"
+  es: "Demasiadas solicitudes, inténtalo de nuevo en un minuto"
+
+# --- Email ------------------------------------------------------------------
+leak.email.invalid:
+  en: "Invalid email address"
+  it: "Indirizzo email non valido"
+  fr: "Adresse e-mail non valide"
+  de: "Ungültige E-Mail-Adresse"
+  es: "Dirección de correo no válida"
+leak.email.clean:
+  en: "Email not found in known breaches"
+  it: "Email non presente nei leak conosciuti"
+  fr: "E-mail absente des fuites connues"
+  de: "E-Mail in keinem bekannten Datenleck gefunden"
+  es: "Correo no encontrado en filtraciones conocidas"
+leak.email.clean.detail:
+  en: "%{email} does not appear in the breaches indexed by XposedOrNot and LeakCheck."
+  it: "%{email} non risulta nei data breach indicizzati da XposedOrNot e LeakCheck."
+  fr: "%{email} n'apparaît dans aucune fuite indexée par XposedOrNot et LeakCheck."
+  de: "%{email} taucht in keinem von XposedOrNot und LeakCheck erfassten Datenleck auf."
+  es: "%{email} no aparece en las filtraciones indexadas por XposedOrNot y LeakCheck."
+leak.email.clean.a1:
+  en: "Keep using a different password for every site and two-factor authentication."
+  it: "Continua a usare password diverse per ogni sito e l'autenticazione a due fattori."
+  fr: "Continuez à utiliser un mot de passe différent par site et l'authentification à deux facteurs."
+  de: "Nutzen Sie weiterhin für jede Website ein eigenes Passwort und die Zwei-Faktor-Authentifizierung."
+  es: "Sigue usando una contraseña distinta para cada sitio y la verificación en dos pasos."
+leak.email.found:
+  en: "%{email} appears in %{n} data breaches"
+  it: "%{email} compare in %{n} data breach"
+  fr: "%{email} apparaît dans %{n} fuites de données"
+  de: "%{email} kommt in %{n} Datenlecks vor"
+  es: "%{email} aparece en %{n} filtraciones de datos"
+leak.email.pw_change:
+  en: "Change your password right away on: %{list}."
+  it: "Cambia subito la password su: %{list}."
+  fr: "Changez immédiatement votre mot de passe sur : %{list}."
+  de: "Ändern Sie sofort Ihr Passwort bei: %{list}."
+  es: "Cambia ya tu contraseña en: %{list}."
+leak.email.pw_reuse:
+  en: "If you reused that password elsewhere, change it there too, starting with email, bank and social media."
+  it: "Se hai usato la stessa password altrove, cambiala anche lì, iniziando da email, banca e social."
+  fr: "Si vous avez réutilisé ce mot de passe ailleurs, changez-le aussi, en commençant par la messagerie, la banque et les réseaux sociaux."
+  de: "Wenn Sie dieses Passwort anderswo verwendet haben, ändern Sie es auch dort – zuerst bei E-Mail, Bank und sozialen Netzwerken."
+  es: "Si usaste esa contraseña en otros sitios, cámbiala también allí, empezando por el correo, el banco y las redes sociales."
+leak.2fa:
+  en: "Turn on two-factor authentication (2FA), especially on your email account."
+  it: "Attiva l'autenticazione a due fattori (2FA), soprattutto sull'account email."
+  fr: "Activez l'authentification à deux facteurs (2FA), surtout sur votre compte e-mail."
+  de: "Aktivieren Sie die Zwei-Faktor-Authentifizierung (2FA), vor allem für Ihr E-Mail-Konto."
+  es: "Activa la verificación en dos pasos (2FA), sobre todo en tu cuenta de correo."
+leak.password_manager:
+  en: "Use a password manager (e.g. Bitwarden, KeePassXC) to have a different password for every site."
+  it: "Usa un password manager (es. Bitwarden, KeePassXC) per avere una password diversa per ogni sito."
+  fr: "Utilisez un gestionnaire de mots de passe (par ex. Bitwarden, KeePassXC) pour avoir un mot de passe différent par site."
+  de: "Nutzen Sie einen Passwortmanager (z. B. Bitwarden, KeePassXC), um für jede Website ein eigenes Passwort zu haben."
+  es: "Usa un gestor de contraseñas (p. ej. Bitwarden, KeePassXC) para tener una contraseña distinta en cada sitio."
+leak.phone_exposed:
+  en: "Your phone number was exposed: be wary of texts and calls asking for codes or personal data."
+  it: "Il tuo numero di telefono è stato esposto: diffida di SMS e chiamate che chiedono codici o dati personali."
+  fr: "Votre numéro de téléphone a été exposé : méfiez-vous des SMS et appels demandant des codes ou des données."
+  de: "Ihre Telefonnummer wurde offengelegt: Seien Sie vorsichtig bei SMS und Anrufen, die nach Codes oder Daten fragen."
+  es: "Tu número de teléfono quedó expuesto: desconfía de SMS y llamadas que pidan códigos o datos personales."
+leak.payment_exposed:
+  en: "Payment data was exposed: check your statements and block the card if needed."
+  it: "Sono stati esposti dati di pagamento: controlla l'estratto conto e, se serve, blocca la carta."
+  fr: "Des données de paiement ont été exposées : vérifiez vos relevés et faites opposition à la carte si besoin."
+  de: "Zahlungsdaten wurden offengelegt: Prüfen Sie Ihre Kontoauszüge und sperren Sie bei Bedarf die Karte."
+  es: "Se expusieron datos de pago: revisa tus extractos y bloquea la tarjeta si hace falta."
+leak.phishing:
+  en: "Watch out for phishing emails mentioning these services: scammers use stolen data to look credible."
+  it: "Fai attenzione alle email di phishing che citano questi servizi: i truffatori usano i dati rubati per sembrare credibili."
+  fr: "Méfiez-vous des e-mails d'hameçonnage citant ces services : les escrocs utilisent les données volées pour paraître crédibles."
+  de: "Achten Sie auf Phishing-Mails, die diese Dienste erwähnen: Betrüger nutzen gestohlene Daten, um glaubwürdig zu wirken."
+  es: "Cuidado con los correos de phishing que mencionan estos servicios: los estafadores usan datos robados para parecer creíbles."
+
+# --- Telefono ---------------------------------------------------------------
+leak.phone.invalid:
+  en: "Invalid phone number: write it with the country code (e.g. +39 333 1234567)"
+  it: "Numero non valido: scrivilo con il prefisso internazionale (es. +39 333 1234567)"
+  fr: "Numéro non valide : indiquez-le avec l'indicatif du pays (par ex. +33 6 12 34 56 78)"
+  de: "Ungültige Nummer: Geben Sie sie mit Ländervorwahl ein (z. B. +49 151 12345678)"
+  es: "Número no válido: escríbelo con el prefijo del país (p. ej. +34 612 345 678)"
+leak.phone.nokey.title:
+  en: "Automatic phone number check needs a LeakCheck key"
+  it: "Il controllo automatico del numero richiede una chiave LeakCheck"
+  fr: "La vérification automatique du numéro nécessite une clé LeakCheck"
+  de: "Die automatische Prüfung der Nummer braucht einen LeakCheck-Schlüssel"
+  es: "La comprobación automática del número necesita una clave de LeakCheck"
+leak.phone.nokey.detail:
+  en: "No free service offers phone number search through an API. With a LeakCheck Pro key (from $9.99/month) BoxSentry checks the number automatically; the key is saved only on this computer."
+  it: "Nessun servizio gratuito offre la ricerca dei numeri di telefono tramite API. Con una chiave LeakCheck Pro (da 9,99 $/mese) BoxSentry controlla il numero in automatico; la chiave resta salvata solo su questo computer."
+  fr: "Aucun service gratuit ne propose la recherche de numéros de téléphone via une API. Avec une clé LeakCheck Pro (à partir de 9,99 $/mois), BoxSentry vérifie le numéro automatiquement ; la clé reste enregistrée uniquement sur cet ordinateur."
+  de: "Kein kostenloser Dienst bietet die Suche nach Telefonnummern per API an. Mit einem LeakCheck-Pro-Schlüssel (ab 9,99 $/Monat) prüft BoxSentry die Nummer automatisch; der Schlüssel wird nur auf diesem Computer gespeichert."
+  es: "Ningún servicio gratuito ofrece la búsqueda de números de teléfono mediante API. Con una clave de LeakCheck Pro (desde 9,99 $/mes) BoxSentry comprueba el número automáticamente; la clave se guarda solo en este equipo."
+leak.phone.nokey.a1:
+  en: "Free check from the browser: open leakcheck.io and type your number in international format."
+  it: "Verifica gratuita dal browser: apri leakcheck.io e scrivi il tuo numero in formato internazionale."
+  fr: "Vérification gratuite depuis le navigateur : ouvrez leakcheck.io et saisissez votre numéro au format international."
+  de: "Kostenlose Prüfung im Browser: Öffnen Sie leakcheck.io und geben Sie Ihre Nummer im internationalen Format ein."
+  es: "Comprobación gratuita desde el navegador: abre leakcheck.io y escribe tu número en formato internacional."
+leak.phone.nokey.a2:
+  en: "If your email appears in breaches that include «Phone numbers», assume your number was exposed too."
+  it: "Se la tua email compare in leak che includono «Phone numbers», considera esposto anche il tuo numero."
+  fr: "Si votre e-mail figure dans des fuites incluant « Phone numbers », considérez que votre numéro a aussi été exposé."
+  de: "Wenn Ihre E-Mail in Datenlecks mit „Phone numbers“ vorkommt, gehen Sie davon aus, dass auch Ihre Nummer offengelegt wurde."
+  es: "Si tu correo aparece en filtraciones que incluyen «Phone numbers», da por hecho que tu número también quedó expuesto."
+leak.phone.tips.title:
+  en: "How to protect your phone number"
+  it: "Come proteggere il tuo numero di telefono"
+  fr: "Comment protéger votre numéro de téléphone"
+  de: "So schützen Sie Ihre Telefonnummer"
+  es: "Cómo proteger tu número de teléfono"
+leak.phone.badkey:
+  en: "LeakCheck key not valid or expired"
+  it: "Chiave LeakCheck non valida o scaduta"
+  fr: "Clé LeakCheck non valide ou expirée"
+  de: "LeakCheck-Schlüssel ungültig oder abgelaufen"
+  es: "Clave de LeakCheck no válida o caducada"
+leak.phone.clean:
+  en: "Phone number not found in known breaches"
+  it: "Numero non presente nei leak conosciuti"
+  fr: "Numéro absent des fuites connues"
+  de: "Nummer in keinem bekannten Datenleck gefunden"
+  es: "Número no encontrado en filtraciones conocidas"
+leak.phone.clean.detail:
+  en: "%{phone} does not appear in the breaches indexed by LeakCheck."
+  it: "%{phone} non risulta nei data breach indicizzati da LeakCheck."
+  fr: "%{phone} n'apparaît dans aucune fuite indexée par LeakCheck."
+  de: "%{phone} taucht in keinem von LeakCheck erfassten Datenleck auf."
+  es: "%{phone} no aparece en las filtraciones indexadas por LeakCheck."
+leak.phone.found:
+  en: "%{phone} appears in %{n} data breaches"
+  it: "%{phone} compare in %{n} data breach"
+  fr: "%{phone} apparaît dans %{n} fuites de données"
+  de: "%{phone} kommt in %{n} Datenlecks vor"
+  es: "%{phone} aparece en %{n} filtraciones de datos"
+leak.phone.a_simswap:
+  en: "Ask your mobile operator to protect your SIM with a PIN or a block on SIM changes (protection against «SIM swap»)."
+  it: "Chiedi al tuo operatore di proteggere la SIM con un PIN o con il blocco del cambio SIM (protezione dal «SIM swap»)."
+  fr: "Demandez à votre opérateur de protéger votre SIM par un code ou un blocage des changements de SIM (protection contre le « SIM swap »)."
+  de: "Bitten Sie Ihren Mobilfunkanbieter, die SIM mit einer PIN oder einer Sperre für SIM-Tausch zu schützen (Schutz vor „SIM-Swapping“)."
+  es: "Pide a tu operador que proteja la SIM con un PIN o un bloqueo de cambio de SIM (protección contra el «SIM swapping»)."
+leak.phone.a_sms2fa:
+  en: "For two-factor authentication prefer an authenticator app or a security key instead of SMS codes."
+  it: "Per l'autenticazione a due fattori preferisci un'app di autenticazione o una chiave di sicurezza ai codici via SMS."
+  fr: "Pour la double authentification, préférez une application d'authentification ou une clé de sécurité aux codes par SMS."
+  de: "Nutzen Sie für die Zwei-Faktor-Authentifizierung lieber eine Authenticator-App oder einen Sicherheitsschlüssel statt SMS-Codes."
+  es: "Para la verificación en dos pasos usa mejor una app de autenticación o una llave de seguridad en lugar de códigos por SMS."
+leak.phone.a_smishing:
+  en: "Never share codes received by SMS and don't open links in unexpected texts (smishing)."
+  it: "Non comunicare mai i codici ricevuti via SMS e non aprire link in messaggi inattesi (smishing)."
+  fr: "Ne communiquez jamais les codes reçus par SMS et n'ouvrez pas les liens de messages inattendus (smishing)."
+  de: "Geben Sie per SMS erhaltene Codes niemals weiter und öffnen Sie keine Links in unerwarteten Nachrichten (Smishing)."
+  es: "No compartas nunca códigos recibidos por SMS ni abras enlaces de mensajes inesperados (smishing)."
+leak.phone.a_social:
+  en: "Hide your number on social profiles and messaging apps (e.g. WhatsApp, Telegram: «Who can see my phone number»)."
+  it: "Nascondi il numero nei profili social e nelle app di messaggistica (es. WhatsApp, Telegram: «Chi può vedere il mio numero»)."
+  fr: "Masquez votre numéro sur les réseaux sociaux et messageries (par ex. WhatsApp, Telegram : « Qui peut voir mon numéro »)."
+  de: "Verbergen Sie Ihre Nummer in sozialen Netzwerken und Messengern (z. B. WhatsApp, Telegram: „Wer kann meine Nummer sehen“)."
+  es: "Oculta tu número en redes sociales y apps de mensajería (p. ej. WhatsApp, Telegram: «Quién puede ver mi número»)."
+leak.phone.a_spam:
+  en: "Against telemarketing, register the number in your country's do-not-call list."
+  it: "Contro il telemarketing iscrivi il numero al Registro pubblico delle opposizioni."
+  fr: "Contre le démarchage téléphonique, inscrivez votre numéro sur Bloctel."
+  de: "Gegen unerwünschte Werbeanrufe können Sie diese bei der Bundesnetzagentur melden."
+  es: "Contra el telemarketing, inscribe tu número en la Lista Robinson."
+
+# --- Password ---------------------------------------------------------------
+leak.pw.clean:
+  en: "Password not found in known leaks"
+  it: "Password non presente nei leak conosciuti"
+  fr: "Mot de passe absent des fuites connues"
+  de: "Passwort in keinem bekannten Datenleck gefunden"
+  es: "Contraseña no encontrada en filtraciones conocidas"
+leak.pw.clean.detail:
+  en: "It is not among known stolen passwords. Still make sure it's long and used on one site only."
+  it: "Non risulta tra le password rubate note. Assicurati comunque che sia lunga e usata su un solo sito."
+  fr: "Il ne figure pas parmi les mots de passe volés connus. Vérifiez quand même qu'il est long et utilisé sur un seul site."
+  de: "Es ist nicht unter den bekannten gestohlenen Passwörtern. Achten Sie trotzdem darauf, dass es lang ist und nur auf einer Website genutzt wird."
+  es: "No está entre las contraseñas robadas conocidas. Aun así, asegúrate de que sea larga y la uses en un solo sitio."
+leak.pw.found:
+  en: "Password found in leaks"
+  it: "Password trovata nei leak"
+  fr: "Mot de passe trouvé dans des fuites"
+  de: "Passwort in Datenlecks gefunden"
+  es: "Contraseña encontrada en filtraciones"
+leak.pw.found.detail:
+  en: "This password appears %{count} times in stolen password lists. Criminals try it first in automated attacks."
+  it: "Questa password compare %{count} volte negli elenchi di password rubate. I criminali la provano per prima negli attacchi automatici."
+  fr: "Ce mot de passe apparaît %{count} fois dans des listes de mots de passe volés. Les criminels l'essaient en premier lors d'attaques automatisées."
+  de: "Dieses Passwort kommt %{count}-mal in Listen gestohlener Passwörter vor. Kriminelle probieren es bei automatisierten Angriffen zuerst aus."
+  es: "Esta contraseña aparece %{count} veces en listas de contraseñas robadas. Los delincuentes la prueban primero en ataques automáticos."
+leak.pw.a1:
+  en: "Stop using it: change it on every site where you use it."
+  it: "Smetti di usarla: cambiala su tutti i siti dove la usi."
+  fr: "Arrêtez de l'utiliser : changez-le sur tous les sites où vous l'utilisez."
+  de: "Verwenden Sie es nicht mehr: Ändern Sie es auf allen Websites, auf denen Sie es nutzen."
+  es: "Deja de usarla: cámbiala en todos los sitios donde la uses."
+leak.pw.a2:
+  en: "Use a passphrase of at least 4-5 random words or a password generated by your password manager."
+  it: "Usa una passphrase di almeno 4-5 parole casuali oppure una password generata dal password manager."
+  fr: "Utilisez une phrase de passe d'au moins 4-5 mots aléatoires ou un mot de passe généré par votre gestionnaire."
+  de: "Verwenden Sie eine Passphrase aus mindestens 4–5 zufälligen Wörtern oder ein vom Passwortmanager erzeugtes Passwort."
+  es: "Usa una frase de contraseña de al menos 4-5 palabras aleatorias o una contraseña generada por tu gestor."

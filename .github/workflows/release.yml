@@ -1,0 +1,124 @@
+# Compila BoxSentry per Windows, macOS e Linux e pubblica i pacchetti in una Release.
+# Si avvia quando fai il push di un tag che inizia con "v" (es. v0.1.0),
+# oppure a mano da GitHub → Actions → Release → Run workflow.
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+      - name: Dipendenze di sistema
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev
+      - run: cargo clippy --all-targets -- -D warnings
+      - run: cargo test
+
+  linux:
+    needs: test
+    runs-on: ubuntu-22.04 # glibc più vecchia = compatibile con più distribuzioni
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Dipendenze di sistema
+        run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev
+      - run: cargo install cargo-deb cargo-generate-rpm
+      - run: cargo build --release
+      - run: cargo deb --no-build
+      - run: cargo generate-rpm
+      - name: Archivio tar.gz
+        run: |
+          mkdir -p dist
+          tar -czf dist/boxsentry-linux-x86_64.tar.gz -C target/release boxsentry -C ../../assets boxsentry.desktop boxsentry.png
+          cp target/debian/*.deb dist/
+          cp target/generate-rpm/*.rpm dist/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux
+          path: dist/*
+
+  windows:
+    needs: test
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - run: cargo build --release
+      - name: Archivio zip
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force dist | Out-Null
+          Compress-Archive -Path target/release/boxsentry.exe -DestinationPath dist/boxsentry-windows-x86_64.zip
+      - uses: actions/upload-artifact@v4
+        with:
+          name: windows
+          path: dist/*
+
+  macos:
+    needs: test
+    strategy:
+      matrix:
+        arch: [aarch64, x86_64]
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.arch }}-apple-darwin
+      - run: cargo build --release --target ${{ matrix.arch }}-apple-darwin
+      - name: Pacchetto BoxSentry.app
+        run: |
+          APP=dist/BoxSentry.app
+          mkdir -p $APP/Contents/MacOS $APP/Contents/Resources
+          cp target/${{ matrix.arch }}-apple-darwin/release/boxsentry $APP/Contents/MacOS/
+          mkdir icon.iconset
+          for s in 16 32 128 256; do sips -z $s $s assets/boxsentry.png --out icon.iconset/icon_${s}x${s}.png; done
+          iconutil -c icns icon.iconset -o $APP/Contents/Resources/boxsentry.icns
+          VERSION=$(grep -m1 '^version' Cargo.toml | cut -d '"' -f2)
+          cat > $APP/Contents/Info.plist <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>CFBundleName</key><string>BoxSentry</string>
+            <key>CFBundleIdentifier</key><string>com.marcosbox.boxsentry</string>
+            <key>CFBundleExecutable</key><string>boxsentry</string>
+            <key>CFBundleIconFile</key><string>boxsentry</string>
+            <key>CFBundleShortVersionString</key><string>${VERSION}</string>
+            <key>CFBundlePackageType</key><string>APPL</string>
+            <key>NSHighResolutionCapable</key><true/>
+            <key>NSLocalNetworkUsageDescription</key><string>BoxSentry cerca telecamere e router nella tua rete locale.</string>
+          </dict></plist>
+          PLIST
+          codesign --force --deep --sign - $APP
+          cd dist && zip -qry boxsentry-macos-${{ matrix.arch }}.zip BoxSentry.app && rm -rf BoxSentry.app
+      - uses: actions/upload-artifact@v4
+        with:
+          name: macos-${{ matrix.arch }}
+          path: dist/*
+
+  release:
+    needs: [linux, windows, macos]
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/')
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true
