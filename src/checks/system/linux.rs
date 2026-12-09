@@ -7,8 +7,57 @@ use crate::tr;
 use crate::util::run;
 
 pub fn scan() -> Vec<Finding> {
-    [updates(), reboot_required(), firewall(), encryption(), secure_boot(), ssh()].into_iter().flatten().collect()
+    [updates(), flatpak_updates(), snap_updates(), reboot_required(), firewall(), encryption(), secure_boot(), ssh()]
+        .into_iter()
+        .flatten()
+        .collect()
 }
+
+/// App e runtime Flatpak con un aggiornamento disponibile (utente e sistema).
+fn flatpak_updates() -> Option<Finding> {
+    if !has("flatpak") {
+        return None;
+    }
+    let s = run("flatpak", &["remote-ls", "--updates", "--columns=application"])?;
+    let count = count_flatpak(&s);
+    (count > 0).then(|| {
+        f(Severity::Warning, tr!("linux.flatpak.title"))
+            .detail(tr!("linux.flatpak.detail", count = count))
+            .advice(tr!("linux.flatpak.a1"))
+    })
+}
+
+/// Snap con un aggiornamento disponibile.
+fn snap_updates() -> Option<Finding> {
+    if !has("snap") {
+        return None;
+    }
+    let s = run("snap", &["refresh", "--list"])?;
+    let count = count_snap(&s);
+    (count > 0).then(|| {
+        f(Severity::Warning, tr!("linux.snap.title"))
+            .detail(tr!("linux.snap.detail", count = count))
+            .advice(tr!("linux.snap.a1"))
+    })
+}
+
+/// Righe con un identificativo Flatpak (es. org.mozilla.firefox); ignora avvisi ed errori.
+fn count_flatpak(s: &str) -> usize {
+    s.lines()
+        .map(str::trim)
+        .filter(|l| !l.is_empty() && !l.contains(' ') && l.matches('.').count() >= 2)
+        .count()
+}
+
+/// Righe della tabella di `snap refresh --list`, senza l'intestazione.
+fn count_snap(s: &str) -> usize {
+    let mut lines = s.lines().filter(|l| !l.trim().is_empty());
+    match lines.next() {
+        Some(h) if h.starts_with("Name") => lines.count(),
+        _ => 0, // "All snaps up to date." o un errore
+    }
+}
+
 
 fn f(sev: Severity, title: String) -> Finding {
     Finding::new(Category::System, sev, title)
@@ -135,4 +184,15 @@ fn ssh() -> Option<Finding> {
         finding = finding.advice(tr!("linux.ssh.password"));
     }
     Some(finding.advice(tr!("linux.ssh.disable")))
+}
+
+#[cfg(test)]
+mod tests {
+    #[test]
+    fn conteggi_flatpak_snap() {
+        assert_eq!(super::count_flatpak("org.mozilla.firefox\norg.gnome.Platform\n"), 2);
+        assert_eq!(super::count_flatpak("error: Unable to load summary from remote flathub: Could not resolve hostname\n"), 0);
+        assert_eq!(super::count_snap("All snaps up to date.\n"), 0);
+        assert_eq!(super::count_snap("Name     Version  Rev  Size  Publisher  Notes\nfirefox  147.0  7000  300MB  mozilla✓  -\n"), 1);
+    }
 }

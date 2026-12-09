@@ -113,6 +113,8 @@ pub fn scan() -> Vec<Finding> {
 struct LatestVersions {
     chrome: Option<String>,
     edge: Option<String>,
+    brave: Option<String>,
+    vivaldi: Option<String>,
     firefox: Option<String>,
     firefox_esr: Option<String>,
     thunderbird: Option<String>,
@@ -138,6 +140,13 @@ impl LatestVersions {
         .and_then(|v| chrome_min_serving(&v));
 
         let edge = get_json("https://edgeupdates.microsoft.com/api/products").and_then(|v| edge_stable(&v));
+        let brave = get_json("https://api.github.com/repos/brave/brave-browser/releases?per_page=100").and_then(|v| brave_stable(&v));
+        let vivaldi = client
+            .get("https://update.vivaldi.com/update/1.0/public/mac/appcast.xml")
+            .send()
+            .and_then(|r| r.text())
+            .ok()
+            .and_then(|x| vivaldi_stable(&x));
 
         let ff = get_json("https://product-details.mozilla.org/1.0/firefox_versions.json");
         let tb = get_json("https://product-details.mozilla.org/1.0/thunderbird_versions.json");
@@ -148,6 +157,8 @@ impl LatestVersions {
         Self {
             chrome,
             edge,
+            brave,
+            vivaldi,
             firefox: get(&ff, "LATEST_FIREFOX_VERSION"),
             firefox_esr: get(&ff, "FIREFOX_ESR"),
             thunderbird: get(&tb, "LATEST_THUNDERBIRD_VERSION"),
@@ -204,6 +215,63 @@ fn edge_stable(v: &Value) -> Option<String> {
     best_old.or(best.map(|(v, _)| v)).map(String::from)
 }
 
+/// Sceglie la versione più recente già pubblicata da almeno `GRACE_DAYS` giorni; se non ce
+/// n'è nessuna, la più recente in assoluto. `items` = (versione, data di pubblicazione).
+fn newest_settled(items: impl Iterator<Item = (String, Option<chrono::NaiveDate>)>) -> Option<String> {
+    let cutoff = chrono::Utc::now().date_naive() - chrono::Duration::days(GRACE_DAYS);
+    let mut best: Option<String> = None;
+    let mut best_old: Option<String> = None;
+    for (v, date) in items {
+        if best.as_deref().is_none_or(|b| version_lt(b, &v)) {
+            best = Some(v.clone());
+        }
+        if date.is_some_and(|d| d <= cutoff) && best_old.as_deref().is_none_or(|b| version_lt(b, &v)) {
+            best_old = Some(v);
+        }
+    }
+    best_old.or(best)
+}
+
+/// Ultima versione stabile di Brave: su GitHub le versioni stabili hanno il titolo
+/// "Release v…", mentre Beta e Nightly hanno altri titoli.
+fn brave_stable(v: &Value) -> Option<String> {
+    newest_settled(v.as_array()?.iter().filter_map(|r| {
+        if !r["name"].as_str()?.starts_with("Release ") {
+            return None;
+        }
+        let ver = r["tag_name"].as_str()?.trim_start_matches('v').to_string();
+        let date = r["published_at"].as_str().and_then(|d| chrono::NaiveDate::parse_from_str(d.get(..10)?, "%Y-%m-%d").ok());
+        Some((ver, date))
+    }))
+}
+
+/// Ultima versione stabile di Vivaldi dal canale di aggiornamento ufficiale (formato Sparkle).
+fn vivaldi_stable(xml: &str) -> Option<String> {
+    let tag = |item: &str, name: &str| -> Option<String> {
+        let start = item.find(&format!("<{name}>"))? + name.len() + 2;
+        let end = item[start..].find(&format!("</{name}>"))? + start;
+        Some(item[start..end].trim().to_string())
+    };
+    newest_settled(xml.split("<item>").skip(1).filter_map(|item| {
+        let ver = tag(item, "sparkle:version")?;
+        let date = tag(item, "pubDate")
+            .and_then(|d| chrono::DateTime::parse_from_rfc2822(&d).ok())
+            .map(|d| d.date_naive());
+        Some((ver, date))
+    }))
+}
+
+/// Versione di Brave a partire dal file "Last Version", che può contenere "1.101.63"
+/// oppure la forma con il numero di Chromium davanti, "159.1.101.63".
+fn brave_version(v: &str) -> Option<String> {
+    let parts: Vec<&str> = v.split('.').collect();
+    match parts.as_slice() {
+        [c, "1", rest @ ..] if c.parse::<u64>().is_ok_and(|n| n >= 100) && rest.len() == 2 => Some(format!("1.{}", rest.join("."))),
+        ["1", _, _] => Some(v.to_string()),
+        _ => None,
+    }
+}
+
 fn major(v: &str) -> u64 {
     v.split('.').next().and_then(|m| m.parse().ok()).unwrap_or(0)
 }
@@ -238,6 +306,26 @@ fn scan_chromium(c: &Chromium, latest: &LatestVersions) -> Vec<Finding> {
         latest.chrome.as_ref().map(|l| (l, true))
     } else {
         None
+    };
+    // Brave e Vivaldi hanno una numerazione propria.
+    let mut version = version;
+    let reference = if c.name.starts_with("Brave") {
+        match version.as_deref().and_then(brave_version) {
+            Some(bv) => {
+                version = Some(bv);
+                latest.brave.as_ref().map(|l| (l, false))
+            }
+            None => latest.chrome.as_ref().map(|l| (l, true)),
+        }
+    } else if c.name.starts_with("Vivaldi") {
+        // Se il file contiene il numero di Chromium (>= 100) si confronta solo quello.
+        if version.as_deref().is_some_and(|v| major(v) >= 100) {
+            latest.chrome.as_ref().map(|l| (l, true))
+        } else {
+            latest.vivaldi.as_ref().map(|l| (l, false))
+        }
+    } else {
+        reference
     };
     if let (Some(v), Some((l, major_only))) = (&version, reference) {
         // Con il solo numero principale si segnala solo un ritardo di almeno due versioni.
@@ -389,10 +477,12 @@ fn scan_firefox(name: &str, base: &Path, latest: &LatestVersions) -> Vec<Finding
             continue; // profilo mai usato
         };
 
-        if !version_done && name != "LibreWolf" {
+        if !version_done {
             version_done = true;
-            // Un Firefox ESR va confrontato con l'ultima ESR.
-            out.extend(mozilla_version(name, &version, &latest.firefox, &latest.firefox_esr, latest.mozilla_fresh, false));
+            // LibreWolf segue Firefox con qualche giorno di ritardo: si segnala solo un ritardo
+            // di almeno due versioni principali rispetto a Firefox.
+            let fresh = latest.mozilla_fresh || name == "LibreWolf";
+            out.extend(mozilla_version(name, &version, &latest.firefox, &latest.firefox_esr, fresh, false));
         }
 
         let prefs = fs::read_to_string(profile.join("prefs.js")).unwrap_or_default();
@@ -536,6 +626,25 @@ mod tests {
             {"version": "158.0.8127.90", "fraction": 0.0}
         ]});
         assert_eq!(chrome_min_serving(&v).as_deref(), Some("158.0.8127.108"));
+    }
+
+    #[test]
+    fn brave_e_vivaldi_solo_stabili() {
+        let gh = serde_json::json!([
+            {"tag_name": "v1.103.23", "name": "Nightly v1.103.23 (Chromium 160)", "published_at": "2026-12-09T10:00:00Z"},
+            {"tag_name": "v1.102.65", "name": "Beta v1.102.65 (Chromium 159)", "published_at": "2026-12-09T10:00:00Z"},
+            {"tag_name": "v1.101.63", "name": "Release v1.101.63 (Chromium 159)", "published_at": "2020-12-08T10:00:00Z"},
+            {"tag_name": "v1.100.50", "name": "Release v1.100.50 (Chromium 158)", "published_at": "2020-11-20T10:00:00Z"}
+        ]);
+        assert_eq!(brave_stable(&gh).as_deref(), Some("1.101.63"));
+        assert_eq!(brave_version("159.1.101.63").as_deref(), Some("1.101.63"));
+        assert_eq!(brave_version("1.101.63").as_deref(), Some("1.101.63"));
+        assert_eq!(brave_version("159.0.8154.59"), None);
+
+        let xml = "<rss><channel><item><title>8.3.4191.55</title><pubDate>Wed, 09 Dec 2020 03:34:30 +0100</pubDate>\
+<sparkle:version>8.3.4191.55</sparkle:version></item><item><pubDate>Mon, 30 Nov 2020 10:00:00 +0100</pubDate>\
+<sparkle:version>8.3.4191.52</sparkle:version></item></channel></rss>";
+        assert_eq!(vivaldi_stable(xml).as_deref(), Some("8.3.4191.55"));
     }
 
     #[test]

@@ -16,8 +16,8 @@ BoxSentry prüft Ihren Computer, Ihre Browser, Ihr Heimnetz und Datenlecks Ihrer
 ### System
 | | Windows | macOS | Linux |
 |---|---|---|---|
-| Ausstehende Updates | Windows Update | softwareupdate | apt / dnf / pacman |
-| Systemsupport | Supportende von Windows 10 | – | Neustart erforderlich |
+| Ausstehende Updates | Windows Update | softwareupdate | apt / dnf / pacman, Flatpak, Snap |
+| Systemsupport | Supportende von Windows 10 | Supportende der macOS-Version | Supportende der Distribution, Neustart erforderlich |
 | Firewall | Firewall-Profile | Application Firewall | ufw / firewalld / nftables |
 | Virenschutz | Sicherheitscenter (Defender oder andere) | – | – |
 | Festplattenverschlüsselung | BitLocker / Geräteverschlüsselung | FileVault | LUKS |
@@ -29,7 +29,8 @@ Alle Prüfungen funktionieren **ohne Administratorrechte**.
 
 ### Browser
 Chrome, Chromium, Edge, Brave, Vivaldi, Firefox und LibreWolf (unter Linux auch als Snap und Flatpak):
-- installierte Version im Vergleich zur neuesten offiziellen Version (Chrome, Edge, Chromium, Firefox, Firefox ESR);
+- installierte Version im Vergleich zur neuesten tatsächlich verteilten **stabilen** Version (Chrome, Edge, Brave, Vivaldi, Chromium, Firefox, Firefox ESR, LibreWolf): Testversionen und erst vor wenigen Tagen erschienene Versionen werden nicht gemeldet;
+- Version von **Thunderbird** (stabil oder ESR);
 - deaktiviertes Safe Browsing / deaktivierter Phishing-Schutz;
 - Nur-HTTPS-Modus (Firefox);
 - Erweiterungen mit Zugriff auf alle Websites oder gefährlichen Berechtigungen.

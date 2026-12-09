@@ -49,11 +49,11 @@ disclaimer.online.ip:
   de: "Netzwerkprüfung: Ihre öffentliche IP-Adresse wird über ipify ermittelt und bei Shodan InternetDB abgefragt."
   es: "Análisis de red: tu dirección IP pública se obtiene de ipify y se consulta en Shodan InternetDB."
 disclaimer.online.versions:
-  en: "Browser check: the latest version numbers are read from Google and Mozilla (no personal data is sent)."
-  it: "Controllo dei browser: i numeri delle ultime versioni vengono letti da Google e Mozilla (nessun dato personale viene inviato)."
-  fr: "Vérification des navigateurs : les derniers numéros de version sont lus chez Google et Mozilla (aucune donnée personnelle n'est envoyée)."
-  de: "Browserprüfung: Die neuesten Versionsnummern werden bei Google und Mozilla abgefragt (es werden keine persönlichen Daten gesendet)."
-  es: "Revisión de navegadores: los números de las últimas versiones se consultan a Google y Mozilla (no se envía ningún dato personal)."
+  en: "Version and support check: the latest stable versions of browsers and Thunderbird are read from Google, Microsoft, Mozilla, GitHub (Brave) and Vivaldi, and the end-of-support dates of macOS and Linux from endoflife.date (no personal data is sent)."
+  it: "Controllo versioni e supporto: le ultime versioni stabili di browser e Thunderbird vengono lette da Google, Microsoft, Mozilla, GitHub (Brave) e Vivaldi, e le date di fine supporto di macOS e Linux da endoflife.date (nessun dato personale viene inviato)."
+  fr: "Vérification des versions et du support : les dernières versions stables des navigateurs et de Thunderbird sont lues chez Google, Microsoft, Mozilla, GitHub (Brave) et Vivaldi, et les dates de fin de support de macOS et Linux sur endoflife.date (aucune donnée personnelle n'est envoyée)."
+  de: "Versions- und Supportprüfung: Die neuesten stabilen Versionen der Browser und von Thunderbird werden bei Google, Microsoft, Mozilla, GitHub (Brave) und Vivaldi abgefragt, die Support-Enddaten von macOS und Linux bei endoflife.date (es werden keine persönlichen Daten gesendet)."
+  es: "Revisión de versiones y soporte: las últimas versiones estables de los navegadores y de Thunderbird se consultan a Google, Microsoft, Mozilla, GitHub (Brave) y Vivaldi, y las fechas de fin de soporte de macOS y Linux a endoflife.date (no se envía ningún dato personal)."
 disclaimer.online.email:
   en: "Email check: the address you type is sent to XposedOrNot and LeakCheck."
   it: "Controllo email: l'indirizzo che inserisci viene inviato a XposedOrNot e LeakCheck."

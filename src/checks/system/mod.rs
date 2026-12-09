@@ -6,6 +6,8 @@ mod linux;
 mod macos;
 #[cfg(windows)]
 mod windows;
+#[cfg(not(windows))]
+mod eol;
 
 use crate::tr;
 use crate::model::{Category, Finding, Severity};
@@ -20,8 +22,53 @@ pub fn scan() -> Vec<Finding> {
     out.extend(macos::scan());
     #[cfg(windows)]
     out.extend(windows::scan());
+    #[cfg(not(windows))]
+    out.extend(eol::current().and_then(|os| eol::check(&os)));
     out.extend(listening_ports());
     out
+}
+
+/// Divide l'elenco di `softwareupdate -l` in aggiornamenti normali e passaggi a una nuova
+/// versione principale di macOS (es. da 15 a 26), che non sono aggiornamenti di sicurezza.
+#[cfg_attr(not(target_os = "macos"), allow(dead_code))]
+pub(crate) fn split_mac_updates(out: &str, current_major: u64) -> (Vec<String>, Vec<String>) {
+    let (mut normal, mut major) = (Vec::new(), Vec::new());
+    let mut label: Option<String> = None;
+    let mut flush = |label: &mut Option<String>, version: Option<&str>| {
+        if let Some(l) = label.take() {
+            let m = version.and_then(|v| v.split('.').next()).and_then(|m| m.trim().parse::<u64>().ok());
+            if l.starts_with("macOS") && m.is_some_and(|m| m > current_major) {
+                major.push(l);
+            } else {
+                normal.push(l);
+            }
+        }
+    };
+    for line in out.lines().map(str::trim) {
+        if let Some(l) = line.strip_prefix("* Label:") {
+            flush(&mut label, None);
+            label = Some(l.trim().to_string());
+        } else if line.starts_with("Title:") && label.is_some() {
+            let version = line.split(", ").find_map(|p| p.strip_prefix("Version:")).map(str::trim);
+            flush(&mut label, version);
+        }
+    }
+    flush(&mut label, None);
+    (normal, major)
+}
+
+#[cfg(test)]
+mod mac_tests {
+    #[test]
+    fn aggiornamenti_principali_separati() {
+        let out = "Software Update Tool\n\nFinding available software\nSoftware Update found the following new or updated software:\n\
+* Label: macOS Sequoia 15.8.3-24J123\n\tTitle: macOS Sequoia 15.8.3, Version: 15.8.3, Size: 2000000KiB, Recommended: YES, Action: restart,\n\
+* Label: macOS Golden Gate 27.2.1-27C55\n\tTitle: macOS Golden Gate 27.2.1, Version: 27.2.1, Size: 9000000KiB, Recommended: YES, Action: restart,\n\
+* Label: Safari26.2-26.2\n\tTitle: Safari, Version: 26.2, Size: 200000KiB, Recommended: YES,\n";
+        let (normal, major) = super::split_mac_updates(out, 15);
+        assert_eq!(normal, vec!["macOS Sequoia 15.8.3-24J123", "Safari26.2-26.2"]);
+        assert_eq!(major, vec!["macOS Golden Gate 27.2.1-27C55"]);
+    }
 }
 
 /// Porte che non dovrebbero essere raggiungibili dagli altri dispositivi, se non serve.

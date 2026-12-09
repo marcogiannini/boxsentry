@@ -16,8 +16,8 @@ BoxSentry checks your computer, your browsers, your home network and leaks of yo
 ### System
 | | Windows | macOS | Linux |
 |---|---|---|---|
-| Pending updates | Windows Update | softwareupdate | apt / dnf / pacman |
-| System support | Windows 10 end of life | – | restart required |
+| Pending updates | Windows Update | softwareupdate | apt / dnf / pacman, Flatpak, Snap |
+| System support | Windows 10 end of life | macOS version end of support | distribution end of support, restart required |
 | Firewall | firewall profiles | Application Firewall | ufw / firewalld / nftables |
 | Antivirus | Security Center (Defender or others) | – | – |
 | Disk encryption | BitLocker / Device encryption | FileVault | LUKS |
@@ -29,7 +29,8 @@ All checks work **without administrator rights**.
 
 ### Browsers
 Chrome, Chromium, Edge, Brave, Vivaldi, Firefox and LibreWolf (including Snap and Flatpak on Linux):
-- installed version compared with the latest official version (Chrome, Edge, Chromium, Firefox, Firefox ESR);
+- installed version compared with the latest **stable** version actually being shipped (Chrome, Edge, Brave, Vivaldi, Chromium, Firefox, Firefox ESR, LibreWolf): test builds and versions released in the last few days are not reported;
+- **Thunderbird** version (stable or ESR);
 - Safe Browsing / phishing protection turned off;
 - HTTPS-Only Mode (Firefox);
 - extensions with access to every site or dangerous permissions.

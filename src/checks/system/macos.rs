@@ -5,24 +5,38 @@ use crate::tr;
 use crate::util::run;
 
 pub fn scan() -> Vec<Finding> {
-    [updates(), filevault(), firewall(), sip(), gatekeeper()].into_iter().flatten().collect()
+    let mut out = updates();
+    out.extend([filevault(), firewall(), sip(), gatekeeper()].into_iter().flatten());
+    out
 }
 
 fn f(sev: Severity, title: String) -> Finding {
     Finding::new(Category::System, sev, title)
 }
 
-fn updates() -> Option<Finding> {
-    let s = run("softwareupdate", &["-l"])?;
-    let pending: Vec<&str> = s.lines().filter_map(|l| l.trim().strip_prefix("* Label:")).map(str::trim).collect();
-    Some(if pending.is_empty() {
+fn updates() -> Vec<Finding> {
+    let Some(s) = run("softwareupdate", &["-l"]) else { return vec![] };
+    let current = run("sw_vers", &["-productVersion"])
+        .and_then(|v| v.trim().split('.').next().and_then(|m| m.parse().ok()))
+        .unwrap_or(0);
+    let (pending, major) = super::split_mac_updates(&s, current);
+    let mut out = vec![if pending.is_empty() {
         f(Severity::Ok, tr!("mac.updates.ok"))
     } else {
         f(Severity::Warning, tr!("mac.updates.title"))
             .detail(pending.join(", "))
             .advice(tr!("mac.updates.a1"))
             .advice(tr!("mac.updates.a2"))
-    })
+    }];
+    // Il passaggio a una nuova versione principale non è urgente: si segnala come informazione.
+    for name in major {
+        out.push(
+            f(Severity::Info, tr!("mac.major.title", name = name))
+                .detail(tr!("mac.major.detail"))
+                .advice(tr!("mac.major.a1")),
+        );
+    }
+    out
 }
 
 fn filevault() -> Option<Finding> {
