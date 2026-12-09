@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
 
-use eframe::egui::{self, Color32, RichText};
+use eframe::egui::{self, Color32, RichText, TextureHandle, Vec2};
 use zeroize::Zeroizing;
 
 use crate::checks;
@@ -13,6 +13,24 @@ use crate::i18n;
 use crate::model::{Category, Finding, Severity, score};
 use crate::report;
 use crate::tr;
+
+static ICON_PNG: &[u8] = include_bytes!("../assets/boxsentry.png");
+static LOGO_ON_DARK: &[u8] = include_bytes!("../assets/logo-on-dark.png");
+static LOGO_ON_LIGHT: &[u8] = include_bytes!("../assets/logo-on-light.png");
+
+/// Carica un'immagine PNG come texture egui.
+fn texture(ctx: &egui::Context, name: &str, bytes: &[u8]) -> Option<(TextureHandle, Vec2)> {
+    let icon = eframe::icon_data::from_png_bytes(bytes).ok()?;
+    let img = egui::ColorImage::from_rgba_unmultiplied([icon.width as usize, icon.height as usize], &icon.rgba);
+    Some((ctx.load_texture(name, img, egui::TextureOptions::LINEAR), Vec2::new(icon.width as f32, icon.height as f32)))
+}
+
+/// Disegna un'immagine alla larghezza indicata, mantenendo le proporzioni.
+fn image(ui: &mut egui::Ui, tex: &Option<(TextureHandle, Vec2)>, width: f32) -> Option<egui::Response> {
+    let (t, size) = tex.as_ref()?;
+    let h = width * size.y / size.x;
+    Some(ui.add(egui::Image::new((t.id(), Vec2::new(width, h)))))
+}
 
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Tab {
@@ -55,6 +73,9 @@ pub struct BoxSentryApp {
     password: Zeroizing<String>,
     key_input: Zeroizing<String>,
     status: Option<(bool, String)>,
+    icon: Option<(TextureHandle, Vec2)>,
+    logo_dark: Option<(TextureHandle, Vec2)>,
+    logo_light: Option<(TextureHandle, Vec2)>,
 }
 
 impl BoxSentryApp {
@@ -74,6 +95,9 @@ impl BoxSentryApp {
             password: Zeroizing::new(String::new()),
             key_input,
             status: None,
+            icon: texture(&cc.egui_ctx, "icon", ICON_PNG),
+            logo_dark: texture(&cc.egui_ctx, "logo-on-dark", LOGO_ON_DARK),
+            logo_light: texture(&cc.egui_ctx, "logo-on-light", LOGO_ON_LIGHT),
         }
     }
 
@@ -148,6 +172,10 @@ impl BoxSentryApp {
             }
             Err(e) => self.status = Some((false, tr!("ui.report.error", error = e))),
         }
+    }
+
+    fn logo(&self, ui: &egui::Ui) -> &Option<(TextureHandle, Vec2)> {
+        if ui.visuals().dark_mode { &self.logo_dark } else { &self.logo_light }
     }
 
     fn change_language(&mut self, code: Option<String>, ctx: &egui::Context) {
@@ -249,7 +277,10 @@ impl eframe::App for BoxSentryApp {
 
         egui::Panel::left("nav").resizable(false).exact_size(200.0).show(ui, |ui| {
             ui.add_space(10.0);
-            ui.heading(RichText::new("🛡 BoxSentry").strong());
+            ui.horizontal(|ui| {
+                image(ui, &self.icon, 32.0);
+                ui.heading(RichText::new("BoxSentry").strong());
+            });
             ui.label(RichText::new(tr!("ui.tagline")).small());
             ui.separator();
             let tabs = [
@@ -312,6 +343,14 @@ impl eframe::App for BoxSentryApp {
                     }
                 });
                 ui.label(RichText::new(tr!("ui.lang.label")).small());
+                ui.add_space(10.0);
+                let logo = self.logo(ui).clone();
+                if let Some(r) = image(ui, &logo, 170.0) {
+                    let r = r.interact(egui::Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
+                    if r.on_hover_text("marcosbox.com").clicked() {
+                        crate::util::open_path("https://www.marcosbox.com");
+                    }
+                }
                 if let Some(c) = choice
                     && c != current
                 {
@@ -325,7 +364,10 @@ impl eframe::App for BoxSentryApp {
                 Tab::Overview => self.overview(ui),
                 Tab::Section(Category::Leaks) => self.leaks(ui, &ctx),
                 Tab::Section(cat) => self.section(ui, cat, &ctx),
-                Tab::About => about(ui),
+                Tab::About => {
+                    let logo = self.logo(ui).clone();
+                    about(ui, &self.icon, &logo)
+                }
             });
         });
     }
@@ -501,12 +543,18 @@ impl BoxSentryApp {
     }
 }
 
-fn about(ui: &mut egui::Ui) {
-    ui.heading("BoxSentry");
+fn about(ui: &mut egui::Ui, icon: &Option<(TextureHandle, Vec2)>, logo: &Option<(TextureHandle, Vec2)>) {
+    ui.horizontal(|ui| {
+        image(ui, icon, 64.0);
+        ui.heading(RichText::new("BoxSentry").size(28.0).strong());
+    });
     ui.label(tr!("common.version", v = env!("CARGO_PKG_VERSION")));
     ui.add_space(6.0);
     ui.label(tr!("ui.about.desc"));
-    ui.hyperlink_to("marcosbox.com", "https://marcosbox.com");
+    ui.add_space(8.0);
+    image(ui, logo, 320.0);
+    ui.add_space(4.0);
+    ui.hyperlink_to("www.marcosbox.com", "https://www.marcosbox.com");
     ui.hyperlink_to("github.com/marcogiannini/boxsentry", "https://github.com/marcogiannini/boxsentry");
     ui.add_space(10.0);
     ui.label(RichText::new(tr!("ui.about.services")).strong());
@@ -521,4 +569,6 @@ fn about(ui: &mut egui::Ui) {
     }
     ui.add_space(10.0);
     note(ui, tr!("ui.about.disclaimer"));
+    ui.add_space(6.0);
+    note(ui, tr!("ui.about.license"));
 }

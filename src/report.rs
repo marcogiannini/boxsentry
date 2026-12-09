@@ -126,7 +126,7 @@ pub fn html(findings: &[&Finding]) -> String {
 </head>
 <body>
 <header>
-  <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M128 16 L222 50 V122 C222 182 182 224 128 242 C74 224 34 182 34 122 V50 Z" fill="#2f80ed" stroke="#0e2f63" stroke-width="6" stroke-linejoin="round"/><polyline points="86,130 116,160 172,100" fill="none" stroke="#fff" stroke-width="20" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M28 92 H228 V196 A24 24 0 0 1 204 220 H52 A24 24 0 0 1 28 196 Z" fill="#ff8a1f"/><rect x="12" y="34" width="232" height="60" rx="20" fill="#c2410c"/><rect x="107" y="34" width="42" height="60" fill="#ffd2a1"/><path d="M128 108 L170 122 V150 C170 178 152 196 128 205 C104 196 86 178 86 150 V122 Z" fill="#0d1117"/><polyline points="109,153 123,167 148,140" fill="none" stroke="#ff8a1f" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></svg>
   <div>
     <h1>{title}</h1>
     <div class="meta">{date_label}: {now} · {host_label}: {host} · {os}</div>
@@ -140,7 +140,7 @@ pub fn html(findings: &[&Finding]) -> String {
   <div class="card"><div class="n ok">{o}</div><div>{lo}</div></div>
 </section>
 {body}
-<footer>{footer} · BoxSentry {version} · <a href="https://github.com/marcogiannini/boxsentry">github.com/marcogiannini/boxsentry</a> · <a href="https://marcosbox.com">marcosbox.com</a></footer>
+<footer>{footer} · BoxSentry {version} · <a href="https://github.com/marcogiannini/boxsentry">github.com/marcogiannini/boxsentry</a> · <a href="https://www.marcosbox.com">www.marcosbox.com</a></footer>
 </body>
 </html>
 "##,

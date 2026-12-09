@@ -1,7 +1,9 @@
-# BoxSentry
+<p align="center"><img src="assets/boxsentry-512.png" width="128" alt="BoxSentry"></p>
+
+<h1 align="center">BoxSentry</h1>
 
 **Controllo di sicurezza e privacy per Windows, macOS e Linux**, con interfaccia grafica in Rust ([egui](https://github.com/emilk/egui)).
-Un progetto di [Marco's Box](https://marcosbox.com).
+Un progetto di [Marco's Box](https://www.marcosbox.com).
 
 BoxSentry controlla il computer, i browser, la rete di casa e i leak di dati personali. Per ogni problema trovato spiega **come risolverlo**, passo per passo.
 
@@ -123,3 +125,9 @@ locales/                 traduzioni (IT, EN, FR, DE, ES)
 ## Limiti
 
 BoxSentry controlla lo **stato di sicurezza** del computer: non è un antivirus e non sostituisce uno scanner di vulnerabilità professionale. Alcuni risultati dipendono da servizi esterni che possono cambiare o essere temporaneamente non disponibili.
+
+## Licenza
+
+BoxSentry è software libero rilasciato con licenza [MIT](LICENSE) © 2026 Marco Giannini - Marco's Box.
+
+<p align="center"><a href="https://www.marcosbox.com"><img src="assets/logo-on-light.png" width="300" alt="Marco's Box"></a></p>

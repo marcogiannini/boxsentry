@@ -296,3 +296,9 @@ report.footer:
   fr: "Généré par BoxSentry. Les résultats dépendent de services externes et de l'état de l'ordinateur au moment de l'analyse."
   de: "Erstellt mit BoxSentry. Die Ergebnisse hängen von externen Diensten und vom Zustand des Computers zum Zeitpunkt der Prüfung ab."
   es: "Generado por BoxSentry. Los resultados dependen de servicios externos y del estado del equipo en el momento del análisis."
+ui.about.license:
+  en: "Free software released under the MIT license © 2026 Marco Giannini - Marco's Box."
+  it: "Software libero rilasciato con licenza MIT © 2026 Marco Giannini - Marco's Box."
+  fr: "Logiciel libre publié sous licence MIT © 2026 Marco Giannini - Marco's Box."
+  de: "Freie Software unter der MIT-Lizenz © 2026 Marco Giannini - Marco's Box."
+  es: "Software libre publicado con licencia MIT © 2026 Marco Giannini - Marco's Box."

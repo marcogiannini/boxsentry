@@ -3,15 +3,18 @@ name = "boxsentry"
 version = "0.1.0"
 edition = "2024"
 description = "Controllo di sicurezza e privacy per Windows, macOS e Linux"
-authors = ["Marco Giannini"]
-homepage = "https://marcosbox.com"
+authors = ["Marco Giannini - Marco's Box"]
+license = "MIT"
+homepage = "https://www.marcosbox.com"
 repository = "https://github.com/marcogiannini/boxsentry"
 readme = "README.md"
 
 [dependencies]
 chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
 dirs = "7.0.0"
-eframe = "0.38"
+eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "system_fonts", "wayland", "x11"] }
+# Simboli e icone (▶ → 📄 …) inclusi nel programma, indipendenti dai font di sistema.
+egui = { version = "0.38", default-features = false, features = ["monochrome_emoji_fonts"] }
 hex = "0.4.3"
 igd-next = "0.18.0"
 reqwest = { version = "0.13.5", features = ["blocking", "json"] }
@@ -32,17 +35,34 @@ codegen-units = 1
 strip = true
 
 [package.metadata.deb]
-maintainer = "Marco Giannini"
+maintainer = "Marco Giannini <marcogiannini@users.noreply.github.com>"
+copyright = "2026, Marco's Box"
+license-file = ["LICENSE", "0"]
+extended-description = """\
+BoxSentry è un programma libero, scritto in Rust, che controlla la sicurezza \
+del computer (aggiornamenti, firewall, cifratura, browser, rete di casa) e la \
+privacy online (email, telefono e password nei data breach), spiegando come \
+risolvere ogni problema. Un progetto di Marco's Box (https://www.marcosbox.com)."""
 section = "utils"
+priority = "optional"
+depends = "$auto, libgl1, libegl1, libxkbcommon0, xdg-utils"
 assets = [
     ["target/release/boxsentry", "usr/bin/", "755"],
     ["assets/boxsentry.desktop", "usr/share/applications/", "644"],
-    ["assets/boxsentry.png", "usr/share/icons/hicolor/256x256/apps/", "644"],
+    ["assets/boxsentry.png", "usr/share/icons/hicolor/256x256/apps/boxsentry.png", "644"],
+    ["assets/boxsentry-512.png", "usr/share/icons/hicolor/512x512/apps/boxsentry.png", "644"],
+    ["README.md", "usr/share/doc/boxsentry/README.md", "644"],
 ]
 
 [package.metadata.generate-rpm]
+summary = "Controllo di sicurezza e privacy, un progetto di Marco's Box"
+license = "MIT"
+url = "https://www.marcosbox.com/"
 assets = [
     { source = "target/release/boxsentry", dest = "/usr/bin/boxsentry", mode = "755" },
     { source = "assets/boxsentry.desktop", dest = "/usr/share/applications/boxsentry.desktop", mode = "644" },
     { source = "assets/boxsentry.png", dest = "/usr/share/icons/hicolor/256x256/apps/boxsentry.png", mode = "644" },
+    { source = "assets/boxsentry-512.png", dest = "/usr/share/icons/hicolor/512x512/apps/boxsentry.png", mode = "644" },
+    { source = "README.md", dest = "/usr/share/doc/boxsentry/README.md", mode = "644", doc = true },
+    { source = "LICENSE", dest = "/usr/share/licenses/boxsentry/LICENSE", mode = "644" },
 ]
