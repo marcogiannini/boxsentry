@@ -1,0 +1,134 @@
+<p align="center"><img src="assets/boxsentry-512.png" width="128" alt="BoxSentry"></p>
+
+<h1 align="center">BoxSentry</h1>
+
+<p align="center"><a href="README.md">Italiano</a> · <a href="README.en.md">English</a> · <b>Español</b> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a></p>
+
+**Control de seguridad y privacidad para Windows, macOS y Linux**, con interfaz gráfica escrita en Rust ([egui](https://github.com/emilk/egui)).
+Un proyecto de [Marco's Box](https://www.marcosbox.com).
+
+BoxSentry revisa tu equipo, tus navegadores, la red de casa y las filtraciones de tus datos personales. Para cada problema que encuentra explica **cómo solucionarlo**, paso a paso.
+
+**Idiomas:** italiano, inglés, francés, alemán y español. BoxSentry usa el idioma del sistema; si no es uno de estos, usa el inglés. Puedes cambiar el idioma desde el menú de la esquina inferior izquierda.
+
+## Qué revisa
+
+### Sistema
+| | Windows | macOS | Linux |
+|---|---|---|---|
+| Actualizaciones pendientes | Windows Update | softwareupdate | apt / dnf / pacman |
+| Soporte del sistema | fin de soporte de Windows 10 | – | reinicio necesario |
+| Cortafuegos | perfiles del firewall | Application Firewall | ufw / firewalld / nftables |
+| Antivirus | Centro de seguridad (Defender u otros) | – | – |
+| Cifrado del disco | BitLocker / Cifrado de dispositivo | FileVault | LUKS |
+| Arranque seguro (Secure Boot) | ✓ | – | ✓ |
+| Protecciones del sistema | UAC, SMBv1, Escritorio remoto | SIP, Gatekeeper | configuración de SSH |
+| Servicios expuestos en la red (FTP, Telnet, RDP, VNC, bases de datos…) | ✓ | ✓ | ✓ |
+
+Todas las comprobaciones funcionan **sin permisos de administrador**.
+
+### Navegadores
+Chrome, Chromium, Edge, Brave, Vivaldi, Firefox y LibreWolf (también Snap y Flatpak en Linux):
+- versión instalada comparada con la última versión oficial (Chrome, Edge, Chromium, Firefox, Firefox ESR);
+- Navegación segura / protección contra phishing desactivada;
+- modo solo HTTPS (Firefox);
+- extensiones con acceso a todos los sitios o permisos peligrosos.
+
+BoxSentry solo lee archivos de configuración: **nunca accede a cookies, historial ni contraseñas guardadas**.
+
+### Red
+- **IP pública** en [Shodan InternetDB](https://internetdb.shodan.io): puertos abiertos, vulnerabilidades conocidas (CVE) y señales de cámaras o grabadores de vídeo visibles desde internet.
+- **UPnP del router**: lista de puertos abiertos automáticamente, con un aviso si apuntan a una cámara.
+- **Cámaras en la red local** mediante ONVIF (WS-Discovery).
+
+BoxSentry solo analiza tu IP pública y la red a la que está conectado el equipo.
+
+### Filtraciones y privacidad
+- **Correo electrónico** → [XposedOrNot](https://xposedornot.com) y la API pública de [LeakCheck](https://leakcheck.io): filtraciones de datos en las que aparece y qué datos quedaron expuestos.
+- **Número de teléfono** → ningún servicio gratuito ofrece la búsqueda de números de teléfono mediante API. Con una clave de **LeakCheck Pro** (opcional, guardada solo en tu equipo) BoxSentry comprueba el número automáticamente; sin clave te muestra cómo proteger tu número y la comprobación gratuita que puedes hacer en el navegador.
+- **Contraseña** → [Pwned Passwords](https://haveibeenpwned.com/Passwords) con *k-anonimato*: la contraseña se convierte en un hash SHA-1 en tu equipo y al servicio **solo le llegan los 5 primeros caracteres del hash**. La contraseña nunca sale de tu equipo y se borra de la memoria tras la comprobación.
+
+Las comprobaciones de correo y contraseña usan servicios gratuitos que no requieren clave API.
+
+### Informe de seguridad
+El botón **Exportar informe** guarda un informe HTML con una puntuación de seguridad (0–100), la lista de prioridades y la solución de cada problema. Se abre en cualquier navegador y se puede imprimir o guardar como PDF. En el informe los correos y números de teléfono aparecen parcialmente ocultos.
+
+Desde el terminal: `boxsentry --report informe.html`
+
+## Descarga
+
+Descarga la última versión desde la página de [Releases](https://github.com/marcogiannini/boxsentry/releases/latest). Para cada sistema hay una versión **portable** (se ejecuta sin instalar nada y guarda sus ajustes en su propia carpeta) y una **instalable**.
+
+| Sistema | Portable | Instalable |
+|---|---|---|
+| Windows 10/11 (64 bits) | `BoxSentry-X.Y.Z-windows-x64-portable.zip` | `BoxSentry-X.Y.Z-windows-x64-setup.exe` |
+| macOS 11+ (Intel y Apple Silicon) | `BoxSentry-X.Y.Z-macos-universal.zip` | `BoxSentry-X.Y.Z-macos-universal.dmg` |
+| Linux x86_64 | `BoxSentry-X.Y.Z-linux-x86_64.AppImage` / `.tar.gz` | `.deb` (Ubuntu/Debian) / `.rpm` (Fedora) |
+
+**Windows:** SmartScreen puede mostrar un aviso porque el ejecutable no está firmado: haz clic en «Más información» → «Ejecutar de todas formas». El instalador no necesita permisos de administrador (instala para el usuario actual) y se puede desinstalar desde Configuración → Aplicaciones.
+
+**macOS:** la app no está firmada con un certificado de Apple. La primera vez, haz clic derecho en BoxSentry → Abrir, o ve a Ajustes del Sistema → Privacidad y seguridad → Abrir igualmente.
+
+**Linux (AppImage):** ejecuta `chmod +x BoxSentry-*.AppImage` y ábrelo con doble clic.
+
+## Compilar desde el código fuente
+
+Necesitas [Rust](https://rustup.rs) (una versión estable reciente).
+
+```bash
+# Linux: dependencias para la interfaz gráfica
+sudo apt install libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev   # Ubuntu/Debian
+sudo dnf install libxkbcommon-devel wayland-devel mesa-libGL-devel libX11-devel # Fedora
+
+cargo run --release
+```
+
+Sin interfaz gráfica:
+
+```bash
+cargo run --release -- --cli                    # informe de texto en el terminal
+cargo run --release -- --report informe.html    # informe HTML
+```
+
+## Publicar una nueva versión
+
+Todo es automático con GitHub Actions:
+
+1. Actualiza `version` en `Cargo.toml` (p. ej. `0.2.0`).
+2. Opcional: escribe las novedades en `.github/release-notes/v0.2.0.md`.
+3. Haz commit y push a `main`.
+
+GitHub compila las versiones portables e instalables para Windows, macOS y Linux, crea la etiqueta `v0.2.0` y publica la Release con todos los archivos. Los paquetes se compilan igualmente en cada push (descargables desde la pestaña Actions); la Release solo se crea cuando cambia la versión.
+
+## Traducciones
+
+Los textos están en los archivos `locales/*.yml` (formato [rust-i18n](https://github.com/longbridge/rust-i18n)): cada clave contiene los 5 idiomas. Para corregir una traducción basta con editar el archivo YAML; para añadir un idioma, añade su código a cada clave y a `src/i18n.rs`.
+
+## Estructura del código
+
+```
+src/
+├── main.rs              inicio de la app y modos --cli / --report
+├── app.rs               interfaz gráfica (egui)
+├── i18n.rs              elección del idioma
+├── config.rs            ajustes guardados (idioma, clave de LeakCheck)
+├── report.rs            informe HTML y de texto
+├── model.rs             resultados (Finding) y gravedad
+├── util.rs              comandos del sistema, cliente HTTP, comparación de versiones
+└── checks/
+    ├── system/          comprobaciones de Windows, macOS, Linux + puertos en escucha
+    ├── browser.rs       versiones, Navegación segura, extensiones
+    ├── network.rs       Shodan InternetDB, UPnP, cámaras ONVIF
+    └── leaks.rs         correo, teléfono y contraseña
+locales/                 traducciones (IT, EN, FR, DE, ES)
+```
+
+## Limitaciones
+
+BoxSentry revisa el **estado de seguridad** del equipo: no es un antivirus ni sustituye a un escáner de vulnerabilidades profesional. Algunos resultados dependen de servicios externos que pueden cambiar o no estar disponibles temporalmente.
+
+## Licencia
+
+BoxSentry es software libre publicado con licencia [MIT](LICENSE) © 2026 Marco Giannini - Marco's Box.
+
+<p align="center"><a href="https://www.marcosbox.com"><img src="assets/logo-on-light.png" width="300" alt="Marco's Box"></a></p>

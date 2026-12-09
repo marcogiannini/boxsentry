@@ -2,6 +2,8 @@
 
 <h1 align="center">BoxSentry</h1>
 
+<p align="center"><b>Italiano</b> · <a href="README.en.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a></p>
+
 **Controllo di sicurezza e privacy per Windows, macOS e Linux**, con interfaccia grafica in Rust ([egui](https://github.com/emilk/egui)).
 Un progetto di [Marco's Box](https://www.marcosbox.com).
 
