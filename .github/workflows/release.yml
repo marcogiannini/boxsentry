@@ -1,10 +1,12 @@
-# Compila BoxSentry per Windows, macOS e Linux e pubblica i pacchetti in una Release.
-# Si avvia quando fai il push di un tag che inizia con "v" (es. v0.1.0),
-# oppure a mano da GitHub → Actions → Release → Run workflow.
+# Compila BoxSentry per Windows, macOS e Linux.
+# - A ogni push su main: compila e conserva i pacchetti come "artifact" dell'esecuzione.
+# - Con un tag che inizia con "v" (es. v0.1.0): pubblica anche la Release con tutti i file.
+# Si può avviare anche a mano da GitHub → Actions → Release → Run workflow.
 name: Release
 
 on:
   push:
+    branches: [main]
     tags: ["v*"]
   workflow_dispatch:
 
