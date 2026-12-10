@@ -59,6 +59,7 @@ BoxSentry analyse uniquement votre IP publique et le réseau auquel l'ordinateur
 - **Numéro de téléphone** → aucun service gratuit ne propose la recherche de numéros de téléphone via une API. Avec une clé **LeakCheck Pro** (facultative, enregistrée uniquement sur votre ordinateur), BoxSentry vérifie le numéro automatiquement ; sans clé, il indique comment protéger votre numéro et la vérification gratuite à faire dans le navigateur.
 - **Mot de passe** → [Pwned Passwords](https://haveibeenpwned.com/Passwords) avec *k-anonymat* : le mot de passe est transformé en empreinte SHA-1 sur votre ordinateur et **seuls les 5 premiers caractères de l'empreinte** sont envoyés au service. Le mot de passe ne quitte jamais votre ordinateur et est effacé de la mémoire après la vérification.
 - **Robustesse du mot de passe** calculée sur votre ordinateur avec [zxcvbn](https://github.com/dropbox/zxcvbn) (score et temps estimé pour le deviner).
+- **E-mail suspect** → collez l'expéditeur d'un message reçu (nom compris, ex. `PayPal <avis@pay-pal.xyz>`) et BoxSentry vous dit s'il est probablement faux. Sur votre ordinateur, il recherche les imitations de banques, de La Poste, de transporteurs, d'administrations et de services connus : lettres remplacées (`paypa1.com`), caractères d'autres alphabets, fautes de frappe (`amazom.fr`), marque dans un domaine non officiel (`laposte.fr.suivi-colis.net`), nom d'expéditeur qui ne correspond pas à l'adresse, boîtes gratuites se faisant passer pour des entreprises et extensions prisées des escrocs. En ligne, avec des services gratuits sans clé, il vérifie si le domaine existe et reçoit des e-mails, s'il a SPF et DMARC (DNS-over-HTTPS de Cloudflare), depuis quand il est enregistré ([RDAP](https://rdap.org)), s'il s'agit d'un service d'e-mails jetables ([disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)) et si l'adresse est signalée par [StopForumSpam](https://www.stopforumspam.com). Le résultat ne compte pas dans le score de sécurité.
 - **Validation en deux étapes** : pour les services touchés par une fuite, le lien vers le guide pour l'activer, depuis [2fa.directory](https://2fa.directory).
 
 Les vérifications de l'e-mail et du mot de passe utilisent des services gratuits qui ne demandent aucune clé API.
@@ -137,7 +138,8 @@ src/
     ├── system/          vérifications Windows, macOS, Linux + ports en écoute
     ├── browser.rs       versions, navigation sécurisée, extensions
     ├── network.rs       Shodan InternetDB, UPnP, caméras ONVIF
-    └── leaks.rs         e-mail, téléphone et mot de passe
+    ├── leaks.rs         e-mail, téléphone et mot de passe
+    └── sender.rs        expéditeurs suspects
 locales/                 traductions (IT, EN, FR, DE, ES)
 ```
 

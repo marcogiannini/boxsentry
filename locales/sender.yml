@@ -1,0 +1,258 @@
+_version: 2
+
+# --- Controllo di un indirizzo email sospetto ---------------------------------
+ui.leaks.sender:
+  en: "Suspicious email"
+  it: "Email sospetta"
+  fr: "E-mail suspect"
+  de: "Verdächtige E-Mail"
+  es: "Correo sospechoso"
+ui.leaks.sender_hint:
+  en: "Sender address, e.g. PayPal <notice@pay-pal.xyz>"
+  it: "Indirizzo del mittente, es. PayPal <avviso@pay-pal.xyz>"
+  fr: "Adresse de l'expéditeur, ex. PayPal <avis@pay-pal.xyz>"
+  de: "Absenderadresse, z. B. PayPal <hinweis@pay-pal.xyz>"
+  es: "Dirección del remitente, p. ej. PayPal <aviso@pay-pal.xyz>"
+ui.leaks.sender_note:
+  en: "Paste the sender exactly as it appears, name included. The look-alike checks run on your computer; the domain is checked online (DNS, registration date, list of disposable addresses) and the address is sent to the StopForumSpam anti-spam database."
+  it: "Incolla il mittente così come appare, nome compreso. I controlli sulle imitazioni avvengono sul computer; il dominio viene verificato online (DNS, data di registrazione, elenco degli indirizzi usa e getta) e l'indirizzo viene inviato al database antispam StopForumSpam."
+  fr: "Collez l'expéditeur tel qu'il apparaît, nom compris. Les contrôles d'imitation se font sur votre ordinateur ; le domaine est vérifié en ligne (DNS, date d'enregistrement, liste des adresses jetables) et l'adresse est envoyée à la base antispam StopForumSpam."
+  de: "Fügen Sie den Absender genau so ein, wie er angezeigt wird, samt Namen. Die Prüfung auf Nachahmungen läuft auf Ihrem Computer; die Domain wird online geprüft (DNS, Registrierungsdatum, Liste der Wegwerfadressen) und die Adresse wird an die Anti-Spam-Datenbank StopForumSpam gesendet."
+  es: "Pega el remitente tal como aparece, nombre incluido. Las comprobaciones de imitación se hacen en tu ordenador; el dominio se comprueba en línea (DNS, fecha de registro, lista de direcciones desechables) y la dirección se envía a la base antispam StopForumSpam."
+leaks.sender_desc:
+  en: "Received a strange message? Find out whether the sender is a fake."
+  it: "Hai ricevuto un messaggio strano? Scopri se il mittente è falso."
+  fr: "Vous avez reçu un message étrange ? Découvrez si l'expéditeur est faux."
+  de: "Eine seltsame Nachricht erhalten? Finden Sie heraus, ob der Absender gefälscht ist."
+  es: "¿Has recibido un mensaje raro? Descubre si el remitente es falso."
+
+sender.invalid:
+  en: "Invalid email address"
+  it: "Indirizzo email non valido"
+  fr: "Adresse e-mail non valide"
+  de: "Ungültige E-Mail-Adresse"
+  es: "Dirección de correo no válida"
+sender.offline:
+  en: "The online checks could not be done: check your connection. The result is based only on the checks done on your computer."
+  it: "Non è stato possibile fare i controlli online: verifica la connessione. Il risultato si basa solo sui controlli fatti sul computer."
+  fr: "Les contrôles en ligne n'ont pas pu être effectués : vérifiez votre connexion. Le résultat repose uniquement sur les contrôles faits sur votre ordinateur."
+  de: "Die Online-Prüfungen waren nicht möglich: Prüfen Sie Ihre Verbindung. Das Ergebnis beruht nur auf den Prüfungen auf Ihrem Computer."
+  es: "No se pudieron hacer las comprobaciones en línea: revisa la conexión. El resultado se basa solo en las comprobaciones hechas en tu ordenador."
+
+# --- Giudizio ------------------------------------------------------------------
+sender.title.danger:
+  en: "%{email} is very likely a fake: probable scam"
+  it: "%{email} è molto probabilmente falso: possibile truffa"
+  fr: "%{email} est très probablement faux : arnaque probable"
+  de: "%{email} ist sehr wahrscheinlich gefälscht: vermutlich Betrug"
+  es: "%{email} es muy probablemente falso: posible estafa"
+sender.title.suspect:
+  en: "%{email} looks suspicious"
+  it: "%{email} è sospetto"
+  fr: "%{email} semble suspect"
+  de: "%{email} wirkt verdächtig"
+  es: "%{email} parece sospechoso"
+sender.title.ok:
+  en: "No warning signs for %{email}"
+  it: "Nessun segnale sospetto per %{email}"
+  fr: "Aucun signe suspect pour %{email}"
+  de: "Keine Warnzeichen für %{email}"
+  es: "Ninguna señal sospechosa para %{email}"
+
+# --- Indizi ------------------------------------------------------------------
+sender.sig.homograph:
+  en: "The domain %{domain} contains characters from other alphabets that look like Latin letters: a typical trick to imitate real sites."
+  it: "Il dominio %{domain} contiene caratteri di altri alfabeti che sembrano lettere latine: un trucco tipico per imitare siti veri."
+  fr: "Le domaine %{domain} contient des caractères d'autres alphabets qui ressemblent à des lettres latines : une astuce typique pour imiter de vrais sites."
+  de: "Die Domain %{domain} enthält Zeichen aus anderen Alphabeten, die wie lateinische Buchstaben aussehen: ein typischer Trick, um echte Seiten nachzuahmen."
+  es: "El dominio %{domain} contiene caracteres de otros alfabetos que parecen letras latinas: un truco típico para imitar sitios reales."
+sender.sig.lookalike:
+  en: "%{domain} imitates %{brand}: some letters have been replaced with similar-looking characters."
+  it: "%{domain} imita %{brand}: alcune lettere sono state sostituite con caratteri simili."
+  fr: "%{domain} imite %{brand} : certaines lettres ont été remplacées par des caractères qui leur ressemblent."
+  de: "%{domain} ahmt %{brand} nach: Einige Buchstaben wurden durch ähnlich aussehende Zeichen ersetzt."
+  es: "%{domain} imita a %{brand}: algunas letras se han sustituido por caracteres parecidos."
+sender.sig.typo:
+  en: "%{domain} is almost identical to %{brand}, but it is not the same: a classic look-alike domain."
+  it: "%{domain} è quasi uguale a %{brand}, ma non è lo stesso: un classico dominio civetta."
+  fr: "%{domain} ressemble presque à %{brand}, mais ce n'est pas le même : un domaine piège classique."
+  de: "%{domain} ist fast identisch mit %{brand}, aber nicht dasselbe: eine klassische Doppelgänger-Domain."
+  es: "%{domain} es casi igual a %{brand}, pero no es el mismo: un clásico dominio señuelo."
+sender.sig.other_tld:
+  en: "%{domain} has the same name as %{brand} but a different extension: it is not one of its official domains."
+  it: "%{domain} ha lo stesso nome di %{brand} ma un'estensione diversa: non è uno dei suoi domini ufficiali."
+  fr: "%{domain} porte le même nom que %{brand} mais avec une autre extension : ce n'est pas l'un de ses domaines officiels."
+  de: "%{domain} hat denselben Namen wie %{brand}, aber eine andere Endung: Es ist keine ihrer offiziellen Domains."
+  es: "%{domain} tiene el mismo nombre que %{brand} pero otra extensión: no es uno de sus dominios oficiales."
+sender.sig.brand_subdomain:
+  en: "%{domain} starts with %{brand} to fool you, but the real domain is the final part of the address."
+  it: "%{domain} inizia con %{brand} per ingannarti, ma il dominio vero è la parte finale dell'indirizzo."
+  fr: "%{domain} commence par %{brand} pour vous tromper, mais le vrai domaine est la dernière partie de l'adresse."
+  de: "%{domain} beginnt mit %{brand}, um Sie zu täuschen, aber die echte Domain ist der letzte Teil der Adresse."
+  es: "%{domain} empieza por %{brand} para engañarte, pero el dominio real es la parte final de la dirección."
+sender.sig.brand_in_domain:
+  en: "%{domain} contains the name of %{brand} but it is not one of its official domains."
+  it: "%{domain} contiene il nome di %{brand} ma non è uno dei suoi domini ufficiali."
+  fr: "%{domain} contient le nom de %{brand} mais ce n'est pas l'un de ses domaines officiels."
+  de: "%{domain} enthält den Namen von %{brand}, ist aber keine ihrer offiziellen Domains."
+  es: "%{domain} contiene el nombre de %{brand} pero no es uno de sus dominios oficiales."
+sender.sig.brand_free:
+  en: "The address uses the name of %{brand} but it is a free %{domain} mailbox: companies and public bodies never write from free addresses."
+  it: "L'indirizzo usa il nome di %{brand} ma è una casella gratuita %{domain}: aziende ed enti non scrivono mai da indirizzi gratuiti."
+  fr: "L'adresse utilise le nom de %{brand} mais c'est une boîte gratuite %{domain} : les entreprises et les administrations n'écrivent jamais depuis des adresses gratuites."
+  de: "Die Adresse verwendet den Namen von %{brand}, ist aber ein kostenloses %{domain}-Postfach: Firmen und Behörden schreiben nie von kostenlosen Adressen."
+  es: "La dirección usa el nombre de %{brand} pero es un buzón gratuito de %{domain}: empresas y organismos públicos nunca escriben desde direcciones gratuitas."
+sender.sig.brand_local:
+  en: "The address uses the name of %{brand} but it comes from %{domain}, which is not one of its official domains."
+  it: "L'indirizzo usa il nome di %{brand} ma arriva da %{domain}, che non è uno dei suoi domini ufficiali."
+  fr: "L'adresse utilise le nom de %{brand} mais provient de %{domain}, qui n'est pas l'un de ses domaines officiels."
+  de: "Die Adresse verwendet den Namen von %{brand}, stammt aber von %{domain}, das keine ihrer offiziellen Domains ist."
+  es: "La dirección usa el nombre de %{brand} pero viene de %{domain}, que no es uno de sus dominios oficiales."
+sender.sig.display_brand:
+  en: "The sender's name «%{name}» suggests %{brand}, but the message really comes from %{domain}."
+  it: "Il nome del mittente «%{name}» fa pensare a %{brand}, ma il messaggio arriva in realtà da %{domain}."
+  fr: "Le nom de l'expéditeur « %{name} » fait penser à %{brand}, mais le message provient en réalité de %{domain}."
+  de: "Der Absendername «%{name}» lässt an %{brand} denken, doch die Nachricht kommt in Wirklichkeit von %{domain}."
+  es: "El nombre del remitente «%{name}» hace pensar en %{brand}, pero el mensaje viene en realidad de %{domain}."
+sender.sig.display_other:
+  en: "The sender's name shows a different address (%{shown}) from the real one (@%{domain}): a trick to hide the true sender."
+  it: "Il nome del mittente mostra un indirizzo (%{shown}) diverso da quello vero (@%{domain}): un trucco per nascondere il mittente reale."
+  fr: "Le nom de l'expéditeur affiche une adresse (%{shown}) différente de la vraie (@%{domain}) : une astuce pour cacher le véritable expéditeur."
+  de: "Der Absendername zeigt eine andere Adresse (%{shown}) als die echte (@%{domain}): ein Trick, um den wahren Absender zu verbergen."
+  es: "El nombre del remitente muestra una dirección (%{shown}) distinta de la real (@%{domain}): un truco para ocultar al remitente real."
+sender.sig.free:
+  en: "It is a free %{domain} address: anyone can create one in a few seconds. A company, bank or public body would not write to you from here."
+  it: "È un indirizzo gratuito %{domain}: chiunque può crearne uno in pochi secondi. Un'azienda, una banca o un ente non ti scriverebbe da qui."
+  fr: "C'est une adresse gratuite %{domain} : n'importe qui peut en créer une en quelques secondes. Une entreprise, une banque ou une administration ne vous écrirait pas depuis ici."
+  de: "Es ist eine kostenlose %{domain}-Adresse: Jeder kann in Sekunden eine anlegen. Eine Firma, Bank oder Behörde würde Ihnen nicht von hier schreiben."
+  es: "Es una dirección gratuita de %{domain}: cualquiera puede crear una en segundos. Una empresa, un banco o un organismo público no te escribiría desde aquí."
+sender.sig.tld:
+  en: "The .%{tld} extension is used far more often for scams than for legitimate sites."
+  it: "L'estensione .%{tld} è usata molto più spesso per truffe che per siti legittimi."
+  fr: "L'extension .%{tld} est bien plus souvent utilisée pour des arnaques que pour des sites légitimes."
+  de: "Die Endung .%{tld} wird viel häufiger für Betrug als für seriöse Seiten verwendet."
+  es: "La extensión .%{tld} se usa mucho más a menudo para estafas que para sitios legítimos."
+sender.sig.random_local:
+  en: "The user name is long and full of numbers, as in addresses created in bulk."
+  it: "Il nome utente è lungo e pieno di numeri, come negli indirizzi creati in massa."
+  fr: "Le nom d'utilisateur est long et plein de chiffres, comme dans les adresses créées en masse."
+  de: "Der Benutzername ist lang und voller Ziffern, wie bei massenhaft erzeugten Adressen."
+  es: "El nombre de usuario es largo y lleno de números, como en las direcciones creadas en masa."
+sender.sig.nxdomain:
+  en: "The domain %{domain} does not exist: the address is fake and nobody can receive your replies."
+  it: "Il dominio %{domain} non esiste: l'indirizzo è falso e nessuno può ricevere le tue risposte."
+  fr: "Le domaine %{domain} n'existe pas : l'adresse est fausse et personne ne peut recevoir vos réponses."
+  de: "Die Domain %{domain} existiert nicht: Die Adresse ist gefälscht und niemand kann Ihre Antworten empfangen."
+  es: "El dominio %{domain} no existe: la dirección es falsa y nadie puede recibir tus respuestas."
+sender.sig.no_mx:
+  en: "%{domain} cannot receive email: unusual for an address someone writes to you from."
+  it: "%{domain} non può ricevere email: insolito per un indirizzo da cui qualcuno ti scrive."
+  fr: "%{domain} ne peut pas recevoir d'e-mails : inhabituel pour une adresse depuis laquelle on vous écrit."
+  de: "%{domain} kann keine E-Mails empfangen: ungewöhnlich für eine Adresse, von der Ihnen jemand schreibt."
+  es: "%{domain} no puede recibir correos: raro para una dirección desde la que alguien te escribe."
+sender.sig.no_auth:
+  en: "%{domain} does not use both SPF and DMARC: anyone could send messages pretending to be this address, so the sender may also be forged."
+  it: "%{domain} non usa sia SPF sia DMARC: chiunque potrebbe inviare messaggi fingendosi questo indirizzo, quindi anche il mittente potrebbe essere falsificato."
+  fr: "%{domain} n'utilise pas à la fois SPF et DMARC : n'importe qui pourrait envoyer des messages en se faisant passer pour cette adresse, l'expéditeur peut donc être falsifié."
+  de: "%{domain} nutzt nicht sowohl SPF als auch DMARC: Jeder könnte Nachrichten im Namen dieser Adresse senden, der Absender kann also gefälscht sein."
+  es: "%{domain} no usa a la vez SPF y DMARC: cualquiera podría enviar mensajes haciéndose pasar por esta dirección, así que el remitente también podría estar falsificado."
+sender.sig.new_domain:
+  en: "%{domain} was registered only %{days} days ago (%{date}): scam domains are almost always brand new."
+  it: "%{domain} è stato registrato solo %{days} giorni fa (%{date}): i domini delle truffe sono quasi sempre nuovissimi."
+  fr: "%{domain} a été enregistré il y a seulement %{days} jours (%{date}) : les domaines d'arnaque sont presque toujours tout neufs."
+  de: "%{domain} wurde erst vor %{days} Tagen registriert (%{date}): Betrugsdomains sind fast immer brandneu."
+  es: "%{domain} se registró hace solo %{days} días (%{date}): los dominios de estafa casi siempre son nuevísimos."
+sender.sig.young_domain:
+  en: "%{domain} was registered recently (%{date}): be careful if it claims to be a well-known company."
+  it: "%{domain} è stato registrato da poco (%{date}): fai attenzione se dice di essere un'azienda conosciuta."
+  fr: "%{domain} a été enregistré récemment (%{date}) : méfiez-vous s'il prétend être une entreprise connue."
+  de: "%{domain} wurde erst kürzlich registriert (%{date}): Vorsicht, wenn es vorgibt, eine bekannte Firma zu sein."
+  es: "%{domain} se registró hace poco (%{date}): cuidado si dice ser una empresa conocida."
+sender.sig.disposable:
+  en: "%{domain} is a disposable email service: addresses that last a few minutes, used to stay anonymous."
+  it: "%{domain} è un servizio di email usa e getta: indirizzi che durano pochi minuti, usati per restare anonimi."
+  fr: "%{domain} est un service d'e-mails jetables : des adresses qui durent quelques minutes, utilisées pour rester anonyme."
+  de: "%{domain} ist ein Wegwerf-E-Mail-Dienst: Adressen, die nur wenige Minuten bestehen und der Anonymität dienen."
+  es: "%{domain} es un servicio de correo desechable: direcciones que duran unos minutos y sirven para seguir en el anonimato."
+sender.sig.spam:
+  en: "The address has been reported %{n} times in the StopForumSpam anti-spam database (last time: %{last})."
+  it: "L'indirizzo è stato segnalato %{n} volte nel database antispam StopForumSpam (l'ultima: %{last})."
+  fr: "L'adresse a été signalée %{n} fois dans la base antispam StopForumSpam (dernière fois : %{last})."
+  de: "Die Adresse wurde %{n}-mal in der Anti-Spam-Datenbank StopForumSpam gemeldet (zuletzt: %{last})."
+  es: "La dirección se ha denunciado %{n} veces en la base antispam StopForumSpam (la última: %{last})."
+
+# --- Controlli superati ------------------------------------------------------
+sender.ok.official:
+  en: "It is an official %{brand} domain"
+  it: "È un dominio ufficiale di %{brand}"
+  fr: "C'est un domaine officiel de %{brand}"
+  de: "Es ist eine offizielle Domain von %{brand}"
+  es: "Es un dominio oficial de %{brand}"
+sender.ok.mx:
+  en: "The domain exists and can receive email"
+  it: "Il dominio esiste e può ricevere email"
+  fr: "Le domaine existe et peut recevoir des e-mails"
+  de: "Die Domain existiert und kann E-Mails empfangen"
+  es: "El dominio existe y puede recibir correos"
+sender.ok.auth:
+  en: "The domain is protected against forged senders (SPF and DMARC)"
+  it: "Il dominio è protetto contro i mittenti falsificati (SPF e DMARC)"
+  fr: "Le domaine est protégé contre les expéditeurs falsifiés (SPF et DMARC)"
+  de: "Die Domain ist gegen gefälschte Absender geschützt (SPF und DMARC)"
+  es: "El dominio está protegido contra remitentes falsificados (SPF y DMARC)"
+sender.ok.age:
+  en: "Domain registered on %{date}, not a newly created one"
+  it: "Dominio registrato il %{date}, non è nuovo"
+  fr: "Domaine enregistré le %{date}, il n'est pas récent"
+  de: "Domain registriert am %{date}, also nicht neu"
+  es: "Dominio registrado el %{date}, no es nuevo"
+sender.ok.spam:
+  en: "Not reported in the StopForumSpam anti-spam database"
+  it: "Non segnalato nel database antispam StopForumSpam"
+  fr: "Non signalé dans la base antispam StopForumSpam"
+  de: "Nicht in der Anti-Spam-Datenbank StopForumSpam gemeldet"
+  es: "No denunciado en la base antispam StopForumSpam"
+
+# --- Consigli ------------------------------------------------------------------
+sender.a.no_click:
+  en: "Do not click links and do not open attachments in the message."
+  it: "Non cliccare i link e non aprire gli allegati del messaggio."
+  fr: "Ne cliquez pas sur les liens et n'ouvrez pas les pièces jointes du message."
+  de: "Klicken Sie keine Links an und öffnen Sie keine Anhänge der Nachricht."
+  es: "No hagas clic en los enlaces ni abras los archivos adjuntos del mensaje."
+sender.a.no_data:
+  en: "Do not reply and never send passwords, codes, card numbers or documents."
+  it: "Non rispondere e non inviare mai password, codici, numeri di carta o documenti."
+  fr: "Ne répondez pas et n'envoyez jamais de mots de passe, codes, numéros de carte ou documents."
+  de: "Antworten Sie nicht und senden Sie niemals Passwörter, Codes, Kartennummern oder Dokumente."
+  es: "No respondas y nunca envíes contraseñas, códigos, números de tarjeta ni documentos."
+sender.a.official:
+  en: "If you have doubts, check through the company's official app or website, typing the address yourself or using the phone number on your card or bill."
+  it: "Se hai dubbi, verifica dall'app o dal sito ufficiale dell'azienda, scrivendo tu l'indirizzo, o chiamando il numero che trovi sulla carta o sulla bolletta."
+  fr: "En cas de doute, vérifiez via l'application ou le site officiel de l'entreprise, en tapant vous-même l'adresse, ou appelez le numéro indiqué sur votre carte ou votre facture."
+  de: "Prüfen Sie im Zweifel über die offizielle App oder Website des Unternehmens, indem Sie die Adresse selbst eintippen, oder rufen Sie die Nummer auf Ihrer Karte oder Rechnung an."
+  es: "Si tienes dudas, compruébalo en la app o la web oficial de la empresa, escribiendo tú la dirección, o llama al número que aparece en tu tarjeta o factura."
+sender.a.report:
+  en: "Mark the message as phishing or spam in your email program, then delete it."
+  it: "Segnala il messaggio come phishing o spam nel programma di posta, poi eliminalo."
+  fr: "Signalez le message comme hameçonnage ou spam dans votre messagerie, puis supprimez-le."
+  de: "Melden Sie die Nachricht in Ihrem E-Mail-Programm als Phishing oder Spam und löschen Sie sie dann."
+  es: "Marca el mensaje como phishing o spam en tu programa de correo y luego elimínalo."
+sender.a.already:
+  en: "If you have already entered data, change the password at once on the real site and, for card or bank details, call your bank to block them."
+  it: "Se hai già inserito dei dati, cambia subito la password sul sito vero e, per carta o conto, chiama la banca per bloccarli."
+  fr: "Si vous avez déjà saisi des données, changez immédiatement le mot de passe sur le vrai site et, pour une carte ou un compte, appelez votre banque pour les bloquer."
+  de: "Wenn Sie bereits Daten eingegeben haben, ändern Sie sofort das Passwort auf der echten Website und lassen Sie Karte oder Konto bei Ihrer Bank sperren."
+  es: "Si ya has introducido datos, cambia enseguida la contraseña en el sitio real y, si son de tarjeta o cuenta, llama a tu banco para bloquearlos."
+sender.a.spoof:
+  en: "Keep in mind that the sender of an email can be forged: if the message asks for data, payments or urgent actions, be careful anyway."
+  it: "Ricorda che il mittente di un'email si può falsificare: se il messaggio chiede dati, pagamenti o azioni urgenti, fai comunque attenzione."
+  fr: "N'oubliez pas que l'expéditeur d'un e-mail peut être falsifié : si le message demande des données, des paiements ou des actions urgentes, restez prudent."
+  de: "Bedenken Sie, dass der Absender einer E-Mail gefälscht sein kann: Wenn die Nachricht Daten, Zahlungen oder dringende Schritte verlangt, bleiben Sie trotzdem vorsichtig."
+  es: "Recuerda que el remitente de un correo se puede falsificar: si el mensaje pide datos, pagos o acciones urgentes, ten cuidado de todos modos."
+sender.a.links:
+  en: "Before clicking a link, hover over it and check that the address really leads to the official site."
+  it: "Prima di cliccare un link, passaci sopra con il mouse e controlla che l'indirizzo porti davvero al sito ufficiale."
+  fr: "Avant de cliquer sur un lien, survolez-le avec la souris et vérifiez que l'adresse mène bien au site officiel."
+  de: "Bevor Sie auf einen Link klicken, fahren Sie mit der Maus darüber und prüfen Sie, ob die Adresse wirklich zur offiziellen Website führt."
+  es: "Antes de hacer clic en un enlace, pasa el ratón por encima y comprueba que la dirección lleva de verdad al sitio oficial."

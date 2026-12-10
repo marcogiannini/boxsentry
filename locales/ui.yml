@@ -115,11 +115,11 @@ ui.section.network:
   de: "Was das Internet von Ihrer öffentlichen IP sieht (Shodan InternetDB), per UPnP geöffnete Router-Ports und ONVIF-Kameras in Ihrem Netzwerk."
   es: "Lo que internet ve de tu IP pública (Shodan InternetDB), puertos abiertos por el router mediante UPnP y cámaras ONVIF de tu red."
 ui.leaks.intro:
-  en: "Check whether your email, phone number or a password appear in archives of stolen data."
-  it: "Verifica se la tua email, il tuo numero di telefono o una password compaiono negli archivi di dati rubati."
-  fr: "Vérifiez si votre e-mail, votre numéro de téléphone ou un mot de passe figurent dans des archives de données volées."
-  de: "Prüfen Sie, ob Ihre E-Mail, Ihre Telefonnummer oder ein Passwort in Archiven gestohlener Daten vorkommen."
-  es: "Comprueba si tu correo, tu número de teléfono o una contraseña aparecen en archivos de datos robados."
+  en: "Check whether your email, phone number or a password appear in archives of stolen data, and whether the sender of a message you received is a fake."
+  it: "Verifica se la tua email, il tuo numero di telefono o una password compaiono negli archivi di dati rubati, e se il mittente di un messaggio ricevuto è falso."
+  fr: "Vérifiez si votre e-mail, votre numéro de téléphone ou un mot de passe figurent dans des archives de données volées, et si l'expéditeur d'un message reçu est faux."
+  de: "Prüfen Sie, ob Ihre E-Mail, Ihre Telefonnummer oder ein Passwort in Archiven gestohlener Daten vorkommen und ob der Absender einer erhaltenen Nachricht gefälscht ist."
+  es: "Comprueba si tu correo, tu número de teléfono o una contraseña aparecen en archivos de datos robados, y si el remitente de un mensaje que has recibido es falso."
 ui.leaks.check:
   en: "Check"
   it: "Verifica"

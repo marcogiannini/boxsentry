@@ -59,6 +59,7 @@ BoxSentry analysiert nur Ihre öffentliche IP und das Netzwerk, mit dem der Comp
 - **Telefonnummer** → Kein kostenloser Dienst bietet die Suche nach Telefonnummern per API an. Mit einem **LeakCheck-Pro**-Schlüssel (optional, nur auf Ihrem Computer gespeichert) prüft BoxSentry die Nummer automatisch; ohne Schlüssel zeigt es, wie Sie Ihre Nummer schützen, und die kostenlose Prüfung im Browser.
 - **Passwort** → [Pwned Passwords](https://haveibeenpwned.com/Passwords) mit *k-Anonymität*: Das Passwort wird auf Ihrem Computer in einen SHA-1-Hash umgewandelt, und an den Dienst werden **nur die ersten 5 Zeichen des Hashs** gesendet. Das Passwort verlässt nie Ihren Computer und wird nach der Prüfung aus dem Speicher gelöscht.
 - **Passwortstärke**, berechnet auf Ihrem Computer mit [zxcvbn](https://github.com/dropbox/zxcvbn) (Bewertung und geschätzte Zeit zum Erraten).
+- **Verdächtige E-Mail** → Fügen Sie den Absender einer erhaltenen Nachricht ein (samt Namen, z. B. `PayPal <hinweis@pay-pal.xyz>`), und BoxSentry sagt Ihnen, ob er wahrscheinlich gefälscht ist. Auf Ihrem Computer sucht es nach Nachahmungen von Banken, Post, Paketdiensten, Behörden und bekannten Diensten: vertauschte Zeichen (`paypa1.com`), Zeichen aus anderen Alphabeten, Tippfehler (`amazom.de`), eine Marke in einer inoffiziellen Domain (`dhl.de.sendung-pruefen.net`), ein Absendername, der nicht zur Adresse passt, kostenlose Postfächer, die sich als Firmen ausgeben, und bei Betrügern beliebte Endungen. Online prüft es mit kostenlosen Diensten ohne Schlüssel, ob die Domain existiert und E-Mails empfängt, ob sie SPF und DMARC hat (DNS-over-HTTPS von Cloudflare), seit wann sie registriert ist ([RDAP](https://rdap.org)), ob es ein Wegwerf-E-Mail-Dienst ist ([disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)) und ob die Adresse bei [StopForumSpam](https://www.stopforumspam.com) gemeldet ist. Das Ergebnis zählt nicht zur Sicherheitsbewertung.
 - **Zwei-Schritt-Verifizierung**: Für Dienste aus einem Datenleck der Link zur Anleitung, von [2fa.directory](https://2fa.directory).
 
 Die Prüfungen von E-Mail und Passwort nutzen kostenlose Dienste, die keinen API-Schlüssel benötigen.
@@ -137,7 +138,8 @@ src/
     ├── system/          Prüfungen für Windows, macOS, Linux + offene Ports
     ├── browser.rs       Versionen, Safe Browsing, Erweiterungen
     ├── network.rs       Shodan InternetDB, UPnP, ONVIF-Kameras
-    └── leaks.rs         E-Mail, Telefon und Passwort
+    ├── leaks.rs         E-Mail, Telefon und Passwort
+    └── sender.rs        verdächtige Absender
 locales/                 Übersetzungen (IT, EN, FR, DE, ES)
 ```
 

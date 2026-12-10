@@ -59,6 +59,7 @@ BoxSentry solo analiza tu IP pública y la red a la que está conectado el equip
 - **Número de teléfono** → ningún servicio gratuito ofrece la búsqueda de números de teléfono mediante API. Con una clave de **LeakCheck Pro** (opcional, guardada solo en tu equipo) BoxSentry comprueba el número automáticamente; sin clave te muestra cómo proteger tu número y la comprobación gratuita que puedes hacer en el navegador.
 - **Contraseña** → [Pwned Passwords](https://haveibeenpwned.com/Passwords) con *k-anonimato*: la contraseña se convierte en un hash SHA-1 en tu equipo y al servicio **solo le llegan los 5 primeros caracteres del hash**. La contraseña nunca sale de tu equipo y se borra de la memoria tras la comprobación.
 - **Robustez de la contraseña** calculada en tu equipo con [zxcvbn](https://github.com/dropbox/zxcvbn) (puntuación y tiempo estimado para adivinarla).
+- **Correo sospechoso** → pega el remitente de un mensaje que has recibido (con el nombre, p. ej. `PayPal <aviso@pay-pal.xyz>`) y BoxSentry te dice si probablemente es falso. En tu ordenador busca imitaciones de bancos, Correos, mensajerías, organismos públicos y servicios conocidos: letras cambiadas (`paypa1.com`), caracteres de otros alfabetos, errores de escritura (`amazom.es`), una marca dentro de un dominio no oficial (`correos.es.envio-pendiente.net`), un nombre de remitente que no coincide con la dirección, buzones gratuitos que se hacen pasar por empresas y extensiones preferidas por los estafadores. En línea, con servicios gratuitos sin clave, comprueba si el dominio existe y recibe correos, si tiene SPF y DMARC (DNS-over-HTTPS de Cloudflare), desde cuándo está registrado ([RDAP](https://rdap.org)), si es un servicio de correo desechable ([disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)) y si la dirección está denunciada en [StopForumSpam](https://www.stopforumspam.com). El resultado no cuenta en la puntuación de seguridad.
 - **Verificación en dos pasos**: para los servicios afectados por una filtración, el enlace a la guía para activarla, de [2fa.directory](https://2fa.directory).
 
 Las comprobaciones de correo y contraseña usan servicios gratuitos que no requieren clave API.
@@ -137,7 +138,8 @@ src/
     ├── system/          comprobaciones de Windows, macOS, Linux + puertos en escucha
     ├── browser.rs       versiones, Navegación segura, extensiones
     ├── network.rs       Shodan InternetDB, UPnP, cámaras ONVIF
-    └── leaks.rs         correo, teléfono y contraseña
+    ├── leaks.rs         correo, teléfono y contraseña
+    └── sender.rs        remitentes sospechosos
 locales/                 traducciones (IT, EN, FR, DE, ES)
 ```
 

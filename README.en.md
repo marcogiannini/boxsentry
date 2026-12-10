@@ -59,6 +59,7 @@ BoxSentry only analyses your public IP and the network the computer is connected
 - **Phone number** → no free service offers phone number search through an API. With a **LeakCheck Pro** key (optional, stored only on your computer) BoxSentry checks the number automatically; without a key it shows how to protect your number and the free check you can do in the browser.
 - **Password** → [Pwned Passwords](https://haveibeenpwned.com/Passwords) with *k-anonymity*: the password is turned into a SHA-1 hash on your computer and **only the first 5 characters of the hash** are sent to the service. The password never leaves your computer and is wiped from memory after the check.
 - **Password strength** calculated on your computer with [zxcvbn](https://github.com/dropbox/zxcvbn) (score and estimated time to guess it).
+- **Suspicious email** → paste the sender of a message you received (name included, e.g. `PayPal <notice@pay-pal.xyz>`) and BoxSentry tells you whether it is probably a fake. On your computer it looks for imitations of banks, postal services, couriers, public bodies and well-known services: swapped letters (`paypa1.com`), characters from other alphabets, typos (`amazom.com`), a brand inside an unofficial domain (`paypal.com.secure-login.net`), a sender name that does not match the address, free mailboxes posing as companies and extensions favoured by scammers. Online, with free services that need no key, it checks whether the domain exists and receives email, whether it has SPF and DMARC (Cloudflare DNS-over-HTTPS), how long ago it was registered ([RDAP](https://rdap.org)), whether it is a disposable email service ([disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)) and whether the address is reported by [StopForumSpam](https://www.stopforumspam.com). The result does not count towards the security score.
 - **Two-step verification**: for services involved in a breach, a link to the guide to turn it on, from [2fa.directory](https://2fa.directory).
 
 Email and password checks use free services that require no API key.
@@ -137,7 +138,8 @@ src/
     ├── system/          Windows, macOS, Linux checks + listening ports
     ├── browser.rs       versions, Safe Browsing, extensions
     ├── network.rs       Shodan InternetDB, UPnP, ONVIF cameras
-    └── leaks.rs         email, phone and password
+    ├── leaks.rs         email, phone and password
+    └── sender.rs        suspicious senders
 locales/                 translations (IT, EN, FR, DE, ES)
 ```
 

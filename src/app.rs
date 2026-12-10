@@ -76,6 +76,9 @@ enum Job {
     Email,
     Phone,
     Password,
+    /// Controllo di un indirizzo email sospetto ricevuto: non riguarda la sicurezza
+    /// del computer, quindi non conta nel punteggio né nel report.
+    Sender,
 }
 
 impl Job {
@@ -84,8 +87,13 @@ impl Job {
             Job::System => Category::System,
             Job::Browser => Category::Browser,
             Job::Network => Category::Network,
-            Job::Email | Job::Phone | Job::Password => Category::Leaks,
+            Job::Email | Job::Phone | Job::Password | Job::Sender => Category::Leaks,
         }
+    }
+
+    /// Il risultato conta nel punteggio, nei contatori e nel report.
+    fn scored(self) -> bool {
+        self != Job::Sender
     }
 }
 
@@ -149,6 +157,7 @@ pub struct BoxSentryApp {
     rx: Receiver<(Job, Vec<Finding>)>,
     email: String,
     phone: String,
+    sender: String,
     password: Zeroizing<String>,
     key_input: Zeroizing<String>,
     status: Option<(bool, String)>,
@@ -183,6 +192,7 @@ impl BoxSentryApp {
             rx,
             email: String::new(),
             phone: String::new(),
+            sender: String::new(),
             password: Zeroizing::new(String::new()),
             key_input,
             status: None,
@@ -252,6 +262,7 @@ impl BoxSentryApp {
         let ctx = ctx.clone();
         let email = self.email.clone();
         let phone = self.phone.clone();
+        let sender = self.sender.clone();
         let key = self.config.leakcheck_key.clone();
         // La password viene spostata (non copiata) nel thread e azzerata dopo il controllo.
         let password = if job == Job::Password { Zeroizing::new(std::mem::take(&mut *self.password)) } else { Zeroizing::new(String::new()) };
@@ -263,6 +274,7 @@ impl BoxSentryApp {
                 Job::Email => checks::leaks::check_email(&email),
                 Job::Phone => checks::leaks::check_phone(&phone, &key),
                 Job::Password => checks::leaks::check_password(password),
+                Job::Sender => checks::sender::check(&sender),
             };
             let _ = tx.send((job, res));
             ctx.request_repaint();
@@ -276,7 +288,7 @@ impl BoxSentryApp {
     }
 
     fn findings(&self, cat: Category) -> Vec<&Finding> {
-        let mut v: Vec<&Finding> = self.results.iter().filter(|(j, _)| j.category() == cat).flat_map(|(_, f)| f.iter()).collect();
+        let mut v: Vec<&Finding> = self.results.iter().filter(|(j, _)| j.category() == cat && j.scored()).flat_map(|(_, f)| f.iter()).collect();
         v.sort_by_key(|f| std::cmp::Reverse(f.severity));
         v
     }
@@ -794,6 +806,31 @@ impl BoxSentryApp {
         });
     }
 
+    fn sender_card(&mut self, ui: &mut egui::Ui, run: &mut Option<Job>) {
+        let p = pal(ui);
+        card(ui, None, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("🔍").size(24.0));
+                ui.label(RichText::new(tr!("ui.leaks.sender")).strong().size(17.0));
+                ui.label(RichText::new("ⓘ").color(p.weak)).on_hover_text(tr!("ui.leaks.sender_note"));
+            });
+            weak(ui, tr!("leaks.sender_desc"));
+            ui.add_space(6.0);
+            let resp = ui.add(egui::TextEdit::singleline(&mut self.sender).hint_text(tr!("ui.leaks.sender_hint")).desired_width(f32::INFINITY).margin(Margin::symmetric(8, 6)));
+            let ok = checks::sender::valid(&self.sender) && !self.running.contains(&Job::Sender);
+            ui.horizontal(|ui| {
+                if ui.add_enabled(ok, egui::Button::new(RichText::new(tr!("ui.leaks.check")).strong())).clicked()
+                    || (ok && resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
+                {
+                    *run = Some(Job::Sender);
+                }
+                if self.running.contains(&Job::Sender) {
+                    ui.spinner();
+                }
+            });
+        });
+    }
+
     fn leaks(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let p = pal(ui);
         self.section_header(ui, Category::Leaks);
@@ -801,10 +838,14 @@ impl BoxSentryApp {
         let mut run: Option<Job> = None;
         let mut goto_settings = false;
         if wide {
-            ui.columns(3, |cols| {
+            ui.columns(2, |cols| {
                 self.email_card(&mut cols[0], &mut run);
                 self.phone_card(&mut cols[1], &mut run, &mut goto_settings);
-                self.password_card(&mut cols[2], &mut run);
+            });
+            ui.add_space(10.0);
+            ui.columns(2, |cols| {
+                self.password_card(&mut cols[0], &mut run);
+                self.sender_card(&mut cols[1], &mut run);
             });
         } else {
             self.email_card(ui, &mut run);
@@ -812,6 +853,8 @@ impl BoxSentryApp {
             self.phone_card(ui, &mut run, &mut goto_settings);
             ui.add_space(10.0);
             self.password_card(ui, &mut run);
+            ui.add_space(10.0);
+            self.sender_card(ui, &mut run);
         }
         if let Some(j) = run {
             self.start(j, ctx);
@@ -822,7 +865,7 @@ impl BoxSentryApp {
 
         ui.add_space(16.0);
         let mut status = self.status.take();
-        for (job, title) in [(Job::Email, tr!("ui.leaks.email")), (Job::Phone, tr!("ui.leaks.phone")), (Job::Password, tr!("ui.leaks.password"))] {
+        for (job, title) in [(Job::Email, tr!("ui.leaks.email")), (Job::Phone, tr!("ui.leaks.phone")), (Job::Password, tr!("ui.leaks.password")), (Job::Sender, tr!("ui.leaks.sender"))] {
             let Some(list) = self.results.get(&job).cloned() else { continue };
             ui.label(RichText::new(title).size(18.0).strong());
             ui.add_space(4.0);
