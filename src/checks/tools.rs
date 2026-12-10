@@ -87,7 +87,7 @@ fn clamav() -> Vec<Finding> {
         out.push(if found.is_empty() {
             f(Severity::Ok, tr!("clam.clean", dir = dl_s))
         } else {
-            f(Severity::Critical, tr!("clam.found.title", n = found.len()))
+            f(Severity::Critical, tr!(crate::i18n::plural("clam.found.title", found.len()), n = found.len()))
                 .detail(found.iter().map(|x| format!("• {x}")).collect::<Vec<_>>().join("\n"))
                 .advice(tr!("clam.found.a1"))
                 .advice(tr!("clam.found.a2"))

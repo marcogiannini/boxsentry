@@ -127,6 +127,8 @@ struct LatestVersions {
 /// Giorni di tolleranza per le nuove versioni di Edge, Firefox e Thunderbird, che arrivano
 /// anch'esse in modo graduale.
 const GRACE_DAYS: i64 = 3;
+/// Giorni di attesa per le nuove versioni di Brave e Vivaldi.
+const SETTLE_DAYS: i64 = 7;
 
 impl LatestVersions {
     fn fetch() -> Self {
@@ -218,7 +220,9 @@ fn edge_stable(v: &Value) -> Option<String> {
 /// Sceglie la versione più recente già pubblicata da almeno `GRACE_DAYS` giorni; se non ce
 /// n'è nessuna, la più recente in assoluto. `items` = (versione, data di pubblicazione).
 fn newest_settled(items: impl Iterator<Item = (String, Option<chrono::NaiveDate>)>) -> Option<String> {
-    let cutoff = chrono::Utc::now().date_naive() - chrono::Duration::days(GRACE_DAYS);
+    // Brave e Vivaldi distribuiscono gli aggiornamenti a scaglioni senza dire a quanti utenti:
+    // si aspetta una settimana prima di considerare "uscita" una nuova versione.
+    let cutoff = chrono::Utc::now().date_naive() - chrono::Duration::days(SETTLE_DAYS);
     let mut best: Option<String> = None;
     let mut best_old: Option<String> = None;
     for (v, date) in items {
@@ -261,14 +265,88 @@ fn vivaldi_stable(xml: &str) -> Option<String> {
     }))
 }
 
-/// Versione di Brave a partire dal file "Last Version", che può contenere "1.101.63"
-/// oppure la forma con il numero di Chromium davanti, "159.1.101.63".
+/// Versione di Brave nel formato "1.101.63", a partire da "1.101.63", "1.101.63-1" o dalla
+/// forma con il numero di Chromium davanti usata per cartelle e app ("159.1.101.63").
 fn brave_version(v: &str) -> Option<String> {
+    let v = v.trim().split(['-', ' ']).next().unwrap_or("");
     let parts: Vec<&str> = v.split('.').collect();
     match parts.as_slice() {
         [c, "1", rest @ ..] if c.parse::<u64>().is_ok_and(|n| n >= 100) && rest.len() == 2 => Some(format!("1.{}", rest.join("."))),
         ["1", _, _] => Some(v.to_string()),
         _ => None,
+    }
+}
+
+/// Versione di Vivaldi ("8.3.4191.55"), anche da "8.3.4191.55-1" o "Vivaldi 8.3.4191.55 stable".
+fn vivaldi_version(v: &str) -> Option<String> {
+    let v = v.split_whitespace().find(|w| w.chars().next().is_some_and(|c| c.is_ascii_digit()))?;
+    let v = v.split('-').next()?;
+    // Le versioni di Vivaldi hanno 4 numeri e il primo è piccolo (non è quello di Chromium).
+    let parts: Vec<&str> = v.split('.').collect();
+    (parts.len() == 4 && parts.iter().all(|p| p.parse::<u64>().is_ok()) && major(v) < 100).then(|| v.to_string())
+}
+
+/// Legge la versione di Brave o Vivaldi dal programma installato.
+fn installed_version(name: &str) -> Option<String> {
+    let brave = name.starts_with("Brave");
+    let norm = |s: &str| if brave { brave_version(s) } else { vivaldi_version(s) };
+    #[cfg(target_os = "linux")]
+    {
+        use crate::util::run;
+        if name.contains("Flatpak") {
+            let id = if brave { "com.brave.Browser" } else { "com.vivaldi.Vivaldi" };
+            let info = run("flatpak", &["info", id])?;
+            // Riga "Version: 1.101.63" (l'etichetta può essere tradotta: si prende il valore).
+            return info.lines().filter_map(|l| l.split_once(':').map(|x| x.1)).find_map(norm);
+        }
+        let pkgs: &[&str] = if brave { &["brave-browser", "brave"] } else { &["vivaldi-stable", "vivaldi"] };
+        for p in pkgs {
+            for (cmd, args) in [("dpkg-query", vec!["-W", "-f", "${Version}", p]), ("rpm", vec!["-q", "--qf", "%{VERSION}", p]), ("pacman", vec!["-Q", p])] {
+                if let Some(out) = run(cmd, &args) {
+                    // pacman restituisce "nome versione".
+                    if let Some(v) = out.split_whitespace().last().and_then(norm) {
+                        return Some(v);
+                    }
+                }
+            }
+        }
+        if brave {
+            // Snap: "brave  1.101.63  ..."
+            if let Some(v) = run("snap", &["list", "brave"]).and_then(|o| o.lines().nth(1).and_then(|l| l.split_whitespace().nth(1)).and_then(norm)) {
+                return Some(v);
+            }
+        }
+        None
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let app = if brave { "/Applications/Brave Browser.app" } else { "/Applications/Vivaldi.app" };
+        let plist = format!("{app}/Contents/Info.plist");
+        ["CFBundleShortVersionString", "CFBundleVersion"]
+            .iter()
+            .find_map(|k| crate::util::run("plutil", &["-extract", *k, "raw", &plist]).and_then(|v| norm(&v)))
+    }
+    #[cfg(windows)]
+    {
+        // Nella cartella Application c'è una sottocartella col numero di versione installata.
+        let rel = if brave { r"BraveSoftware\Brave-Browser\Application" } else { r"Vivaldi\Application" };
+        let mut bases: Vec<PathBuf> = Vec::new();
+        bases.extend(dirs::data_local_dir());
+        for var in ["ProgramFiles", "ProgramFiles(x86)"] {
+            if let Some(p) = std::env::var_os(var) {
+                bases.push(PathBuf::from(p));
+            }
+        }
+        bases
+            .iter()
+            .filter_map(|b| fs::read_dir(b.join(rel)).ok())
+            .flat_map(|rd| rd.flatten().filter(|e| e.path().is_dir()).filter_map(|e| norm(&e.file_name().to_string_lossy())).collect::<Vec<_>>())
+            .reduce(|a, b| if version_lt(&a, &b) { b } else { a })
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+    {
+        let _ = norm;
+        None
     }
 }
 
@@ -307,23 +385,17 @@ fn scan_chromium(c: &Chromium, latest: &LatestVersions) -> Vec<Finding> {
     } else {
         None
     };
-    // Brave e Vivaldi hanno una numerazione propria.
+    // Brave e Vivaldi hanno una numerazione propria, e il file "Last Version" contiene il
+    // numero di Chromium, non il loro. La versione si legge quindi dal programma installato
+    // (pacchetto, cartella o app) e si confronta solo con il loro canale stabile ufficiale.
+    // Se non si riesce a leggerla con certezza, la versione non viene controllata.
     let mut version = version;
     let reference = if c.name.starts_with("Brave") {
-        match version.as_deref().and_then(brave_version) {
-            Some(bv) => {
-                version = Some(bv);
-                latest.brave.as_ref().map(|l| (l, false))
-            }
-            None => latest.chrome.as_ref().map(|l| (l, true)),
-        }
+        version = installed_version(c.name);
+        latest.brave.as_ref().map(|l| (l, false))
     } else if c.name.starts_with("Vivaldi") {
-        // Se il file contiene il numero di Chromium (>= 100) si confronta solo quello.
-        if version.as_deref().is_some_and(|v| major(v) >= 100) {
-            latest.chrome.as_ref().map(|l| (l, true))
-        } else {
-            latest.vivaldi.as_ref().map(|l| (l, false))
-        }
+        version = installed_version(c.name);
+        latest.vivaldi.as_ref().map(|l| (l, false))
     } else {
         reference
     };
@@ -716,6 +788,11 @@ mod tests {
         assert_eq!(brave_version("159.1.101.63").as_deref(), Some("1.101.63"));
         assert_eq!(brave_version("1.101.63").as_deref(), Some("1.101.63"));
         assert_eq!(brave_version("159.0.8154.59"), None);
+        assert_eq!(brave_version("1.101.63-1").as_deref(), Some("1.101.63"));
+        assert_eq!(vivaldi_version("8.3.4191.55-1").as_deref(), Some("8.3.4191.55"));
+        assert_eq!(vivaldi_version("Vivaldi 8.3.4191.55 stable").as_deref(), Some("8.3.4191.55"));
+        // Il numero di Chromium nel file "Last Version" non va scambiato per quello di Vivaldi.
+        assert_eq!(vivaldi_version("158.0.8127.108"), None);
 
         let xml = "<rss><channel><item><title>8.3.4191.55</title><pubDate>Wed, 09 Dec 2020 03:34:30 +0100</pubDate>\
 <sparkle:version>8.3.4191.55</sparkle:version></item><item><pubDate>Mon, 30 Nov 2020 10:00:00 +0100</pubDate>\

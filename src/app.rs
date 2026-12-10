@@ -120,11 +120,11 @@ fn cat_status(list: &[&Finding], running: bool, cat: Category, p: &style::Palett
     let n = |s: Severity| list.iter().filter(|f| f.severity == s).count();
     let (c, w, i) = (n(Severity::Critical), n(Severity::Warning), n(Severity::Info));
     if c > 0 {
-        (tr!("count.crit", n = c), p.crit)
+        (tr!(crate::i18n::plural("count.crit", c), n = c), p.crit)
     } else if w > 0 {
-        (tr!("count.warn", n = w), p.warn)
+        (tr!(crate::i18n::plural("count.warn", w), n = w), p.warn)
     } else if i > 0 {
-        (format!("{} · {}", tr!("home.cat.ok"), tr!("count.info", n = i)), p.ok)
+        (format!("{} · {}", tr!("home.cat.ok"), tr!(crate::i18n::plural("count.info", i), n = i)), p.ok)
     } else {
         (tr!("home.cat.ok"), p.ok)
     }
@@ -553,10 +553,10 @@ impl BoxSentryApp {
         };
         let count = |s: Severity| all.iter().filter(|f| f.severity == s).count();
         let counts = [
-            (count(Severity::Critical), tr!("count.crit", n = count(Severity::Critical)), p.crit),
-            (count(Severity::Warning), tr!("count.warn", n = count(Severity::Warning)), p.warn),
-            (count(Severity::Info), tr!("count.info", n = count(Severity::Info)), p.info),
-            (count(Severity::Ok), tr!("count.ok", n = count(Severity::Ok)), p.ok),
+            (count(Severity::Critical), tr!(crate::i18n::plural("count.crit", count(Severity::Critical)), n = count(Severity::Critical)), p.crit),
+            (count(Severity::Warning), tr!(crate::i18n::plural("count.warn", count(Severity::Warning)), n = count(Severity::Warning)), p.warn),
+            (count(Severity::Info), tr!(crate::i18n::plural("count.info", count(Severity::Info)), n = count(Severity::Info)), p.info),
+            (count(Severity::Ok), tr!(crate::i18n::plural("count.ok", count(Severity::Ok)), n = count(Severity::Ok)), p.ok),
         ];
         let mut start = false;
         let mut export = false;

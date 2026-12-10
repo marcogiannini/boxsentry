@@ -246,7 +246,7 @@ fn two_factor(breaches: &[Breach]) -> Option<Finding> {
     }
     let lines: Vec<String> = hits.iter().map(|(n, l)| format!("• {n}: {l}")).collect();
     Some(
-        f(Severity::Info, tr!("leak.tfa.title", n = hits.len()))
+        f(Severity::Info, tr!(crate::i18n::plural("leak.tfa.title", hits.len()), n = hits.len()))
             .detail(format!("{}\n{}", tr!("leak.tfa.detail"), lines.join("\n")))
             .advice(tr!("leak.tfa.a1")),
     )

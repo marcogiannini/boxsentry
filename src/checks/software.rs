@@ -116,7 +116,7 @@ fn list_finding(apps: &[(String, String, String)], cmd: &str) -> Finding {
     if apps.len() > MAX {
         lines.push(tr!("soft.more", n = apps.len() - MAX));
     }
-    f(Severity::Warning, tr!("soft.title", n = apps.len()))
+    f(Severity::Warning, tr!(crate::i18n::plural("soft.title", apps.len()), n = apps.len()))
         .detail(lines.join("\n"))
         .advice(tr!("soft.a1", cmd = cmd))
         .advice(tr!("soft.a2"))

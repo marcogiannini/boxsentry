@@ -80,7 +80,7 @@ fn cpu_vulnerabilities() -> Option<Finding> {
     Some(if vulnerable.is_empty() {
         f(Severity::Ok, tr!("linux.cpu.ok"))
     } else {
-        f(Severity::Warning, tr!("linux.cpu.title", n = vulnerable.len()))
+        f(Severity::Warning, tr!(crate::i18n::plural("linux.cpu.title", vulnerable.len()), n = vulnerable.len()))
             .detail(vulnerable.join("\n"))
             .advice(tr!("linux.cpu.a1"))
             .advice(tr!("linux.cpu.a2"))

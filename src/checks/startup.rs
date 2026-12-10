@@ -25,7 +25,7 @@ pub fn scan() -> Vec<Finding> {
             .map(|e| format!("• {} — {}\n   {}", e.name, short(&e.command), suspicious(&e.command).unwrap_or_default()))
             .collect();
         out.push(
-            Finding::new(Category::System, Severity::Warning, tr!("startup.sus.title", n = flagged.len()))
+            Finding::new(Category::System, Severity::Warning, tr!(crate::i18n::plural("startup.sus.title", flagged.len()), n = flagged.len()))
                 .detail(reasons.join("\n"))
                 .advice(tr!("startup.sus.a1"))
                 .advice(tr!("startup.sus.a2"))
@@ -34,7 +34,7 @@ pub fn scan() -> Vec<Finding> {
     }
     let all: Vec<&Entry> = entries.iter().collect();
     out.push(
-        Finding::new(Category::System, Severity::Info, tr!("startup.list.title", n = entries.len()))
+        Finding::new(Category::System, Severity::Info, tr!(crate::i18n::plural("startup.list.title", entries.len()), n = entries.len()))
             .detail(list(&all))
             .advice(tr!("startup.list.a1"))
             .advice(tr!(startup_where())),

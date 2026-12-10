@@ -166,7 +166,7 @@ fn privacy() -> Option<Finding> {
     if items.is_empty() {
         return Some(f(Severity::Ok, tr!("win.priv.ok")));
     }
-    let mut finding = f(Severity::Info, tr!("win.priv.title", n = items.len()))
+    let mut finding = f(Severity::Info, tr!(crate::i18n::plural("win.priv.title", items.len()), n = items.len()))
         .detail(items.iter().map(|(d, _)| format!("• {d}")).collect::<Vec<_>>().join("\n"));
     for (_, a) in items {
         finding = finding.advice(a);
@@ -218,7 +218,7 @@ fn camera_mic() -> Option<Finding> {
         .collect();
     let odd: Vec<&super::CapUse> = uses.iter().filter(|u| crate::checks::startup::suspicious(&u.path).is_some()).collect();
     let sev = if odd.is_empty() { Severity::Info } else { Severity::Warning };
-    let mut finding = f(sev, tr!("win.cam.title", n = uses.len())).detail(lines.join("\n")).advice(tr!("win.cam.a1")).advice(tr!("win.cam.a2"));
+    let mut finding = f(sev, tr!(crate::i18n::plural("win.cam.title", uses.len()), n = uses.len())).detail(lines.join("\n")).advice(tr!("win.cam.a1")).advice(tr!("win.cam.a2"));
     if !odd.is_empty() {
         finding = finding.advice(tr!("win.cam.odd", list = odd.iter().map(|u| u.path.as_str()).collect::<Vec<_>>().join(", ")));
     }

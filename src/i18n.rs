@@ -31,6 +31,18 @@ pub fn current() -> String {
     rust_i18n::locale().to_string()
 }
 
+/// Chiave al singolare quando `n` è 1 e la traduzione "<chiave>.one" esiste:
+/// `tr!(plural("count.ok", n), n = n)` → "1 superato" invece di "1 superati".
+pub fn plural(key: &str, n: usize) -> String {
+    if n == 1 {
+        let one = format!("{key}.one");
+        if rust_i18n::t!(one.as_str()) != one.as_str() {
+            return one;
+        }
+    }
+    key.to_string()
+}
+
 /// Traduce una chiave e restituisce una `String`: `tr!("chiave")`, `tr!("chiave", nome = valore)`.
 #[macro_export]
 macro_rules! tr {
@@ -48,5 +60,12 @@ mod tests {
         assert_eq!(detect("pt-BR"), "en");
         assert_eq!(detect("ja"), "en");
         assert_eq!(detect(""), "en");
+    }
+
+    #[test]
+    fn singolare() {
+        assert_eq!(plural("count.ok", 1), "count.ok.one");
+        assert_eq!(plural("count.ok", 2), "count.ok");
+        assert_eq!(plural("chiave.inesistente", 1), "chiave.inesistente");
     }
 }
