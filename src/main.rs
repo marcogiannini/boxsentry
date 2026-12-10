@@ -34,7 +34,7 @@ fn main() -> eframe::Result {
         viewport: eframe::egui::ViewportBuilder::default()
             .with_title("BoxSentry")
             .with_app_id("boxsentry")
-            .with_inner_size([1060.0, 740.0])
+            .with_inner_size([1180.0, 780.0])
             .with_min_inner_size([780.0, 560.0])
             .with_icon(eframe::icon_data::from_png_bytes(include_bytes!("../assets/boxsentry.png")).unwrap_or_default()),
         ..Default::default()

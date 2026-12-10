@@ -719,3 +719,9 @@ leak.tfa.title.one:
   fr: "Validation en deux étapes disponible sur 1 de ces services"
   de: "Zwei-Schritt-Verifizierung bei 1 dieser Dienste verfügbar"
   es: "Verificación en dos pasos disponible en 1 de estos servicios"
+section.passed.one:
+  en: "1 check passed"
+  it: "1 controllo superato"
+  fr: "1 vérification réussie"
+  de: "1 Prüfung bestanden"
+  es: "1 comprobación superada"

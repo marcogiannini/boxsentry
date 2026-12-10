@@ -174,6 +174,9 @@ pub struct BoxSentryApp {
     install_kind: InstallKind,
 }
 
+/// Larghezza massima del contenuto: oltre, le righe di testo diventano troppo lunghe da leggere.
+const MAX_CONTENT_WIDTH: f32 = 1160.0;
+
 impl BoxSentryApp {
     pub fn new(cc: &eframe::CreationContext<'_>, config: Config) -> Self {
         style::install(&cc.egui_ctx);
@@ -398,7 +401,7 @@ fn findings_list(ui: &mut egui::Ui, list: &[&Finding], id: &str, status: &mut Op
         return;
     }
     card(ui, Some(p.ok), |ui| {
-        egui::CollapsingHeader::new(RichText::new(format!("✓  {}", tr!("section.passed", n = passed.len()))).strong().color(p.ok))
+        egui::CollapsingHeader::new(RichText::new(format!("✓  {}", tr!(crate::i18n::plural("section.passed", passed.len()), n = passed.len()))).strong().color(p.ok))
             .id_salt(("passed", id))
             .default_open(false)
             .show(ui, |ui| {
@@ -464,7 +467,12 @@ impl eframe::App for BoxSentryApp {
                 ui.add_space(4.0);
             }
             egui::ScrollArea::vertical().auto_shrink(false).show(ui, |ui| {
-                ui.set_max_width(980.0);
+                // La larghezza massima non deve mai superare lo spazio visibile, altrimenti il
+                // contenuto viene impaginato più largo della finestra e tagliato a destra.
+                // Un po' di margine a destra lascia spazio alla barra di scorrimento.
+                let w = (ui.available_width() - 12.0).clamp(200.0, MAX_CONTENT_WIDTH);
+                ui.set_max_width(w);
+                ui.set_width(w);
                 match self.tab {
                     Tab::Home => self.home(ui, &ctx),
                     Tab::Section(Category::Leaks) => self.leaks(ui, &ctx),
@@ -575,8 +583,8 @@ impl BoxSentryApp {
 
         card(ui, None, |ui| {
             ui.horizontal(|ui| {
-                style::score_ring(ui, 190.0, sc, &tr!("home.out_of"), &grade);
-                ui.add_space(24.0);
+                style::score_ring(ui, 160.0, sc, &tr!("home.out_of"), &grade);
+                ui.add_space(20.0);
                 ui.vertical(|ui| {
                     ui.add_space(10.0);
                     if busy {
@@ -639,21 +647,41 @@ impl BoxSentryApp {
                 (*c, s, col)
             })
             .collect();
-        ui.columns(2, |cols| {
+        // Quattro schede in fila se c'è spazio, altrimenti due per riga. Il testo di stato ha
+        // sempre spazio per due righe, così le schede restano alte uguali.
+        let ncols = if ui.available_width() >= 1040.0 { 4 } else { 2 };
+        // Con quattro colonne le schede sono strette e il testo può arrivare a tre righe.
+        let lines = if ncols == 4 { 3.0 } else { 2.0 };
+        let status_h = ui.text_style_height(&egui::TextStyle::Body) * lines + 2.0;
+        ui.columns(ncols, |cols| {
             for (i, (cat, status, color)) in cats.iter().enumerate() {
-                let ui = &mut cols[i % 2];
+                let ui = &mut cols[i % ncols];
                 let resp = card(ui, Some(*color), |ui| {
-                    ui.horizontal(|ui| {
+                    ui.horizontal_top(|ui| {
                         ui.label(RichText::new(cat_icon(*cat)).size(28.0));
+                        // Il testo va a capo invece di uscire dalla scheda; a destra resta
+                        // lo spazio per la freccia, disegnata dopo.
+                        let text_w = (ui.available_width() - 22.0).max(60.0);
                         ui.vertical(|ui| {
-                            ui.label(RichText::new(cat.label()).strong().size(17.0));
-                            ui.label(RichText::new(status).color(*color));
-                        });
-                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(RichText::new("›").size(26.0).color(p.weak));
+                            ui.set_max_width(text_w);
+                            ui.set_min_width(text_w);
+                            ui.add(egui::Label::new(RichText::new(cat.label()).strong().size(17.0)).wrap());
+                            ui.scope(|ui| {
+                                ui.set_min_height(status_h);
+                                ui.add(egui::Label::new(RichText::new(status).color(*color)).wrap());
+                            });
                         });
                     });
-                    ui.interact(ui.min_rect(), ui.scope_id().with(("open", i)), egui::Sense::click())
+                    // Tutta la larghezza della scheda: la freccia va sul bordo destro.
+                    let r = egui::Rect::from_min_max(ui.min_rect().min, egui::pos2(ui.max_rect().right(), ui.min_rect().bottom()));
+                    ui.painter().text(
+                        egui::pos2(r.right() - 4.0, r.center().y),
+                        egui::Align2::RIGHT_CENTER,
+                        "›",
+                        egui::FontId::proportional(26.0),
+                        p.weak,
+                    );
+                    ui.interact(r, ui.scope_id().with(("open", i)), egui::Sense::click())
                 });
                 if resp.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                     go = Some(*cat);
