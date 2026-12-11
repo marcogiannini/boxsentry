@@ -34,10 +34,13 @@ fn chromium_dirs() -> Vec<Chromium> {
         add("Chromium", j(&cfg, "chromium"));
         add("Chromium (Snap)", j(&home, "snap/chromium/common/chromium"));
         add("Chromium (Flatpak)", j(&home, ".var/app/org.chromium.Chromium/config/chromium"));
+        add("Chromium (Flatpak)", j(&home, ".var/app/io.github.ungoogled_software.ungoogled_chromium/config/chromium"));
         add("Brave", j(&cfg, "BraveSoftware/Brave-Browser"));
         add("Brave (Flatpak)", j(&home, ".var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser"));
         add("Microsoft Edge", j(&cfg, "microsoft-edge"));
+        add("Microsoft Edge (Flatpak)", j(&home, ".var/app/com.microsoft.Edge/config/microsoft-edge"));
         add("Vivaldi", j(&cfg, "vivaldi"));
+        add("Vivaldi (Flatpak)", j(&home, ".var/app/com.vivaldi.Vivaldi/config/vivaldi"));
     }
     #[cfg(target_os = "macos")]
     {
@@ -68,17 +71,23 @@ fn firefox_dirs() -> Vec<(&'static str, PathBuf)> {
     {
         let home = dirs::home_dir();
         let j = |p: &str| home.as_ref().map(|b| b.join(p));
-        v.push(("Firefox", j(".mozilla/firefox")));
+        // Le versioni recenti usano le cartelle XDG (~/.config/mozilla): vengono prima, e per
+        // ogni browser si tiene solo la prima cartella trovata.
         v.push(("Firefox", j(".config/mozilla/firefox")));
+        v.push(("Firefox", j(".mozilla/firefox")));
         v.push(("Firefox (Snap)", j("snap/firefox/common/.mozilla/firefox")));
+        v.push(("Firefox (Flatpak)", j(".var/app/org.mozilla.firefox/config/mozilla/firefox")));
         v.push(("Firefox (Flatpak)", j(".var/app/org.mozilla.firefox/.mozilla/firefox")));
+        v.push(("LibreWolf", j(".config/librewolf/librewolf")));
         v.push(("LibreWolf", j(".librewolf")));
+        v.push(("LibreWolf (Flatpak)", j(".var/app/io.gitlab.librewolf-community/config/librewolf/librewolf")));
+        v.push(("LibreWolf (Flatpak)", j(".var/app/io.gitlab.librewolf-community/.librewolf")));
     }
     #[cfg(target_os = "macos")]
     v.push(("Firefox", dirs::config_dir().map(|b| b.join("Firefox"))));
     #[cfg(windows)]
     v.push(("Firefox", dirs::config_dir().map(|b| b.join(r"Mozilla\Firefox"))));
-    v.into_iter().filter_map(|(n, p)| p.filter(|p| p.join("profiles.ini").is_file() && installed(n)).map(|p| (n, p))).collect()
+    first_per_name(v.into_iter().filter_map(|(n, p)| p.filter(|p| p.join("profiles.ini").is_file() && installed(n)).map(|p| (n, p))).collect())
 }
 
 /// Il programma è ancora installato? Si cerca l'eseguibile o l'app nei percorsi usati dagli
@@ -89,9 +98,13 @@ pub(crate) fn installed(name: &str) -> bool {
     #[cfg(target_os = "linux")]
     {
         let home = dirs::home_dir();
+        // App Flatpak: cartelle di installazione di sistema e dell'utente, più l'elenco di
+        // "flatpak list" (copre anche installazioni in percorsi personalizzati, come su
+        // Bazzite e le altre Fedora Atomic).
         let flatpak = |id: &str| {
             std::path::Path::new("/var/lib/flatpak/app").join(id).is_dir()
                 || home.as_ref().is_some_and(|h| h.join(".local/share/flatpak/app").join(id).is_dir())
+                || flatpak_apps().iter().any(|a| a == id)
         };
         let snap = |n: &str| std::path::Path::new("/snap").join(n).is_dir();
         let in_path = |bins: &[&str]| {
@@ -100,9 +113,11 @@ pub(crate) fn installed(name: &str) -> bool {
         };
         let files = |list: &[&str]| list.iter().any(|f| std::path::Path::new(f).exists());
         if name.contains("Flatpak") {
+            if base == "Chromium" {
+                return flatpak("org.chromium.Chromium") || flatpak("io.github.ungoogled_software.ungoogled_chromium");
+            }
             let id = match base {
                 "Google Chrome" => "com.google.Chrome",
-                "Chromium" => "org.chromium.Chromium",
                 "Brave" => "com.brave.Browser",
                 "Microsoft Edge" => "com.microsoft.Edge",
                 "Vivaldi" => "com.vivaldi.Vivaldi",
@@ -171,6 +186,23 @@ pub(crate) fn installed(name: &str) -> bool {
         let _ = base;
         true
     }
+}
+
+/// Una sola cartella di profili per browser (la prima trovata).
+fn first_per_name(v: Vec<(&'static str, PathBuf)>) -> Vec<(&'static str, PathBuf)> {
+    let mut seen = Vec::new();
+    v.into_iter().filter(|(n, _)| if seen.contains(n) { false } else { seen.push(*n); true }).collect()
+}
+
+/// Elenco delle app Flatpak installate (letto una volta sola).
+#[cfg(target_os = "linux")]
+fn flatpak_apps() -> &'static [String] {
+    static APPS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
+    APPS.get_or_init(|| {
+        crate::util::run("flatpak", &["list", "--app", "--columns=application"])
+            .map(|s| s.lines().map(|l| l.trim().to_string()).filter(|l| !l.is_empty() && l.contains('.') && !l.contains(' ')).collect())
+            .unwrap_or_default()
+    })
 }
 
 pub fn scan() -> Vec<Finding> {
@@ -785,13 +817,14 @@ fn thunderbird_dirs() -> Vec<(&'static str, PathBuf)> {
         let j = |p: &str| home.as_ref().map(|b| b.join(p));
         v.push(("Thunderbird", j(".thunderbird")));
         v.push(("Thunderbird (Snap)", j("snap/thunderbird/common/.thunderbird")));
+        v.push(("Thunderbird (Flatpak)", j(".var/app/org.mozilla.Thunderbird/config/thunderbird")));
         v.push(("Thunderbird (Flatpak)", j(".var/app/org.mozilla.Thunderbird/.thunderbird")));
     }
     #[cfg(target_os = "macos")]
     v.push(("Thunderbird", dirs::config_dir().map(|b| b.join("Thunderbird"))));
     #[cfg(windows)]
     v.push(("Thunderbird", dirs::config_dir().map(|b| b.join("Thunderbird"))));
-    v.into_iter().filter_map(|(n, p)| p.filter(|p| p.join("profiles.ini").is_file() && installed(n)).map(|p| (n, p))).collect()
+    first_per_name(v.into_iter().filter_map(|(n, p)| p.filter(|p| p.join("profiles.ini").is_file() && installed(n)).map(|p| (n, p))).collect())
 }
 
 /// Client di posta Thunderbird: solo il controllo della versione.
@@ -868,6 +901,14 @@ mod tests {
             {"version": "158.0.8127.90", "fraction": 0.0}
         ]});
         assert_eq!(chrome_min_serving(&v).as_deref(), Some("158.0.8127.108"));
+    }
+
+    #[test]
+    fn un_profilo_per_browser() {
+        let v = vec![("Firefox", PathBuf::from("/a")), ("Firefox", PathBuf::from("/b")), ("Firefox (Flatpak)", PathBuf::from("/c"))];
+        let r = first_per_name(v);
+        assert_eq!(r.len(), 2);
+        assert_eq!(r[0].1, PathBuf::from("/a"));
     }
 
     #[test]
