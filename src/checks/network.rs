@@ -27,12 +27,26 @@ const CAMERA_VENDORS: &[&str] = &["hikvision", "dahua", "xiongmai", "foscam", "r
 pub fn scan() -> Vec<Finding> {
     let mut out = Vec::new();
     let cameras = discover_onvif_cameras(Duration::from_secs(3));
-    let mappings = upnp_mappings();
-    out.extend(public_ip_exposure());
+    let (mappings, router_wan) = upnp_mappings();
+    let public_ip = public_ipv4();
+    out.extend(public_ip_exposure(public_ip.clone()));
     out.extend(upnp_findings(&mappings, &cameras));
     out.extend(camera_findings(&cameras));
     out.extend(wifi());
+    // Dati della connessione per la scheda "La tua connessione" e controllo dei DNS.
+    let (info, findings) = super::netinfo::collect(public_ip, router_wan);
+    super::netinfo::store(info);
+    out.extend(findings);
     out
+}
+
+fn public_ipv4() -> Option<String> {
+    http()
+        .get("https://api.ipify.org?format=json")
+        .send()
+        .and_then(|r| r.json::<Value>())
+        .ok()
+        .and_then(|v| v["ip"].as_str().map(String::from))
 }
 
 // ---------------------------------------------------------------------------
@@ -174,15 +188,9 @@ fn f(sev: Severity, title: String) -> Finding {
 // IP pubblico e Shodan InternetDB
 // ---------------------------------------------------------------------------
 
-fn public_ip_exposure() -> Vec<Finding> {
+fn public_ip_exposure(ip: Option<String>) -> Vec<Finding> {
     let client = http();
-    let Some(ip) = client
-        .get("https://api.ipify.org?format=json")
-        .send()
-        .and_then(|r| r.json::<Value>())
-        .ok()
-        .and_then(|v| v["ip"].as_str().map(String::from))
-    else {
+    let Some(ip) = ip else {
         return vec![f(Severity::Info, tr!("net.ip.unknown")).detail(tr!("net.ip.unknown.detail"))];
     };
 
@@ -257,11 +265,13 @@ struct Mapping {
 }
 
 /// `None` = router senza UPnP (o non trovato); `Some(lista)` = UPnP attivo.
-fn upnp_mappings() -> Option<Vec<Mapping>> {
+/// Restituisce anche l'IP che il router ha verso internet, se lo comunica.
+fn upnp_mappings() -> (Option<Vec<Mapping>>, Option<String>) {
     let mut opts = igd_next::SearchOptions::default();
     opts.timeout = Some(Duration::from_secs(3));
     opts.single_search_timeout = Some(Duration::from_secs(3));
-    let gw = igd_next::search_gateway(opts).ok()?;
+    let Ok(gw) = igd_next::search_gateway(opts) else { return (None, None) };
+    let wan = gw.get_external_ip().ok().map(|ip| ip.to_string());
     let mut list = Vec::new();
     for i in 0..128 {
         match gw.get_generic_port_mapping_entry(i) {
@@ -274,7 +284,7 @@ fn upnp_mappings() -> Option<Vec<Mapping>> {
             Err(_) => break,
         }
     }
-    Some(list)
+    (Some(list), wan)
 }
 
 fn upnp_findings(mappings: &Option<Vec<Mapping>>, cameras: &[Camera]) -> Vec<Finding> {

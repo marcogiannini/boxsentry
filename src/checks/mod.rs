@@ -1,8 +1,10 @@
 pub mod browser;
 pub mod leaks;
+pub mod netinfo;
 pub mod network;
 pub mod sender;
 pub mod software;
+pub mod speedtest;
 pub mod startup;
 pub mod system;
 pub mod tools;

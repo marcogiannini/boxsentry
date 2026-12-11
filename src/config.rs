@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 
 /// Versione dell'avviso iniziale: se cambia il testo, lo si mostra di nuovo.
-pub const DISCLAIMER_VERSION: u64 = 3;
+pub const DISCLAIMER_VERSION: u64 = 4;
 
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
 pub enum Theme {
@@ -59,6 +59,11 @@ pub fn portable_dir() -> Option<PathBuf> {
     let exe = std::env::current_exe().ok()?;
     let dir = exe.parent()?;
     dir.join("portable").is_file().then(|| dir.to_path_buf())
+}
+
+/// Cartella dei dati di BoxSentry (accanto al programma nella versione portabile).
+pub fn data_dir() -> Option<PathBuf> {
+    path().and_then(|p| p.parent().map(|d| d.to_path_buf()))
 }
 
 fn path() -> Option<PathBuf> {

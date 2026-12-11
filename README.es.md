@@ -51,6 +51,9 @@ BoxSentry solo lee archivos de configuración: **nunca accede a cookies, histori
 - **UPnP del router**: lista de puertos abiertos automáticamente, con un aviso si apuntan a una cámara.
 - **Cámaras en la red local** mediante ONVIF (WS-Discovery).
 - **Wi-Fi en uso**: aviso si la red está abierta o usa protecciones obsoletas como WEP o WPA.
+- **Tu conexión**: IP local (asignada por el router o configurada a mano), router, IP pública IPv4 e IPv6 (con una indicación de si es probablemente fija o dinámica), operador, nombre inverso y si hay CGNAT o un segundo router.
+- **Servidores DNS**: quién responde a tus peticiones DNS (router, operador o servicios conocidos como Cloudflare y Quad9), con aviso si el servidor es desconocido, señal típica de DNS secuestrados por malware o por un router manipulado.
+- **Prueba de velocidad** a petición (descarga, subida, latencia y jitter) con los servidores de prueba de Cloudflare: no forma parte de la revisión completa y no cuenta en la puntuación.
 
 BoxSentry solo analiza tu IP pública y la red a la que está conectado el equipo.
 

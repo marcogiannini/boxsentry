@@ -172,6 +172,16 @@ pub struct BoxSentryApp {
     update_tx: Sender<UpdateMsg>,
     update_rx: Receiver<UpdateMsg>,
     install_kind: InstallKind,
+    speed: Arc<std::sync::Mutex<SpeedState>>,
+}
+
+/// Stato della misura della velocità (fatta in un thread a parte).
+#[derive(Clone)]
+enum SpeedState {
+    Idle,
+    Running(checks::speedtest::Phase),
+    Done(checks::speedtest::SpeedResult),
+    Failed(String),
 }
 
 /// Larghezza massima del contenuto: oltre, le righe di testo diventano troppo lunghe da leggere.
@@ -210,6 +220,7 @@ impl BoxSentryApp {
             update_tx,
             update_rx,
             install_kind: updater::install_kind(),
+            speed: Arc::new(std::sync::Mutex::new(SpeedState::Idle)),
         };
         if check_updates {
             app.check_updates(&cc.egui_ctx);
@@ -745,6 +756,9 @@ impl BoxSentryApp {
             }
         });
         ui.add_space(12.0);
+        if cat == Category::Network {
+            self.connection_cards(ui, ctx);
+        }
         let list: Vec<Finding> = self.findings(cat).into_iter().cloned().collect();
         let refs: Vec<&Finding> = list.iter().collect();
         if refs.is_empty() && !running {
@@ -753,6 +767,182 @@ impl BoxSentryApp {
         let mut status = self.status.take();
         findings_list(ui, &refs, &format!("{job:?}"), &mut status);
         self.status = status;
+    }
+
+    /// Schede "La tua connessione" e "Velocità della connessione" nella sezione Rete.
+    fn connection_cards(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        use checks::netinfo::IpKind;
+        let p = pal(ui);
+        let wide = ui.available_width() >= 860.0;
+        let info = checks::netinfo::last();
+        let speed = self.speed.lock().map(|s| s.clone()).unwrap_or(SpeedState::Idle);
+        let mut start_speed = false;
+
+        let info_card = |ui: &mut egui::Ui| {
+            card(ui, None, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("🔌").size(22.0));
+                    ui.label(RichText::new(tr!("netinfo.title")).strong().size(17.0));
+                });
+                ui.add_space(4.0);
+                let Some(i) = &info else {
+                    weak(ui, tr!("netinfo.empty"));
+                    return;
+                };
+                let dash = || "—".to_string();
+                let local = if i.local_v4.is_empty() { dash() } else { i.local_v4.join(", ") };
+                let assign = match i.dhcp {
+                    Some(true) => tr!("netinfo.dhcp"),
+                    Some(false) => tr!("netinfo.static"),
+                    None => String::new(),
+                };
+                let kind = match i.ip_kind {
+                    IpKind::ProbablyStatic => tr!("netinfo.ip.static"),
+                    IpKind::ProbablyDynamic => tr!("netinfo.ip.dynamic"),
+                    IpKind::Changed => tr!("netinfo.ip.changed"),
+                    IpKind::SameSince(d) => tr!("netinfo.ip.same", days = d),
+                    IpKind::Unknown => String::new(),
+                };
+                let mut rows: Vec<(String, String)> = vec![
+                    (tr!("netinfo.row.local"), if assign.is_empty() { local } else { format!("{local} · {assign}") }),
+                    (tr!("netinfo.row.gateway"), i.gateway.clone().unwrap_or_else(dash)),
+                    (
+                        tr!("netinfo.row.public"),
+                        match &i.public_v4 {
+                            Some(ip) if kind.is_empty() => ip.clone(),
+                            Some(ip) => format!("{ip} · {kind}"),
+                            None => dash(),
+                        },
+                    ),
+                    (tr!("netinfo.row.ipv6"), i.public_v6.clone().or_else(|| i.local_v6.first().cloned()).unwrap_or_else(|| tr!("netinfo.ipv6.none"))),
+                    (tr!("netinfo.row.isp"), i.isp.clone().unwrap_or_else(dash)),
+                ];
+                if let Some(r) = &i.rdns {
+                    rows.push((tr!("netinfo.row.rdns"), r.clone()));
+                }
+                let dns = if i.dns.is_empty() {
+                    dash()
+                } else {
+                    i.dns.iter().map(|d| format!("{} — {}", d.ip, checks::netinfo::dns_label(d))).collect::<Vec<_>>().join("\n")
+                };
+                rows.push((tr!("netinfo.row.dns"), dns));
+                if let Some(c) = i.cgnat {
+                    let v = if c { tr!("netinfo.cgnat.yes") } else { tr!("netinfo.cgnat.no") };
+                    let v = match &i.router_wan {
+                        Some(w) => format!("{v} · {}", tr!("netinfo.cgnat.router", ip = w)),
+                        None => v,
+                    };
+                    rows.push((tr!("netinfo.row.cgnat"), v));
+                }
+                if let Some(ifc) = &i.iface {
+                    rows.push((tr!("netinfo.row.iface"), ifc.clone()));
+                }
+                egui::Grid::new("netinfo_grid").num_columns(2).spacing([16.0, 6.0]).show(ui, |ui| {
+                    for (k, v) in rows {
+                        ui.label(RichText::new(k).color(p.weak));
+                        ui.add(egui::Label::new(RichText::new(v)).wrap());
+                        ui.end_row();
+                    }
+                });
+            });
+        };
+
+        let mut speed_card = |ui: &mut egui::Ui| {
+            card(ui, None, |ui| {
+                ui.horizontal(|ui| {
+                    ui.label(RichText::new("🚀").size(22.0));
+                    ui.label(RichText::new(tr!("speed.title")).strong().size(17.0));
+                });
+                ui.add_space(4.0);
+                weak(ui, tr!("speed.desc"));
+                ui.add_space(8.0);
+                let running = matches!(speed, SpeedState::Running(_));
+                ui.horizontal_wrapped(|ui| {
+                    let label = if matches!(speed, SpeedState::Done(_)) { tr!("speed.again") } else { tr!("speed.start") };
+                    if ui.add_enabled(!running, egui::Button::new(RichText::new(label).strong())).clicked() {
+                        start_speed = true;
+                    }
+                    if let SpeedState::Running(ph) = &speed {
+                        ui.add(egui::Spinner::new().color(p.accent));
+                        weak(
+                            ui,
+                            match ph {
+                                checks::speedtest::Phase::Ping => tr!("speed.phase.ping"),
+                                checks::speedtest::Phase::Download => tr!("speed.phase.down"),
+                                checks::speedtest::Phase::Upload => tr!("speed.phase.up"),
+                            },
+                        );
+                    }
+                });
+                match &speed {
+                    SpeedState::Done(r) => {
+                        ui.add_space(10.0);
+                        ui.horizontal_wrapped(|ui| {
+                            for (label, value, unit) in [
+                                (tr!("speed.down"), format!("{:.0}", r.down_mbps), "Mbit/s"),
+                                (tr!("speed.up"), format!("{:.0}", r.up_mbps), "Mbit/s"),
+                                (tr!("speed.ping"), format!("{:.0}", r.ping_ms), "ms"),
+                                (tr!("speed.jitter"), format!("{:.0}", r.jitter_ms), "ms"),
+                            ] {
+                                ui.vertical(|ui| {
+                                    weak(ui, label);
+                                    ui.horizontal(|ui| {
+                                        ui.label(RichText::new(value).size(26.0).strong());
+                                        ui.label(RichText::new(unit).color(p.weak));
+                                    });
+                                });
+                                ui.add_space(18.0);
+                            }
+                        });
+                        if let Some(sv) = &r.server {
+                            weak(ui, tr!("speed.server", server = sv));
+                        }
+                    }
+                    SpeedState::Failed(e) => {
+                        ui.add_space(6.0);
+                        ui.label(RichText::new(e).color(p.warn));
+                    }
+                    _ => {}
+                }
+            });
+        };
+
+        if wide {
+            ui.columns(2, |cols| {
+                info_card(&mut cols[0]);
+                speed_card(&mut cols[1]);
+            });
+        } else {
+            info_card(ui);
+            ui.add_space(12.0);
+            speed_card(ui);
+        }
+        ui.add_space(12.0);
+
+        if start_speed {
+            if let Ok(mut s) = self.speed.lock() {
+                *s = SpeedState::Running(checks::speedtest::Phase::Ping);
+            }
+            let state = self.speed.clone();
+            let ctx = ctx.clone();
+            thread::spawn(move || {
+                let st = state.clone();
+                let c2 = ctx.clone();
+                let res = checks::speedtest::run(move |ph| {
+                    if let Ok(mut s) = st.lock() {
+                        *s = SpeedState::Running(ph);
+                    }
+                    c2.request_repaint();
+                });
+                if let Ok(mut s) = state.lock() {
+                    *s = match res {
+                        Ok(r) => SpeedState::Done(r),
+                        Err(e) => SpeedState::Failed(e),
+                    };
+                }
+                ctx.request_repaint();
+            });
+        }
     }
 
     fn email_card(&mut self, ui: &mut egui::Ui, run: &mut Option<Job>) {

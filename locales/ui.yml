@@ -109,11 +109,11 @@ ui.section.browser:
   de: "Browserversionen, Safe Browsing und Erweiterungen mit Zugriff auf alle Websites. BoxSentry liest niemals Cookies, Verlauf oder gespeicherte Passwörter."
   es: "Versiones de los navegadores, Navegación segura y extensiones con acceso a todos los sitios. BoxSentry nunca lee cookies, historial ni contraseñas guardadas."
 ui.section.network:
-  en: "What the internet sees of your public IP (Shodan InternetDB), ports opened by the router via UPnP and ONVIF cameras on your network."
-  it: "Cosa vede internet del tuo IP pubblico (Shodan InternetDB), porte aperte dal router con UPnP e telecamere ONVIF nella tua rete."
-  fr: "Ce qu'Internet voit de votre IP publique (Shodan InternetDB), les ports ouverts par le routeur via UPnP et les caméras ONVIF de votre réseau."
-  de: "Was das Internet von Ihrer öffentlichen IP sieht (Shodan InternetDB), per UPnP geöffnete Router-Ports und ONVIF-Kameras in Ihrem Netzwerk."
-  es: "Lo que internet ve de tu IP pública (Shodan InternetDB), puertos abiertos por el router mediante UPnP y cámaras ONVIF de tu red."
+  en: "What the internet sees of your public IP (Shodan InternetDB), ports opened by the router via UPnP, ONVIF cameras, Wi-Fi, DNS servers and your connection details, with an optional speed test."
+  it: "Cosa vede internet del tuo IP pubblico (Shodan InternetDB), porte aperte dal router con UPnP, telecamere ONVIF, Wi-Fi, server DNS e dati della connessione, con il test di velocità su richiesta."
+  fr: "Ce qu'Internet voit de votre IP publique (Shodan InternetDB), les ports ouverts par le routeur via UPnP, les caméras ONVIF, le Wi-Fi, les serveurs DNS et les détails de votre connexion, avec un test de vitesse à la demande."
+  de: "Was das Internet von Ihrer öffentlichen IP sieht (Shodan InternetDB), per UPnP geöffnete Router-Ports, ONVIF-Kameras, WLAN, DNS-Server und Verbindungsdaten, mit Geschwindigkeitstest auf Wunsch."
+  es: "Lo que internet ve de tu IP pública (Shodan InternetDB), puertos abiertos por el router mediante UPnP, cámaras ONVIF, Wi-Fi, servidores DNS y datos de tu conexión, con prueba de velocidad a petición."
 ui.leaks.intro:
   en: "Check whether your email, phone number or a password appear in archives of stolen data, and whether the sender of a message you received is a fake."
   it: "Verifica se la tua email, il tuo numero di telefono o una password compaiono negli archivi di dati rubati, e se il mittente di un messaggio ricevuto è falso."

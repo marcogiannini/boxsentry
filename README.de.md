@@ -51,6 +51,9 @@ BoxSentry liest nur Konfigurationsdateien: **Es greift niemals auf Cookies, Verl
 - **UPnP des Routers**: Liste automatisch geöffneter Ports, mit Warnung, wenn sie auf eine Kamera zeigen.
 - **Kameras im lokalen Netzwerk** über ONVIF (WS-Discovery).
 - **Aktuelles WLAN**: Warnung, wenn das Netz offen ist oder veralteten Schutz wie WEP oder WPA nutzt.
+- **Ihre Verbindung**: lokale IP (vom Router vergeben oder manuell festgelegt), Router, öffentliche IPv4 und IPv6 (mit Hinweis, ob sie wahrscheinlich statisch oder dynamisch ist), Anbieter, Reverse-Name und ob CGNAT oder ein zweiter Router dazwischen liegt.
+- **DNS-Server**: wer Ihre DNS-Anfragen beantwortet (Router, Anbieter oder bekannte Dienste wie Cloudflare und Quad9), mit Warnung bei unbekannten Servern, einem typischen Zeichen für von Schadsoftware oder einem manipulierten Router umgeleitetes DNS.
+- **Geschwindigkeitstest** auf Wunsch (Download, Upload, Latenz und Jitter) mit den Testservern von Cloudflare: Er gehört nicht zur vollständigen Prüfung und zählt nicht zur Bewertung.
 
 BoxSentry analysiert nur Ihre öffentliche IP und das Netzwerk, mit dem der Computer verbunden ist.
 
