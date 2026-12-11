@@ -18,7 +18,9 @@ struct Chromium {
 fn chromium_dirs() -> Vec<Chromium> {
     let mut v = Vec::new();
     let mut add = |name, dir: Option<PathBuf>| {
-        if let Some(dir) = dir.filter(|d| d.is_dir()) {
+        // Disinstallando un browser la cartella del profilo di solito resta: si controlla
+        // anche che il programma sia ancora presente.
+        if let Some(dir) = dir.filter(|d| d.is_dir() && installed(name)) {
             v.push(Chromium { name, dir });
         }
     };
@@ -76,7 +78,99 @@ fn firefox_dirs() -> Vec<(&'static str, PathBuf)> {
     v.push(("Firefox", dirs::config_dir().map(|b| b.join("Firefox"))));
     #[cfg(windows)]
     v.push(("Firefox", dirs::config_dir().map(|b| b.join(r"Mozilla\Firefox"))));
-    v.into_iter().filter_map(|(n, p)| p.filter(|p| p.join("profiles.ini").is_file()).map(|p| (n, p))).collect()
+    v.into_iter().filter_map(|(n, p)| p.filter(|p| p.join("profiles.ini").is_file() && installed(n)).map(|p| (n, p))).collect()
+}
+
+/// Il programma è ancora installato? Si cerca l'eseguibile o l'app nei percorsi usati dagli
+/// installer ufficiali, da Flatpak e da Snap. Serve a ignorare i profili rimasti dopo una
+/// disinstallazione.
+pub(crate) fn installed(name: &str) -> bool {
+    let base = name.split(" (").next().unwrap_or(name);
+    #[cfg(target_os = "linux")]
+    {
+        let home = dirs::home_dir();
+        let flatpak = |id: &str| {
+            std::path::Path::new("/var/lib/flatpak/app").join(id).is_dir()
+                || home.as_ref().is_some_and(|h| h.join(".local/share/flatpak/app").join(id).is_dir())
+        };
+        let snap = |n: &str| std::path::Path::new("/snap").join(n).is_dir();
+        let in_path = |bins: &[&str]| {
+            let paths: Vec<PathBuf> = std::env::var_os("PATH").map(|p| std::env::split_paths(&p).collect()).unwrap_or_default();
+            bins.iter().any(|b| paths.iter().any(|d| d.join(b).is_file()))
+        };
+        let files = |list: &[&str]| list.iter().any(|f| std::path::Path::new(f).exists());
+        if name.contains("Flatpak") {
+            let id = match base {
+                "Google Chrome" => "com.google.Chrome",
+                "Chromium" => "org.chromium.Chromium",
+                "Brave" => "com.brave.Browser",
+                "Microsoft Edge" => "com.microsoft.Edge",
+                "Vivaldi" => "com.vivaldi.Vivaldi",
+                "Firefox" => "org.mozilla.firefox",
+                "LibreWolf" => "io.gitlab.librewolf-community",
+                "Thunderbird" => "org.mozilla.Thunderbird",
+                _ => return true,
+            };
+            return flatpak(id);
+        }
+        if name.contains("Snap") {
+            return snap(&base.to_lowercase());
+        }
+        match base {
+            "Google Chrome" => in_path(&["google-chrome", "google-chrome-stable"]) || files(&["/opt/google/chrome/chrome"]),
+            "Chromium" => in_path(&["chromium", "chromium-browser"]) || snap("chromium"),
+            "Brave" => in_path(&["brave-browser", "brave"]) || files(&["/opt/brave.com/brave/brave"]),
+            "Microsoft Edge" => in_path(&["microsoft-edge", "microsoft-edge-stable"]) || files(&["/opt/microsoft/msedge/msedge"]),
+            "Vivaldi" => in_path(&["vivaldi", "vivaldi-stable"]) || files(&["/opt/vivaldi/vivaldi"]),
+            "Firefox" => in_path(&["firefox", "firefox-esr"]) || files(&["/usr/lib/firefox/firefox", "/opt/firefox/firefox"]) || snap("firefox") || flatpak("org.mozilla.firefox"),
+            "LibreWolf" => in_path(&["librewolf"]) || files(&["/usr/share/librewolf/librewolf"]) || flatpak("io.gitlab.librewolf-community"),
+            "Thunderbird" => in_path(&["thunderbird"]) || files(&["/usr/lib/thunderbird/thunderbird"]) || snap("thunderbird") || flatpak("org.mozilla.Thunderbird"),
+            _ => true,
+        }
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let app = match base {
+            "Google Chrome" => "Google Chrome.app",
+            "Chromium" => "Chromium.app",
+            "Brave" => "Brave Browser.app",
+            "Microsoft Edge" => "Microsoft Edge.app",
+            "Vivaldi" => "Vivaldi.app",
+            "Firefox" => "Firefox.app",
+            "LibreWolf" => "LibreWolf.app",
+            "Thunderbird" => "Thunderbird.app",
+            _ => return true,
+        };
+        let mut dirs = vec![PathBuf::from("/Applications")];
+        dirs.extend(dirs::home_dir().map(|h| h.join("Applications")));
+        dirs.iter().any(|d| d.join(app).is_dir())
+    }
+    #[cfg(windows)]
+    {
+        let (rel, exe) = match base {
+            "Google Chrome" => (r"Google\Chrome\Application", "chrome.exe"),
+            "Chromium" => (r"Chromium\Application", "chrome.exe"),
+            "Brave" => (r"BraveSoftware\Brave-Browser\Application", "brave.exe"),
+            "Microsoft Edge" => (r"Microsoft\Edge\Application", "msedge.exe"),
+            "Vivaldi" => (r"Vivaldi\Application", "vivaldi.exe"),
+            "Firefox" => ("Mozilla Firefox", "firefox.exe"),
+            "LibreWolf" => ("LibreWolf", "librewolf.exe"),
+            "Thunderbird" => ("Mozilla Thunderbird", "thunderbird.exe"),
+            _ => return true,
+        };
+        let mut bases: Vec<PathBuf> = ["ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"].iter().filter_map(std::env::var_os).map(PathBuf::from).collect();
+        bases.extend(dirs::data_local_dir());
+        if bases.iter().any(|b| b.join(rel).join(exe).is_file()) {
+            return true;
+        }
+        // Versioni installate dal Microsoft Store: lasciano un collegamento in WindowsApps.
+        dirs::data_local_dir().is_some_and(|d| d.join(r"Microsoft\WindowsApps").join(exe).exists())
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+    {
+        let _ = base;
+        true
+    }
 }
 
 pub fn scan() -> Vec<Finding> {
@@ -697,7 +791,7 @@ fn thunderbird_dirs() -> Vec<(&'static str, PathBuf)> {
     v.push(("Thunderbird", dirs::config_dir().map(|b| b.join("Thunderbird"))));
     #[cfg(windows)]
     v.push(("Thunderbird", dirs::config_dir().map(|b| b.join("Thunderbird"))));
-    v.into_iter().filter_map(|(n, p)| p.filter(|p| p.join("profiles.ini").is_file()).map(|p| (n, p))).collect()
+    v.into_iter().filter_map(|(n, p)| p.filter(|p| p.join("profiles.ini").is_file() && installed(n)).map(|p| (n, p))).collect()
 }
 
 /// Client di posta Thunderbird: solo il controllo della versione.
