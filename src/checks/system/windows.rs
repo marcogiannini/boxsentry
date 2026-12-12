@@ -18,7 +18,7 @@ fn f(sev: Severity, title: String) -> Finding {
 }
 
 fn reg(path: &str, name: &str) -> Option<String> {
-    powershell(&format!("(Get-ItemProperty -Path '{path}' -Name '{name}').'{name}'"))
+    crate::util::reg_str(path, name)
 }
 
 fn json(script: &str) -> Option<Value> {
@@ -141,34 +141,25 @@ fn updates() -> Option<Finding> {
 
 /// Impostazioni di privacy di Windows leggibili senza permessi di amministratore.
 pub(crate) fn privacy() -> Option<Finding> {
-    let v = json(
-        r"function g($p,$n){ try { (Get-ItemProperty -Path $p -Name $n -ErrorAction Stop).$n } catch { $null } }
-        [pscustomobject]@{
-          adid = g 'HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo' 'Enabled'
-          tailored = g 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy' 'TailoredExperiencesWithDiagnosticDataEnabled'
-          telemetry = g 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection' 'AllowTelemetry'
-          policy = g 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection' 'AllowTelemetry'
-          speech = g 'HKCU:\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy' 'HasAccepted'
-          location = g 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location' 'Value'
-        }",
-    )?;
-    let on = |k: &str| v[k].as_u64() == Some(1);
+    use crate::util::{reg_str, reg_u64};
+    let on = |p: &str, n: &str| reg_u64(p, n) == Some(1);
     // La politica aziendale, se presente, vince sull'impostazione dell'utente.
-    let telemetry = v["policy"].as_u64().or(v["telemetry"].as_u64());
+    let telemetry = reg_u64(r"HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection", "AllowTelemetry")
+        .or(reg_u64(r"HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection", "AllowTelemetry"));
     let mut items: Vec<(String, String)> = Vec::new();
-    if on("adid") {
+    if on(r"HKCU:\Software\Microsoft\Windows\CurrentVersion\AdvertisingInfo", "Enabled") {
         items.push((tr!("win.priv.adid"), tr!("win.priv.adid.a1")));
     }
     if telemetry.is_some_and(|t| t >= 3) {
         items.push((tr!("win.priv.diag"), tr!("win.priv.diag.a1")));
     }
-    if on("tailored") {
+    if on(r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy", "TailoredExperiencesWithDiagnosticDataEnabled") {
         items.push((tr!("win.priv.tailored"), tr!("win.priv.tailored.a1")));
     }
-    if on("speech") {
+    if on(r"HKCU:\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy", "HasAccepted") {
         items.push((tr!("win.priv.speech"), tr!("win.priv.speech.a1")));
     }
-    if v["location"].as_str() == Some("Allow") {
+    if reg_str(r"HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location", "Value").as_deref() == Some("Allow") {
         items.push((tr!("win.priv.location"), tr!("win.priv.location.a1")));
     }
     if items.is_empty() {
@@ -184,29 +175,25 @@ pub(crate) fn privacy() -> Option<Finding> {
 
 /// Programmi che hanno usato fotocamera o microfono negli ultimi 30 giorni.
 pub(crate) fn camera_mic() -> Option<Finding> {
-    let v = json(
-        r"$out=@()
-        foreach($cap in 'webcam','microphone','location'){
-          $base='HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\' + $cap
-          foreach($k in (Get-ChildItem $base -ErrorAction SilentlyContinue)){
-            if($k.PSChildName -eq 'NonPackaged'){ $subs = Get-ChildItem $k.PSPath -ErrorAction SilentlyContinue } else { $subs = @($k) }
-            foreach($s in $subs){
-              $p = Get-ItemProperty $s.PSPath -ErrorAction SilentlyContinue
-              if($p.LastUsedTimeStart){ $out += [pscustomobject]@{cap=$cap; key=$s.PSChildName; start=[int64]$p.LastUsedTimeStart; stop=[int64]$p.LastUsedTimeStop} }
+    use crate::util::{reg_subkeys, reg_u64};
+    let mut items: Vec<(String, String, i64, i64)> = Vec::new();
+    for cap in ["webcam", "microphone", "location"] {
+        let base = format!(r"HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\{cap}");
+        for k in reg_subkeys(&base) {
+            // Programmi classici sotto "NonPackaged", app dello Store direttamente.
+            let subs: Vec<(String, String)> = if k == "NonPackaged" {
+                reg_subkeys(&format!(r"{base}\NonPackaged")).into_iter().map(|s| (format!(r"{base}\NonPackaged\{s}"), s)).collect()
+            } else {
+                vec![(format!(r"{base}\{k}"), k.clone())]
+            };
+            for (path, name) in subs {
+                if let Some(start) = reg_u64(&path, "LastUsedTimeStart").filter(|s| *s > 0) {
+                    let stop = reg_u64(&path, "LastUsedTimeStop").unwrap_or(0);
+                    items.push((cap.to_string(), name, start as i64, stop as i64));
+                }
             }
-          }
         }
-        ,$out",
-    )?;
-    let list = match v {
-        Value::Array(a) => a,
-        o @ Value::Object(_) => vec![o],
-        _ => vec![],
-    };
-    let items: Vec<(String, String, i64, i64)> = list
-        .iter()
-        .filter_map(|x| Some((x["cap"].as_str()?.to_string(), x["key"].as_str()?.to_string(), x["start"].as_i64()?, x["stop"].as_i64().unwrap_or(0))))
-        .collect();
+    }
     let now = chrono::Utc::now().timestamp();
     let uses = super::capability_usage(&items, now, 30);
     if uses.is_empty() {

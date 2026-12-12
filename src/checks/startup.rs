@@ -102,20 +102,6 @@ fn entries() -> Vec<Entry> {
         .filter_map(|e| Some(Entry { name: e["Name"].as_str()?.to_string(), command: e["Command"].as_str().unwrap_or("").to_string() }))
         .filter(|e| !e.name.eq_ignore_ascii_case("desktop.ini"))
         .collect();
-    // Operazioni pianificate create da programmi e utenti (escluse quelle di Windows).
-    if let Some(text) = crate::util::powershell(
-        r"@(Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.State -ne 'Disabled' -and $_.TaskPath -notlike '\Microsoft\*' } | ForEach-Object { [pscustomobject]@{ Name = $_.TaskName; Command = (($_.Actions | ForEach-Object { ([string]$_.Execute + ' ' + [string]$_.Arguments).Trim() }) -join ' ; ') } }) | ConvertTo-Json -Compress",
-    ) {
-        let v: serde_json::Value = serde_json::from_str(text.trim()).unwrap_or_default();
-        let list = match v {
-            serde_json::Value::Array(a) => a,
-            o @ serde_json::Value::Object(_) => vec![o],
-            _ => vec![],
-        };
-        out.extend(list.iter().filter_map(|e| {
-            Some(Entry { name: tr!("startup.task", name = e["Name"].as_str()?), command: e["Command"].as_str().unwrap_or("").to_string() })
-        }));
-    }
     out.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
     out.dedup_by(|a, b| a.name == b.name && a.command == b.command);
     out

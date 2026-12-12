@@ -135,7 +135,8 @@ fn cat_icon(c: Category) -> &'static str {
 fn cat_description(c: Category) -> String {
     match c {
         Category::System => tr!("ui.section.system"),
-        Category::Access => tr!("ui.section.access"),
+        // Su Windows i controlli su password e chiavi salvate non ci sono (antivirus).
+        Category::Access => tr!(if cfg!(windows) { "ui.section.access_win" } else { "ui.section.access" }),
         Category::Browser => tr!("ui.section.browser"),
         Category::Privacy => tr!("ui.section.privacy"),
         Category::Network => tr!("ui.section.network"),

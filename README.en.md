@@ -7,9 +7,9 @@
 **Security and privacy check for Windows, macOS and Linux**, with a graphical interface written in Rust ([egui](https://github.com/emilk/egui)).
 A [Marco's Box](https://www.marcosbox.com) project.
 
-BoxSentry checks your computer, your browsers, your home network and leaks of your personal data. For every issue it finds, it explains **how to fix it**, step by step.
+BoxSentry checks your computer in six areas: **System**, **Access & data**, **Browsers**, **Privacy**, **Network** and **Leaks & identity**. For every issue it finds, it explains **how to fix it**, step by step, and it never changes anything by itself.
 
-**Languages:** Italian, English, French, German and Spanish. BoxSentry uses the system language; if it is not one of these, it uses English. You can change the language from the menu in the bottom-left corner.
+**Languages:** Italian, English, French, German and Spanish. BoxSentry uses the system language; if it is not one of these, it uses English. You can change the language in Settings.
 
 ## What it checks
 
@@ -33,18 +33,19 @@ Also:
 - **Programs that start automatically** (Run keys and Startup folder, LaunchAgents, autostart, user systemd services and crontab), with a warning for those in suspicious locations.
 - **Firmware updates** (BIOS/UEFI, SSDs, docks…) with [fwupd](https://fwupd.org) on Linux.
 - **Services reachable by other devices on the network**, with the service name when known, and **Docker container ports** open to the whole network (including those that bypass ufw/firewalld).
-- **hosts file** that redirects or blocks important sites (banks, updates, antivirus), **system proxy** and PAC scripts, **added root certificates** (with a warning for known dangerous ones such as Superfish, and for tools that intercept encrypted traffic).
-- **Windows scheduled tasks** created by programs and users, together with start-up programs.
+- **hosts file** that redirects or blocks important sites (banks, updates, antivirus), **system proxy** and PAC scripts, **added root certificates** (Linux and macOS, with a warning for known dangerous ones such as Superfish, and for tools that intercept encrypted traffic).
 - **Linux:** automatic security updates, AppArmor/SELinux and processor-flaw mitigations.
 - **Open source tools already installed:** with [ClamAV](https://www.clamav.net), BoxSentry checks that signatures are up to date and scans the Downloads folder; with [Lynis](https://cisofy.com/lynis/) (Linux and macOS), it shows its hardening index and warnings.
 
 ### Access & data
 - **Screen lock**: on or off and after how many minutes (GNOME, KDE, Cinnamon, MATE, Windows, macOS).
-- **Automatic login** without a password (GDM, SDDM, LightDM, Windows, macOS) and **guest account**; on Windows it also flags a password saved in plain text in the registry.
+- **Automatic login** without a password (GDM, SDDM, LightDM, Windows, macOS) and **guest account** (macOS and LightDM).
 - **Backups**: File History and OneDrive (Windows), Time Machine (macOS), Déjà Dup, Pika Backup, Vorta, Back In Time, Kup, scheduled restic/borg (Linux), with the date of the last backup when it can be read. Timeshift and Snapper are recognized as system snapshots, not as backups of your documents.
-- **Passwords and tokens saved in plain text** in the files of Git, AWS, GitHub CLI, Docker, npm, PyPI, FileZilla, `.netrc`, `.pgpass` and in `.env` files in the home folder and on the desktop. The values are never shown or sent.
-- **SSH keys without a passphrase** in `~/.ssh` (PuTTY too).
-- **Unprotected browser passwords**: Firefox, LibreWolf and Thunderbird without a primary password; Chrome, Edge, Brave and Vivaldi on Linux without a keyring (fixed key). BoxSentry only checks the protection, **it never reads or decrypts the passwords**.
+- **Passwords and tokens saved in plain text** (Linux and macOS) in the files of Git, AWS, GitHub CLI, Docker, npm, PyPI, FileZilla, `.netrc`, `.pgpass` and in `.env` files in the home folder and on the desktop. The values are never shown or sent.
+- **SSH keys without a passphrase** (Linux and macOS) in `~/.ssh` (PuTTY too).
+- **Unprotected browser passwords** (Linux and macOS): Firefox, LibreWolf and Thunderbird without a primary password; Chrome, Edge, Brave and Vivaldi on Linux without a keyring (fixed key). BoxSentry only checks the protection, **it never reads or decrypts the passwords**.
+
+On Windows the checks on saved passwords, tokens and keys are not performed: reading those files is exactly what data-stealing malware does, and antivirus programs quarantine any program that does it, even just to check them.
 
 ### Browsers
 Chrome, Chromium, Edge, Brave, Vivaldi, Firefox and LibreWolf (including Snap and Flatpak on Linux):
@@ -78,27 +79,27 @@ BoxSentry only analyses your public IP and the network the computer is connected
 ### Leaks & identity
 - **Email** → [XposedOrNot](https://xposedornot.com) and the public [LeakCheck](https://leakcheck.io) API: the data breaches it appears in and which data was exposed.
 - **Phone number** → no free service offers phone number search through an API. With a **LeakCheck Pro** key (optional, stored only on your computer) BoxSentry checks the number automatically; without a key it shows how to protect your number and the free check you can do in the browser.
+- **Registro pubblico delle opposizioni**: for Italian numbers, how to register to block marketing calls.
 - **Password** → [Pwned Passwords](https://haveibeenpwned.com/Passwords) with *k-anonymity*: the password is turned into a SHA-1 hash on your computer and **only the first 5 characters of the hash** are sent to the service. The password never leaves your computer and is wiped from memory after the check.
 - **Password strength** calculated on your computer with [zxcvbn](https://github.com/dropbox/zxcvbn) (score and estimated time to guess it).
 - **Suspicious email** → paste the sender of a message you received (name included, e.g. `PayPal <notice@pay-pal.xyz>`) and BoxSentry tells you whether it is probably a fake. On your computer it looks for imitations of banks, postal services, couriers, public bodies and well-known services: swapped letters (`paypa1.com`), characters from other alphabets, typos (`amazom.com`), a brand inside an unofficial domain (`paypal.com.secure-login.net`), a sender name that does not match the address, free mailboxes posing as companies and extensions favoured by scammers. Online, with free services that need no key, it checks whether the domain exists and receives email, whether it has SPF and DMARC (Cloudflare DNS-over-HTTPS), how long ago it was registered ([RDAP](https://rdap.org)), whether it is a disposable email service ([disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)) and whether the address is reported by [StopForumSpam](https://www.stopforumspam.com). The result does not count towards the security score.
-- **Two-step verification**: for services involved in a breach, a link to the guide to turn it on, from [2fa.directory](https://2fa.directory).
 - **Your email domain** → SPF, DKIM (most common selectors), DMARC, MX and DNSSEC, to know whether someone can send email pretending to be your domain. Only public DNS records are read. The result doesn't count in the score.
-- **Registro pubblico delle opposizioni**: for Italian numbers, how to register to block marketing calls.
+- **Two-step verification**: for services involved in a breach, a link to the guide to turn it on, from [2fa.directory](https://2fa.directory).
 
 Email and password checks use free services that require no API key.
 
 ### Security report
 The **Export report** button saves an HTML report with a security score (0–100), a list of priorities and the fix for every issue. It opens in any browser and can be printed or saved as PDF. Email addresses and phone numbers are partially hidden in the report.
 
-From the terminal (also on a server over SSH): `boxsentry --cli` (text report), `boxsentry --json` (results in JSON), `boxsentry --report report.html`. Exit code: 0 = no problems, 1 = problems to fix, 2 = serious problems.
+From the terminal (also on a server over SSH): `boxsentry --cli` (text report), `boxsentry --json` (results in JSON), `boxsentry --report report.html`, `boxsentry --help`. Exit code: 0 = no problems, 1 = problems to fix, 2 = serious problems.
 
 ### History and automatic scan
 - **Progress**: after every full check the Overview compares it with the previous one (score, problems solved and new) and shows a chart of the latest scores. The history (date, score and titles of the problems) stays on the computer and can be deleted in Settings.
 - **Automatic scan** every day or every week, from Settings: BoxSentry checks the computer without opening the window and sends a notification only if it finds new or serious problems. It uses a user systemd timer (Linux), a scheduled task (Windows) or a LaunchAgent (macOS), without administrator rights.
 
 ### Updates, theme and transparency
-- **Automatic updates:** at startup BoxSentry checks GitHub for a new version and installs it with the «Update now» button, whatever the installation type (portable, installer, macOS app, AppImage, .deb/.rpm). Every file is verified against its published SHA-256 fingerprint; if it doesn't match, the update is refused. The check can be turned off in «About».
-- **Light, dark or system theme**, from the buttons in the bottom-left corner.
+- **Automatic updates:** at startup BoxSentry checks GitHub for a new version and installs it with the «Update now» button, whatever the installation type (portable, installer, macOS app, AppImage, .deb/.rpm). Every file is verified against its published SHA-256 fingerprint; if it doesn't match, the update is refused. The check at startup can be turned off in Settings.
+- **Light, dark or system theme**, from the button in the bottom-left corner or from Settings.
 - **First-run notice** explaining what stays on the computer and what is sent, and to which services. It can be read again from «About» → «How the scan works».
 
 ## Download
@@ -157,24 +158,32 @@ The texts are in the `locales/*.yml` files ([rust-i18n](https://github.com/longb
 src/
 ├── main.rs              app start-up and --cli / --json / --report / --background-scan modes
 ├── app.rs               graphical interface (egui)
+├── style.rs             colors, themes and UI components
 ├── i18n.rs              language selection
-├── config.rs            saved settings (language, LeakCheck key, automatic scan)
-├── report.rs            HTML and text report
-├── model.rs             results (Finding) and severity
-├── util.rs              system commands, HTTP client, version comparison
+├── config.rs            saved settings (language, theme, LeakCheck key, automatic scan)
 ├── history.rs           scan history
-├── schedule.rs          automatic scan (systemd, Task Scheduler, launchd)
+├── schedule.rs          automatic scan (systemd, Task Scheduler, launchd) and notifications
+├── report.rs            HTML and text report
+├── model.rs             results (Finding), severity, areas and score
+├── updater.rs           automatic update verified with SHA-256
+├── util.rs              system commands, HTTP client, version comparison
 └── checks/
-    ├── system/          Windows, macOS, Linux checks + listening ports
-    ├── browser.rs       versions, Safe Browsing, extensions
-    ├── network.rs       Shodan InternetDB, UPnP, ONVIF cameras
-    ├── leaks.rs         email, phone and password
-    ├── access.rs        screen lock, automatic login, backups, plain-text passwords and keys
+    ├── system/          System: Windows, macOS, Linux, end of support (eol.rs), listening ports, Docker,
+    │                    hosts, proxy and certificates (trust.rs)
+    ├── software.rs      programs to update (winget, Homebrew) and known vulnerabilities (OSV.dev)
+    ├── startup.rs       start-up programs and scheduled tasks
+    ├── tools.rs         ClamAV and Lynis
+    ├── access.rs        Access & data: screen lock, automatic login, backups, plain-text passwords and keys
     ├── mozpass.rs       protection of passwords saved in browsers
-    ├── privacy.rs       telemetry, Bluetooth, Flatpak permissions
-    ├── photos.rs        photos with GPS location
-    ├── domain.rs        SPF, DKIM, DMARC of a domain
-    └── sender.rs        suspicious senders
+    ├── browser.rs       Browsers: versions, Safe Browsing, tracking, extensions
+    ├── privacy.rs       Privacy: telemetry, Bluetooth, Flatpak permissions
+    ├── photos.rs        photos with GPS location (search and removal)
+    ├── network.rs       Network: Shodan InternetDB, UPnP, ONVIF cameras, Wi-Fi
+    ├── netinfo.rs       connection details and DNS servers
+    ├── speedtest.rs     speed test
+    ├── leaks.rs         Leaks & identity: email, phone and password
+    ├── sender.rs        suspicious senders
+    └── domain.rs        SPF, DKIM, DMARC of a domain
 locales/                 translations (IT, EN, FR, DE, ES)
 ```
 

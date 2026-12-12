@@ -191,18 +191,15 @@ fn proxy() -> Option<Finding> {
 
 #[cfg(windows)]
 fn proxy() -> Option<Finding> {
-    let out = crate::util::powershell(
-        r"$p = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings' -ErrorAction SilentlyContinue
-        [pscustomobject]@{ enable = [string]$p.ProxyEnable; server = [string]$p.ProxyServer; pac = [string]$p.AutoConfigURL } | ConvertTo-Json -Compress",
-    )?;
-    let v: serde_json::Value = serde_json::from_str(out.trim()).ok()?;
+    use crate::util::reg_str;
+    let k = r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Internet Settings";
     let mut servers = env_proxies();
-    if v["enable"].as_str() == Some("1")
-        && let Some(s) = v["server"].as_str().filter(|s| !s.is_empty())
+    if reg_str(k, "ProxyEnable").as_deref() == Some("1")
+        && let Some(s) = reg_str(k, "ProxyServer").filter(|s| !s.is_empty())
     {
-        servers.push(redact(s));
+        servers.push(redact(&s));
     }
-    Some(proxy_verdict(&servers, v["pac"].as_str()))
+    Some(proxy_verdict(&servers, reg_str(k, "AutoConfigURL").as_deref()))
 }
 
 /// `scutil --proxy` → (proxy manuali, indirizzo PAC).
@@ -237,11 +234,14 @@ fn proxy() -> Option<Finding> {
 // Certificati radice
 // ---------------------------------------------------------------------------
 
+#[cfg_attr(windows, allow(dead_code))]
 /// Certificati noti usati da adware o rimasti famosi per aver reso insicuro il computer.
 const BAD_CERTS: &[&str] = &["superfish", "edellroot", "dsdtestprovider", "komodia", "privdog", "do_not_trust", "do not trust", "sendori", "wajam"];
+#[cfg_attr(windows, allow(dead_code))]
 /// Programmi che leggono il traffico cifrato: legittimi se li usi tu per sviluppare.
 const MITM_TOOLS: &[&str] = &["mitmproxy", "fiddler", "charles proxy", "portswigger", "burp", "proxyman", "httptoolkit", "http toolkit", "zscaler", "netskope"];
 
+#[cfg_attr(windows, allow(dead_code))]
 pub(crate) fn cert_verdict(added: &[String], all: &[String]) -> Finding {
     let lower = |s: &String| s.to_lowercase();
     let mut bad: Vec<&String> = all.iter().chain(added).filter(|c| BAD_CERTS.iter().any(|b| lower(c).contains(b))).collect();
@@ -262,6 +262,7 @@ pub(crate) fn cert_verdict(added: &[String], all: &[String]) -> Finding {
         .advice(tr!(certs_advice()))
 }
 
+#[cfg_attr(windows, allow(dead_code))]
 fn certs_advice() -> &'static str {
     if cfg!(windows) {
         "certs.a_win"
@@ -304,22 +305,12 @@ fn certificates() -> Option<Finding> {
     Some(cert_verdict(&added, &[]))
 }
 
+/// Su Windows i certificati radice non vengono elencati: per leggere i nomi servirebbe
+/// PowerShell, e scorrere gli archivi dei certificati è un comportamento che gli antivirus
+/// associano ai malware.
 #[cfg(windows)]
 fn certificates() -> Option<Finding> {
-    let out = crate::util::powershell(
-        r"$u = @(Get-ChildItem 'HKCU:\Software\Microsoft\SystemCertificates\Root\Certificates' -ErrorAction SilentlyContinue | ForEach-Object { $_.PSChildName })
-        $all = @(Get-ChildItem Cert:\LocalMachine\Root, Cert:\CurrentUser\Root -ErrorAction SilentlyContinue)
-        [pscustomobject]@{ user = @($all | Where-Object { $u -contains $_.Thumbprint } | ForEach-Object { $_.Subject } | Select-Object -Unique); all = @($all | ForEach-Object { $_.Subject } | Select-Object -Unique) } | ConvertTo-Json -Compress",
-    )?;
-    let v: serde_json::Value = serde_json::from_str(out.trim()).ok()?;
-    let list = |k: &str| -> Vec<String> {
-        match &v[k] {
-            serde_json::Value::Array(a) => a.iter().filter_map(|x| x.as_str()).map(subject_name).collect(),
-            serde_json::Value::String(s) => vec![subject_name(s)],
-            _ => vec![],
-        }
-    };
-    Some(cert_verdict(&list("user"), &list("all")))
+    None
 }
 
 /// `security dump-trust-settings` → nomi dei certificati con fiducia personalizzata.

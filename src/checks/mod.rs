@@ -2,6 +2,8 @@ pub mod access;
 pub mod browser;
 pub mod domain;
 pub mod leaks;
+// Non su Windows: vedi access::credential_checks.
+#[cfg(not(windows))]
 pub mod mozpass;
 pub mod netinfo;
 pub mod network;

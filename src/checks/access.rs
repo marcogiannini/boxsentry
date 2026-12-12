@@ -18,12 +18,7 @@ fn f(sev: Severity, title: String) -> Finding {
 pub fn scan() -> Vec<Finding> {
     // Le password salvate nei browser e i backup richiedono più tempo: in parallelo.
     std::thread::scope(|s| {
-        let creds = s.spawn(|| {
-            let mut v = plaintext_credentials();
-            v.extend(ssh_keys());
-            v.extend(super::mozpass::scan());
-            v
-        });
+        let creds = s.spawn(credential_checks);
         let backup = s.spawn(backup);
         let mut out = Vec::new();
         out.extend(screen_lock());
@@ -120,20 +115,30 @@ pub(crate) fn windows_lock_seconds(ss_active: bool, ss_secure: bool, ss_timeout:
     }
 }
 
+/// Minuti di sospensione con l'alimentatore collegato, dal piano di alimentazione attivo
+/// (prima l'impostazione dell'utente, poi il valore predefinito del piano). 0 = mai.
+#[cfg(windows)]
+fn windows_sleep_seconds() -> Option<u64> {
+    use crate::util::{reg_str, reg_u64};
+    const SUB: &str = "238c9fa8-0aad-41ed-83f4-97be242c8f20"; // sospensione
+    const SET: &str = "29f6c1db-86da-48c5-9fdb-f2b67b1f44da"; // sospendi dopo
+    let scheme = reg_str(r"HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes", "ActivePowerScheme")?;
+    reg_u64(&format!(r"HKLM:\SYSTEM\CurrentControlSet\Control\Power\User\PowerSchemes\{scheme}\{SUB}\{SET}"), "ACSettingIndex")
+        .or_else(|| reg_u64(&format!(r"HKLM:\SYSTEM\CurrentControlSet\Control\Power\PowerSettings\{SUB}\{SET}\DefaultPowerSchemeValues\{scheme}"), "ACSettingIndex"))
+}
+
 #[cfg(windows)]
 fn screen_lock() -> Option<Finding> {
-    let out = crate::util::powershell(
-        r"$d = Get-ItemProperty 'HKCU:\Control Panel\Desktop' -ErrorAction SilentlyContinue
-        $s = @(powercfg /q SCHEME_CURRENT SUB_SLEEP STANDBYIDLE | Select-String '0x[0-9a-fA-F]+' -AllMatches | ForEach-Object { $_.Matches } | ForEach-Object { $_.Value })
-        [pscustomobject]@{ active = [string]$d.ScreenSaveActive; secure = [string]$d.ScreenSaverIsSecure; timeout = [string]$d.ScreenSaveTimeOut; sleep = $(if ($s.Count -ge 2) { $s[$s.Count-2] } else { '' }) } | ConvertTo-Json -Compress",
-    )?;
-    let v: serde_json::Value = serde_json::from_str(out.trim()).ok()?;
-    let s = |k: &str| v[k].as_str().unwrap_or("").trim().to_string();
-    let sleep = u64::from_str_radix(s("sleep").trim_start_matches("0x"), 16).ok();
-    let secs = windows_lock_seconds(s("active") == "1", s("secure") == "1", s("timeout").parse().unwrap_or(0), sleep.unwrap_or(0));
-    if sleep.is_none() && s("timeout").is_empty() {
+    use crate::util::reg_str;
+    let desk = r"HKCU:\Control Panel\Desktop";
+    let active = reg_str(desk, "ScreenSaveActive").as_deref() == Some("1");
+    let secure = reg_str(desk, "ScreenSaverIsSecure").as_deref() == Some("1");
+    let timeout = reg_str(desk, "ScreenSaveTimeOut").and_then(|t| t.parse().ok()).unwrap_or(0);
+    let sleep = windows_sleep_seconds();
+    if sleep.is_none() && timeout == 0 {
         return None;
     }
+    let secs = windows_lock_seconds(active, secure, timeout, sleep.unwrap_or(0));
     // Su Windows non si può sapere con certezza se al risveglio viene chiesta la password:
     // al massimo un'informazione, non un avviso.
     let mut finding = lock_verdict(Some(true), Some(secs), "lock.a_win")?;
@@ -250,30 +255,13 @@ fn login() -> Vec<Finding> {
 
 #[cfg(windows)]
 fn login() -> Vec<Finding> {
-    let Some(out) = crate::util::powershell(
-        r"$w = Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon' -ErrorAction SilentlyContinue
-        $g = Get-LocalUser -ErrorAction SilentlyContinue | Where-Object { $_.SID -like '*-501' } | Select-Object -First 1
-        [pscustomobject]@{ auto = [string]$w.AutoAdminLogon; user = [string]$w.DefaultUserName; pwd = [bool]($w.PSObject.Properties.Name -contains 'DefaultPassword' -and $w.DefaultPassword); guest = [bool]($g -and $g.Enabled) } | ConvertTo-Json -Compress",
-    ) else {
-        return vec![];
-    };
-    let v: serde_json::Value = serde_json::from_str(out.trim()).unwrap_or_default();
-    let mut res = Vec::new();
-    if v["auto"].as_str() == Some("1") {
-        let user = v["user"].as_str().unwrap_or("").to_string();
-        if v["pwd"].as_bool() == Some(true) {
-            res.push(f(Severity::Critical, tr!("login.auto.pwd.title")).detail(tr!("login.auto.pwd.detail", user = user)).advice(tr!("login.auto.a_win")));
-        } else {
-            res.push(f(Severity::Warning, tr!("login.auto.title")).detail(tr!("login.auto.detail", user = user)).advice(tr!("login.auto.a_win")));
-        }
+    use crate::util::reg_str;
+    let winlogon = r"HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Winlogon";
+    if reg_str(winlogon, "AutoAdminLogon").as_deref() == Some("1") {
+        let user = reg_str(winlogon, "DefaultUserName").unwrap_or_default();
+        return vec![f(Severity::Warning, tr!("login.auto.title")).detail(tr!("login.auto.detail", user = user)).advice(tr!("login.auto.a_win"))];
     }
-    if v["guest"].as_bool() == Some(true) {
-        res.push(f(Severity::Warning, tr!("login.guest.title")).detail(tr!("login.guest.detail")).advice(tr!("login.guest.a_win")));
-    }
-    if res.is_empty() {
-        res.push(f(Severity::Ok, tr!("login.ok")));
-    }
-    res
+    vec![f(Severity::Ok, tr!("login.ok"))]
 }
 
 #[cfg(target_os = "macos")]
@@ -448,10 +436,9 @@ fn found_backups() -> Vec<Backup> {
         }
     }
     // Documenti o Desktop dentro OneDrive (copia nel cloud con cronologia delle versioni).
-    if let Some(out) = crate::util::powershell(
-        r"$k = Get-ItemProperty 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders' -ErrorAction SilentlyContinue; ($k.Personal + '|' + $k.Desktop)",
-    ) && out.to_lowercase().contains("onedrive")
-    {
+    let folders = r"HKCU:\Software\Microsoft\Windows\CurrentVersion\Explorer\User Shell Folders";
+    let in_onedrive = ["Personal", "Desktop"].iter().any(|n| crate::util::reg_str(folders, n).is_some_and(|v| v.to_lowercase().contains("onedrive")));
+    if in_onedrive {
         v.push(backup_tool(&tr!("backup.win.onedrive"), None));
     }
     // Programmi di backup diffusi.
@@ -517,6 +504,26 @@ fn backup() -> Vec<Finding> {
 // Password e token salvati in chiaro
 // ---------------------------------------------------------------------------
 
+/// Password in chiaro, chiavi SSH e password dei browser.
+///
+/// Su Windows questi controlli non vengono fatti (e il loro codice non viene nemmeno
+/// compilato): leggere i file di credenziali dei programmi e i database delle password dei
+/// browser è proprio ciò che fanno i malware che rubano dati, e gli antivirus (Bitdefender in
+/// testa) mettono in quarantena qualsiasi programma che lo faccia, anche solo per controllarli.
+#[cfg(not(windows))]
+fn credential_checks() -> Vec<Finding> {
+    let mut v = plaintext_credentials();
+    v.extend(ssh_keys());
+    v.extend(super::mozpass::scan());
+    v
+}
+
+#[cfg(windows)]
+fn credential_checks() -> Vec<Finding> {
+    Vec::new()
+}
+
+#[cfg(not(windows))]
 /// Il contenuto di un file noto contiene davvero una credenziale? (Il valore non viene mai
 /// mostrato né conservato.)
 pub(crate) fn has_credential(file: &str, text: &str) -> bool {
@@ -552,6 +559,7 @@ pub(crate) fn has_credential(file: &str, text: &str) -> bool {
     }
 }
 
+#[cfg(not(windows))]
 /// File in cui programmi diffusi salvano password o token in chiaro: (percorso relativo alla
 /// cartella utente, nome per il controllo, consiglio).
 fn credential_files() -> Vec<(PathBuf, &'static str, &'static str)> {
@@ -588,6 +596,7 @@ fn credential_files() -> Vec<(PathBuf, &'static str, &'static str)> {
     v
 }
 
+#[cfg(not(windows))]
 fn plaintext_credentials() -> Vec<Finding> {
     let home = dirs::home_dir().unwrap_or_default();
     let mut found: Vec<(String, &'static str)> = Vec::new();
@@ -620,6 +629,7 @@ fn plaintext_credentials() -> Vec<Finding> {
 // Chiavi SSH senza passphrase
 // ---------------------------------------------------------------------------
 
+#[cfg(not(windows))]
 /// Decodifica Base64 (quanto basta per leggere l'intestazione di una chiave).
 pub(crate) fn base64_decode(s: &str) -> Vec<u8> {
     let val = |c: u8| match c {
@@ -644,6 +654,7 @@ pub(crate) fn base64_decode(s: &str) -> Vec<u8> {
     out
 }
 
+#[cfg(not(windows))]
 /// `Some(true)` = chiave privata senza passphrase, `Some(false)` = protetta, `None` = non è una chiave.
 pub(crate) fn ssh_key_unprotected(text: &str) -> Option<bool> {
     let first = text.lines().next()?.trim();
@@ -671,6 +682,7 @@ pub(crate) fn ssh_key_unprotected(text: &str) -> Option<bool> {
     None
 }
 
+#[cfg(not(windows))]
 fn ssh_keys() -> Vec<Finding> {
     let Some(dir) = dirs::home_dir().map(|h| h.join(".ssh")) else { return vec![] };
     let Ok(rd) = std::fs::read_dir(&dir) else { return vec![] };
@@ -761,6 +773,7 @@ mod tests {
         assert_eq!(scheduled_backup_tool("0 * * * * /usr/bin/updatedb"), None);
     }
 
+#[cfg(not(windows))]
     #[test]
     fn credenziali_in_chiaro() {
         assert!(has_credential(".git-credentials", "https://marco:ghp_abc@github.com\n"));
@@ -777,6 +790,7 @@ mod tests {
         assert!(has_credential("sitemanager.xml", "<Server><Pass encoding=\"base64\">eA==</Pass></Server>"));
     }
 
+#[cfg(not(windows))]
     #[test]
     fn chiavi_ssh() {
         // Chiave ed25519 di prova senza passphrase (generata solo per il test).

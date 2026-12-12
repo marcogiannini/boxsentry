@@ -7,9 +7,9 @@
 **Contrôle de sécurité et de confidentialité pour Windows, macOS et Linux**, avec une interface graphique écrite en Rust ([egui](https://github.com/emilk/egui)).
 Un projet de [Marco's Box](https://www.marcosbox.com).
 
-BoxSentry vérifie votre ordinateur, vos navigateurs, votre réseau domestique et les fuites de vos données personnelles. Pour chaque problème détecté, il explique **comment le corriger**, étape par étape.
+BoxSentry vérifie votre ordinateur dans six domaines : **Système**, **Accès et données**, **Navigateurs**, **Vie privée**, **Réseau** et **Fuites et identité**. Pour chaque problème détecté, il explique **comment le corriger**, étape par étape, et ne modifie jamais rien tout seul.
 
-**Langues :** italien, anglais, français, allemand et espagnol. BoxSentry utilise la langue du système ; si elle n'en fait pas partie, il utilise l'anglais. Vous pouvez changer de langue depuis le menu en bas à gauche.
+**Langues :** italien, anglais, français, allemand et espagnol. BoxSentry utilise la langue du système ; si elle n'en fait pas partie, il utilise l'anglais. Vous pouvez changer de langue dans les Paramètres.
 
 ## Ce qu'il vérifie
 
@@ -33,18 +33,19 @@ En plus :
 - **Programmes lancés au démarrage** (clés Run et dossier Démarrage, LaunchAgents, autostart, services systemd de l'utilisateur et crontab), avec un avertissement pour ceux placés à des endroits suspects.
 - **Mises à jour du micrologiciel** (BIOS/UEFI, SSD, stations d'accueil…) avec [fwupd](https://fwupd.org) sous Linux.
 - **Services accessibles par les autres appareils du réseau**, avec le nom du service quand il est connu, et **ports des conteneurs Docker** ouverts à tout le réseau (y compris ceux qui contournent ufw/firewalld).
-- **Fichier hosts** qui redirige ou bloque des sites importants (banques, mises à jour, antivirus), **proxy système** et scripts PAC, **certificats racine ajoutés** (avec alerte pour ceux connus comme dangereux, par ex. Superfish, et pour les outils qui interceptent le trafic chiffré).
-- **Tâches planifiées de Windows** créées par des programmes et des utilisateurs, avec les programmes au démarrage.
+- **Fichier hosts** qui redirige ou bloque des sites importants (banques, mises à jour, antivirus), **proxy système** et scripts PAC, **certificats racine ajoutés** (Linux et macOS, avec alerte pour ceux connus comme dangereux, par ex. Superfish, et pour les outils qui interceptent le trafic chiffré).
 - **Linux :** mises à jour de sécurité automatiques, AppArmor/SELinux et protections contre les failles du processeur.
 - **Outils open source déjà installés :** avec [ClamAV](https://www.clamav.net), BoxSentry vérifie que les signatures sont à jour et analyse le dossier Téléchargements ; avec [Lynis](https://cisofy.com/lynis/) (Linux et macOS), il affiche son indice de durcissement et ses avertissements.
 
 ### Accès et données
 - **Verrouillage de l'écran** : actif ou non et après combien de minutes (GNOME, KDE, Cinnamon, MATE, Windows, macOS).
-- **Connexion automatique** sans mot de passe (GDM, SDDM, LightDM, Windows, macOS) et **compte invité** ; sous Windows, signale aussi un mot de passe enregistré en clair dans le registre.
+- **Connexion automatique** sans mot de passe (GDM, SDDM, LightDM, Windows, macOS) et **compte invité** (macOS et LightDM).
 - **Sauvegardes** : Historique des fichiers et OneDrive (Windows), Time Machine (macOS), Déjà Dup, Pika Backup, Vorta, Back In Time, Kup, restic/borg planifiés (Linux), avec la date de la dernière sauvegarde quand elle est lisible. Timeshift et Snapper sont reconnus comme des instantanés du système, pas comme des sauvegardes de vos documents.
-- **Mots de passe et jetons enregistrés en clair** dans les fichiers de Git, AWS, GitHub CLI, Docker, npm, PyPI, FileZilla, `.netrc`, `.pgpass` et dans les fichiers `.env` du dossier personnel et du bureau. Les valeurs ne sont jamais affichées ni envoyées.
-- **Clés SSH sans phrase secrète** dans `~/.ssh` (PuTTY aussi).
-- **Mots de passe des navigateurs sans protection** : Firefox, LibreWolf et Thunderbird sans mot de passe principal ; Chrome, Edge, Brave et Vivaldi sous Linux sans trousseau (clé fixe). BoxSentry vérifie seulement la protection, **il ne lit ni ne déchiffre les mots de passe**.
+- **Mots de passe et jetons enregistrés en clair** (Linux et macOS) dans les fichiers de Git, AWS, GitHub CLI, Docker, npm, PyPI, FileZilla, `.netrc`, `.pgpass` et dans les fichiers `.env` du dossier personnel et du bureau. Les valeurs ne sont jamais affichées ni envoyées.
+- **Clés SSH sans phrase secrète** (Linux et macOS) dans `~/.ssh` (PuTTY aussi).
+- **Mots de passe des navigateurs sans protection** (Linux et macOS) : Firefox, LibreWolf et Thunderbird sans mot de passe principal ; Chrome, Edge, Brave et Vivaldi sous Linux sans trousseau (clé fixe). BoxSentry vérifie seulement la protection, **il ne lit ni ne déchiffre les mots de passe**.
+
+Sous Windows, les vérifications des mots de passe, jetons et clés enregistrés ne sont pas effectuées : lire ces fichiers est exactement ce que font les logiciels qui volent des données, et les antivirus mettent en quarantaine tout programme qui le fait, même pour simplement les vérifier.
 
 ### Navigateurs
 Chrome, Chromium, Edge, Brave, Vivaldi, Firefox et LibreWolf (y compris Snap et Flatpak sous Linux) :
@@ -78,27 +79,27 @@ BoxSentry analyse uniquement votre IP publique et le réseau auquel l'ordinateur
 ### Fuites et identité
 - **E-mail** → [XposedOrNot](https://xposedornot.com) et l'API publique de [LeakCheck](https://leakcheck.io) : les fuites de données où il apparaît et les données exposées.
 - **Numéro de téléphone** → aucun service gratuit ne propose la recherche de numéros de téléphone via une API. Avec une clé **LeakCheck Pro** (facultative, enregistrée uniquement sur votre ordinateur), BoxSentry vérifie le numéro automatiquement ; sans clé, il indique comment protéger votre numéro et la vérification gratuite à faire dans le navigateur.
+- **Registro pubblico delle opposizioni** : pour les numéros italiens, comment s'inscrire pour bloquer les appels commerciaux.
 - **Mot de passe** → [Pwned Passwords](https://haveibeenpwned.com/Passwords) avec *k-anonymat* : le mot de passe est transformé en empreinte SHA-1 sur votre ordinateur et **seuls les 5 premiers caractères de l'empreinte** sont envoyés au service. Le mot de passe ne quitte jamais votre ordinateur et est effacé de la mémoire après la vérification.
 - **Robustesse du mot de passe** calculée sur votre ordinateur avec [zxcvbn](https://github.com/dropbox/zxcvbn) (score et temps estimé pour le deviner).
 - **E-mail suspect** → collez l'expéditeur d'un message reçu (nom compris, ex. `PayPal <avis@pay-pal.xyz>`) et BoxSentry vous dit s'il est probablement faux. Sur votre ordinateur, il recherche les imitations de banques, de La Poste, de transporteurs, d'administrations et de services connus : lettres remplacées (`paypa1.com`), caractères d'autres alphabets, fautes de frappe (`amazom.fr`), marque dans un domaine non officiel (`laposte.fr.suivi-colis.net`), nom d'expéditeur qui ne correspond pas à l'adresse, boîtes gratuites se faisant passer pour des entreprises et extensions prisées des escrocs. En ligne, avec des services gratuits sans clé, il vérifie si le domaine existe et reçoit des e-mails, s'il a SPF et DMARC (DNS-over-HTTPS de Cloudflare), depuis quand il est enregistré ([RDAP](https://rdap.org)), s'il s'agit d'un service d'e-mails jetables ([disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)) et si l'adresse est signalée par [StopForumSpam](https://www.stopforumspam.com). Le résultat ne compte pas dans le score de sécurité.
-- **Validation en deux étapes** : pour les services touchés par une fuite, le lien vers le guide pour l'activer, depuis [2fa.directory](https://2fa.directory).
 - **Votre domaine e-mail** → SPF, DKIM (sélecteurs les plus courants), DMARC, MX et DNSSEC, pour savoir si quelqu'un peut envoyer des e-mails en usurpant votre domaine. Seuls des enregistrements DNS publics sont lus. Le résultat ne compte pas dans le score.
-- **Registro pubblico delle opposizioni** : pour les numéros italiens, comment s'inscrire pour bloquer les appels commerciaux.
+- **Validation en deux étapes** : pour les services touchés par une fuite, le lien vers le guide pour l'activer, depuis [2fa.directory](https://2fa.directory).
 
 Les vérifications de l'e-mail et du mot de passe utilisent des services gratuits qui ne demandent aucune clé API.
 
 ### Rapport de sécurité
 Le bouton **Exporter le rapport** enregistre un rapport HTML avec un score de sécurité (0–100), la liste des priorités et la correction de chaque problème. Il s'ouvre dans n'importe quel navigateur et peut être imprimé ou enregistré en PDF. Dans le rapport, les e-mails et numéros de téléphone sont partiellement masqués.
 
-Depuis le terminal (aussi sur un serveur via SSH) : `boxsentry --cli` (rapport texte), `boxsentry --json` (résultats en JSON), `boxsentry --report rapport.html`. Code de sortie : 0 = aucun problème, 1 = problèmes à corriger, 2 = problèmes graves.
+Depuis le terminal (aussi sur un serveur via SSH) : `boxsentry --cli` (rapport texte), `boxsentry --json` (résultats en JSON), `boxsentry --report rapport.html`, `boxsentry --help`. Code de sortie : 0 = aucun problème, 1 = problèmes à corriger, 2 = problèmes graves.
 
 ### Historique et analyse automatique
 - **Évolution** : après chaque contrôle complet, la Vue d'ensemble le compare au précédent (score, problèmes résolus et nouveaux) et affiche le graphique des derniers scores. L'historique (date, score et titres des problèmes) reste sur l'ordinateur et s'efface dans les Paramètres.
 - **Analyse automatique** chaque jour ou chaque semaine, depuis les Paramètres : BoxSentry vérifie l'ordinateur sans ouvrir la fenêtre et envoie une notification seulement s'il trouve des problèmes nouveaux ou graves. Il utilise un minuteur systemd de l'utilisateur (Linux), une tâche planifiée (Windows) ou un LaunchAgent (macOS), sans droits d'administrateur.
 
 ### Mises à jour, thème et transparence
-- **Mises à jour automatiques :** au démarrage, BoxSentry vérifie sur GitHub s'il existe une nouvelle version et l'installe avec le bouton « Mettre à jour », quel que soit le type d'installation (portable, installateur, app macOS, AppImage, .deb/.rpm). Chaque fichier est vérifié avec son empreinte SHA-256 publiée ; si elle ne correspond pas, la mise à jour est refusée. La vérification peut être désactivée dans « À propos ».
-- **Thème clair, sombre ou comme le système**, avec les boutons en bas à gauche.
+- **Mises à jour automatiques :** au démarrage, BoxSentry vérifie sur GitHub s'il existe une nouvelle version et l'installe avec le bouton « Mettre à jour », quel que soit le type d'installation (portable, installateur, app macOS, AppImage, .deb/.rpm). Chaque fichier est vérifié avec son empreinte SHA-256 publiée ; si elle ne correspond pas, la mise à jour est refusée. La vérification au démarrage peut être désactivée dans les Paramètres.
+- **Thème clair, sombre ou comme le système**, avec le bouton en bas à gauche ou dans les Paramètres.
 - **Avertissement au premier lancement** qui explique ce qui reste sur l'ordinateur et ce qui est envoyé, et à quels services. Il peut être relu depuis « À propos » → « Fonctionnement de l'analyse ».
 
 ## Téléchargement
@@ -157,24 +158,32 @@ Les textes se trouvent dans les fichiers `locales/*.yml` (format [rust-i18n](htt
 src/
 ├── main.rs              démarrage de l'app et modes --cli / --json / --report / --background-scan
 ├── app.rs               interface graphique (egui)
+├── style.rs             couleurs, thèmes et composants graphiques
 ├── i18n.rs              choix de la langue
-├── config.rs            réglages enregistrés (langue, clé LeakCheck, analyse automatique)
-├── report.rs            rapport HTML et texte
-├── model.rs             résultats (Finding) et gravité
-├── util.rs              commandes système, client HTTP, comparaison de versions
+├── config.rs            réglages enregistrés (langue, thème, clé LeakCheck, analyse automatique)
 ├── history.rs           historique des analyses
-├── schedule.rs          analyse automatique (systemd, Planificateur de tâches, launchd)
+├── schedule.rs          analyse automatique (systemd, Planificateur de tâches, launchd) et notifications
+├── report.rs            rapport HTML et texte
+├── model.rs             résultats (Finding), gravité, domaines et score
+├── updater.rs           mise à jour automatique vérifiée par SHA-256
+├── util.rs              commandes système, client HTTP, comparaison de versions
 └── checks/
-    ├── system/          vérifications Windows, macOS, Linux + ports en écoute
-    ├── browser.rs       versions, navigation sécurisée, extensions
-    ├── network.rs       Shodan InternetDB, UPnP, caméras ONVIF
-    ├── leaks.rs         e-mail, téléphone et mot de passe
-    ├── access.rs        verrouillage, connexion automatique, sauvegardes, mots de passe et clés en clair
+    ├── system/          Système : Windows, macOS, Linux, fin de support (eol.rs), ports à l'écoute, Docker,
+    │                    hosts, proxy et certificats (trust.rs)
+    ├── software.rs      programmes à mettre à jour (winget, Homebrew) et vulnérabilités connues (OSV.dev)
+    ├── startup.rs       programmes au démarrage et tâches planifiées
+    ├── tools.rs         ClamAV et Lynis
+    ├── access.rs        Accès et données : verrouillage, connexion automatique, sauvegardes, mots de passe et clés en clair
     ├── mozpass.rs       protection des mots de passe des navigateurs
-    ├── privacy.rs       télémétrie, Bluetooth, permissions Flatpak
-    ├── photos.rs        photos avec position GPS
-    ├── domain.rs        SPF, DKIM, DMARC d'un domaine
-    └── sender.rs        expéditeurs suspects
+    ├── browser.rs       Navigateurs : versions, navigation sécurisée, pistage, extensions
+    ├── privacy.rs       Vie privée : télémétrie, Bluetooth, permissions Flatpak
+    ├── photos.rs        photos avec position GPS (recherche et retrait)
+    ├── network.rs       Réseau : Shodan InternetDB, UPnP, caméras ONVIF, Wi-Fi
+    ├── netinfo.rs       données de connexion et serveurs DNS
+    ├── speedtest.rs     test de vitesse
+    ├── leaks.rs         Fuites et identité : e-mail, téléphone et mot de passe
+    ├── sender.rs        expéditeurs suspects
+    └── domain.rs        SPF, DKIM, DMARC d'un domaine
 locales/                 traductions (IT, EN, FR, DE, ES)
 ```
 

@@ -125,18 +125,6 @@ login.auto.detail_crypt:
   fr: "Le compte «%{user}» s'ouvre sans mot de passe. Le disque est chiffré, donc son mot de passe reste nécessaire au démarrage, mais quiconque trouve l'ordinateur allumé ou en veille peut entrer."
   de: "Das Konto «%{user}» öffnet sich ohne Passwort. Die Festplatte ist verschlüsselt, beim Einschalten ist also ihr Passwort nötig, aber wer den Computer eingeschaltet oder im Ruhezustand vorfindet, kommt hinein."
   es: "La cuenta «%{user}» se abre sin contraseña. El disco está cifrado, así que al encender hace falta su contraseña, pero quien encuentre el equipo encendido o en suspensión puede entrar."
-login.auto.pwd.title:
-  en: "Automatic login with the password saved in plain text"
-  it: "Accesso automatico con la password salvata in chiaro"
-  fr: "Connexion automatique avec le mot de passe enregistré en clair"
-  de: "Automatische Anmeldung mit im Klartext gespeichertem Passwort"
-  es: "Inicio automático con la contraseña guardada en claro"
-login.auto.pwd.detail:
-  en: "The password of the account «%{user}» is written in plain text in the registry (DefaultPassword): any program with administrator rights can read it. If you use the same password elsewhere, change it there too."
-  it: "La password dell'account «%{user}» è scritta in chiaro nel registro (DefaultPassword): qualsiasi programma con permessi di amministratore può leggerla. Se usi la stessa password altrove, cambiala anche lì."
-  fr: "Le mot de passe du compte «%{user}» est écrit en clair dans le registre (DefaultPassword) : tout programme avec des droits d'administrateur peut le lire. Si vous l'utilisez ailleurs, changez-le aussi là-bas."
-  de: "Das Passwort des Kontos «%{user}» steht im Klartext in der Registry (DefaultPassword): Jedes Programm mit Administratorrechten kann es lesen. Wenn Sie es anderswo verwenden, ändern Sie es auch dort."
-  es: "La contraseña de la cuenta «%{user}» está escrita en claro en el registro (DefaultPassword): cualquier programa con permisos de administrador puede leerla. Si la usas en otros sitios, cámbiala también allí."
 login.auto.a_linux:
   en: "GNOME: Settings → Users → turn off «Automatic Login». KDE: System Settings → Login Screen (SDDM) → Behavior → untick «Automatically log in»."
   it: "GNOME: Impostazioni → Utenti → disattiva «Accesso automatico». KDE: Impostazioni di sistema → Schermata di accesso (SDDM) → Comportamento → togli la spunta a «Accedi automaticamente»."
@@ -144,11 +132,11 @@ login.auto.a_linux:
   de: "GNOME: Einstellungen → Benutzer → «Automatische Anmeldung» ausschalten. KDE: Systemeinstellungen → Anmeldebildschirm (SDDM) → Verhalten → automatische Anmeldung abwählen."
   es: "GNOME: Configuración → Usuarios → desactiva «Inicio de sesión automático». KDE: Preferencias del sistema → Pantalla de inicio de sesión (SDDM) → Comportamiento → desmarca el inicio automático."
 login.auto.a_win:
-  en: "Press Win+R, type netplwiz and tick «Users must enter a user name and password to use this computer». In the registry (HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon) set AutoAdminLogon to 0 and delete DefaultPassword."
-  it: "Premi Win+R, scrivi netplwiz e spunta «Per utilizzare questo computer è necessario che l'utente immetta il nome e la password». Nel registro (HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon) imposta AutoAdminLogon a 0 ed elimina DefaultPassword."
-  fr: "Appuyez sur Win+R, tapez netplwiz et cochez «Les utilisateurs doivent entrer un nom d'utilisateur et un mot de passe». Dans le registre (HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon), mettez AutoAdminLogon à 0 et supprimez DefaultPassword."
-  de: "Win+R drücken, netplwiz eingeben und «Benutzer müssen Benutzernamen und Kennwort eingeben» ankreuzen. In der Registry (HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon) AutoAdminLogon auf 0 setzen und DefaultPassword löschen."
-  es: "Pulsa Win+R, escribe netplwiz y marca «Los usuarios deben escribir su nombre y contraseña». En el registro (HKLM\\SOFTWARE\\Microsoft\\Windows NT\\CurrentVersion\\Winlogon) pon AutoAdminLogon en 0 y borra DefaultPassword."
+  en: "Press Win+R, type netplwiz and tick «Users must enter a user name and password to use this computer»."
+  it: "Premi Win+R, scrivi netplwiz e spunta «Per utilizzare questo computer è necessario che l'utente immetta il nome e la password»."
+  fr: "Appuyez sur Win+R, tapez netplwiz et cochez «Les utilisateurs doivent entrer un nom d'utilisateur et un mot de passe»."
+  de: "Win+R drücken, netplwiz eingeben und «Benutzer müssen Benutzernamen und Kennwort eingeben» ankreuzen."
+  es: "Pulsa Win+R, escribe netplwiz y marca «Los usuarios deben escribir su nombre y contraseña»."
 login.auto.a_mac:
   en: "System Settings → Users & Groups → «Automatically log in as» → Off. With FileVault turned on, automatic login is disabled anyway."
   it: "Impostazioni di Sistema → Utenti e gruppi → «Login automatico come» → Disattivato. Con FileVault attivo l'accesso automatico è comunque disattivato."
@@ -487,3 +475,9 @@ chromepass.a1:
   fr: "Installez et déverrouillez un trousseau (gnome-keyring ou kwallet), puis lancez le navigateur avec --password-store=gnome-libsecret (ou kwallet6) et enregistrez à nouveau les mots de passe."
   de: "Einen Schlüsselbund installieren und entsperren (gnome-keyring oder kwallet), dann den Browser mit --password-store=gnome-libsecret (oder kwallet6) starten und die Passwörter neu speichern."
   es: "Instala y desbloquea un llavero (gnome-keyring o kwallet), luego abre el navegador con --password-store=gnome-libsecret (o kwallet6) y vuelve a guardar las contraseñas."
+ui.section.access_win:
+  en: "Who can get into this computer and how your data is protected: screen lock, automatic login, guest account and backups."
+  it: "Chi può entrare nel computer e come sono protetti i tuoi dati: blocco dello schermo, accesso automatico, account ospite e backup."
+  fr: "Qui peut accéder à cet ordinateur et comment vos données sont protégées : verrouillage de l'écran, connexion automatique, compte invité et sauvegardes."
+  de: "Wer an diesen Computer kommt und wie Ihre Daten geschützt sind: Bildschirmsperre, automatische Anmeldung, Gastkonto und Backups."
+  es: "Quién puede entrar en este equipo y cómo están protegidos tus datos: bloqueo de pantalla, inicio de sesión automático, cuenta de invitado y copias de seguridad."

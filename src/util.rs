@@ -40,6 +40,39 @@ pub fn run_status(cmd: &str, args: &[&str]) -> Result<(), String> {
     Err(if err.is_empty() { String::from_utf8_lossy(&out.stdout).trim().to_string() } else { err })
 }
 
+/// Chiave del registro di Windows da un percorso "HKLM:\\…" o "HKCU:\\…", letta direttamente
+/// (senza avviare PowerShell: tanti processi PowerShell nascosti sono un segnale che gli
+/// antivirus associano ai malware).
+#[cfg(windows)]
+fn reg_key(path: &str) -> Option<windows_registry::Key> {
+    let (root, rest) = path.split_once(":\\")?;
+    let hive = match root {
+        "HKLM" => windows_registry::LOCAL_MACHINE,
+        "HKCU" => windows_registry::CURRENT_USER,
+        _ => return None,
+    };
+    hive.open(rest).ok()
+}
+
+/// Valore del registro come testo (numeri compresi). `None` se la chiave o il valore mancano.
+#[cfg(windows)]
+pub fn reg_str(path: &str, name: &str) -> Option<String> {
+    let key = reg_key(path)?;
+    key.get_string(name).ok().or_else(|| key.get_u64(name).ok().map(|n| n.to_string()))
+}
+
+/// Valore numerico del registro (DWORD o QWORD).
+#[cfg(windows)]
+pub fn reg_u64(path: &str, name: &str) -> Option<u64> {
+    reg_key(path)?.get_u64(name).ok()
+}
+
+/// Sottochiavi di una chiave del registro.
+#[cfg(windows)]
+pub fn reg_subkeys(path: &str) -> Vec<String> {
+    reg_key(path).and_then(|k| k.keys().ok().map(|it| it.collect())).unwrap_or_default()
+}
+
 /// Esegue un comando PowerShell (solo Windows) e restituisce solo lo stdout.
 /// Gli errori vengono soppressi, così un messaggio d'errore non viene scambiato per un valore.
 #[cfg(windows)]
