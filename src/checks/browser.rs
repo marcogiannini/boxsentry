@@ -734,28 +734,129 @@ fn firefox_profiles(base: &Path) -> Vec<PathBuf> {
     out
 }
 
+/// Versione dall'ultimo avvio di ogni profilo: la più alta è quella del programma installato
+/// (un profilo vecchio e non più usato conserva la versione con cui era stato aperto l'ultima
+/// volta, quindi non va preso come riferimento).
+fn newest_profile_version(base: &Path) -> Option<String> {
+    firefox_profiles(base)
+        .iter()
+        .filter_map(|p| {
+            fs::read_to_string(p.join("compatibility.ini"))
+                .ok()?
+                .lines()
+                .find_map(|l| l.strip_prefix("LastVersion="))
+                .and_then(|v| v.split('_').next())
+                .map(String::from)
+        })
+        .reduce(|a, b| if version_lt(&a, &b) { b } else { a })
+}
+
+/// "Version=162.0" nella sezione [App] di application.ini.
+pub(crate) fn application_ini_version(text: &str) -> Option<String> {
+    let mut in_app = false;
+    for l in text.lines().map(str::trim) {
+        if l.starts_with('[') {
+            in_app = l.eq_ignore_ascii_case("[App]");
+        } else if in_app && let Some(v) = l.strip_prefix("Version=") {
+            return Some(v.trim().to_string());
+        }
+    }
+    None
+}
+
+/// Versione del programma installato (Firefox, LibreWolf o Thunderbird), letta da
+/// application.ini o dal gestore dei pacchetti. `None` se non si trova.
+fn mozilla_installed_version(name: &str) -> Option<String> {
+    let base = name.split(" (").next().unwrap_or(name);
+    let from_dir = |d: &Path| fs::read_to_string(d.join("application.ini")).ok().and_then(|t| application_ini_version(&t));
+    #[cfg(target_os = "linux")]
+    {
+        use crate::util::run;
+        if name.contains("Flatpak") {
+            let id = match base {
+                "Firefox" => "org.mozilla.firefox",
+                "LibreWolf" => "io.gitlab.librewolf-community",
+                "Thunderbird" => "org.mozilla.Thunderbird",
+                _ => return None,
+            };
+            let info = run("flatpak", &["info", id])?;
+            return info.lines().filter_map(|l| l.split_once(':').map(|x| x.1.trim().to_string())).find(|v| {
+                v.split('.').next().is_some_and(|m| m.parse::<u32>().is_ok_and(|n| n >= 60)) && v.chars().all(|c| c.is_ascii_digit() || c == '.' || c.is_ascii_alphabetic())
+            });
+        }
+        if name.contains("Snap") {
+            let snap = base.to_lowercase();
+            return run("snap", &["list", &snap]).and_then(|o| o.lines().nth(1).and_then(|l| l.split_whitespace().nth(1)).map(String::from));
+        }
+        let bin = match base {
+            "Firefox" => "firefox",
+            "LibreWolf" => "librewolf",
+            "Thunderbird" => "thunderbird",
+            _ => return None,
+        };
+        let mut dirs: Vec<PathBuf> = Vec::new();
+        // Il comando nel PATH di solito è un collegamento alla cartella del programma.
+        if let Some(path) = std::env::var_os("PATH") {
+            for d in std::env::split_paths(&path) {
+                if let Ok(real) = fs::canonicalize(d.join(bin)) {
+                    dirs.extend(real.parent().map(Path::to_path_buf));
+                }
+            }
+        }
+        for d in ["/usr/lib", "/usr/lib64", "/opt", "/usr/share", "/usr/local/lib"] {
+            dirs.push(Path::new(d).join(bin));
+            if bin == "firefox" {
+                dirs.push(Path::new(d).join("firefox-esr"));
+            }
+        }
+        dirs.iter().find_map(|d| from_dir(d))
+    }
+    #[cfg(target_os = "macos")]
+    {
+        let app = match base {
+            "Firefox" => "Firefox.app",
+            "LibreWolf" => "LibreWolf.app",
+            "Thunderbird" => "Thunderbird.app",
+            _ => return None,
+        };
+        let mut roots = vec![PathBuf::from("/Applications")];
+        roots.extend(dirs::home_dir().map(|h| h.join("Applications")));
+        roots.iter().find_map(|r| from_dir(&r.join(app).join("Contents/Resources")))
+    }
+    #[cfg(windows)]
+    {
+        let rel = match base {
+            "Firefox" => "Mozilla Firefox",
+            "LibreWolf" => "LibreWolf",
+            "Thunderbird" => "Mozilla Thunderbird",
+            _ => return None,
+        };
+        let mut bases: Vec<PathBuf> = ["ProgramFiles", "ProgramFiles(x86)", "ProgramW6432"].iter().filter_map(std::env::var_os).map(PathBuf::from).collect();
+        bases.extend(dirs::data_local_dir());
+        bases.iter().find_map(|b| from_dir(&b.join(rel)))
+    }
+    #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
+    {
+        let _ = (base, from_dir);
+        None
+    }
+}
+
 fn scan_firefox(name: &str, base: &Path, latest: &LatestVersions) -> Vec<Finding> {
     let mut out = Vec::new();
-    let mut version_done = false;
+    // Versione: prima quella del programma installato, poi la più recente tra i profili.
+    if let Some(version) = mozilla_installed_version(name).or_else(|| newest_profile_version(base)) {
+        // LibreWolf segue Firefox con qualche giorno di ritardo: si segnala solo un ritardo
+        // di almeno due versioni principali rispetto a Firefox.
+        let fresh = latest.mozilla_fresh || name == "LibreWolf";
+        out.extend(mozilla_version(name, &version, &latest.firefox, &latest.firefox_esr, fresh, false));
+    }
     for profile in firefox_profiles(base) {
         let pname = profile.file_name().map(|n| n.to_string_lossy().to_string()).unwrap_or_default();
         let label = format!("{name} – {pname}");
         let compat = fs::read_to_string(profile.join("compatibility.ini")).unwrap_or_default();
-        let Some(version) = compat
-            .lines()
-            .find_map(|l| l.strip_prefix("LastVersion="))
-            .and_then(|v| v.split('_').next())
-            .map(String::from)
-        else {
+        if !compat.lines().any(|l| l.starts_with("LastVersion=")) {
             continue; // profilo mai usato
-        };
-
-        if !version_done {
-            version_done = true;
-            // LibreWolf segue Firefox con qualche giorno di ritardo: si segnala solo un ritardo
-            // di almeno due versioni principali rispetto a Firefox.
-            let fresh = latest.mozilla_fresh || name == "LibreWolf";
-            out.extend(mozilla_version(name, &version, &latest.firefox, &latest.firefox_esr, fresh, false));
         }
 
         let prefs = fs::read_to_string(profile.join("prefs.js")).unwrap_or_default();
@@ -829,18 +930,8 @@ fn thunderbird_dirs() -> Vec<(&'static str, PathBuf)> {
 
 /// Client di posta Thunderbird: solo il controllo della versione.
 fn scan_thunderbird(name: &str, base: &Path, latest: &LatestVersions) -> Option<Finding> {
-    // La versione più recente tra i profili usati.
-    let version = firefox_profiles(base)
-        .iter()
-        .filter_map(|p| {
-            fs::read_to_string(p.join("compatibility.ini"))
-                .ok()?
-                .lines()
-                .find_map(|l| l.strip_prefix("LastVersion="))
-                .and_then(|v| v.split('_').next())
-                .map(String::from)
-        })
-        .reduce(|a, b| if version_lt(&a, &b) { b } else { a })?;
+    // Prima la versione del programma installato, poi la più recente tra i profili usati.
+    let version = mozilla_installed_version(name).or_else(|| newest_profile_version(base))?;
     mozilla_version(name, &version, &latest.thunderbird, &latest.thunderbird_esr, latest.mozilla_fresh, true)
 }
 
@@ -901,6 +992,23 @@ mod tests {
             {"version": "158.0.8127.90", "fraction": 0.0}
         ]});
         assert_eq!(chrome_min_serving(&v).as_deref(), Some("158.0.8127.108"));
+    }
+
+    #[test]
+    fn versione_firefox_installato_e_profili() {
+        let ini = "[App]\nVendor=Mozilla\nName=Firefox\nVersion=162.0\nBuildID=20261201\n\n[Gecko]\nMinVersion=162.0\n";
+        assert_eq!(application_ini_version(ini).as_deref(), Some("162.0"));
+        assert_eq!(application_ini_version("[Gecko]\nVersion=1\n"), None);
+
+        // Un profilo vecchio (157) e quello in uso (162): conta il più recente.
+        let base = std::env::temp_dir().join("boxsentry-test-ffprofiles");
+        let _ = fs::remove_dir_all(&base);
+        for (dir, ver) in [("aaa.default", "157.0_20260601/20260601"), ("bbb.default-release", "162.0_20261201/20261201")] {
+            fs::create_dir_all(base.join(dir)).unwrap();
+            fs::write(base.join(dir).join("compatibility.ini"), format!("[Compatibility]\nLastVersion={ver}\n")).unwrap();
+        }
+        fs::write(base.join("profiles.ini"), "[Profile0]\nName=default\nIsRelative=1\nPath=aaa.default\n\n[Profile1]\nName=default-release\nIsRelative=1\nPath=bbb.default-release\n").unwrap();
+        assert_eq!(newest_profile_version(&base).as_deref(), Some("162.0"));
     }
 
     #[test]
