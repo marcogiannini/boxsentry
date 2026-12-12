@@ -71,23 +71,23 @@ fn firefox_dirs() -> Vec<(&'static str, PathBuf)> {
     {
         let home = dirs::home_dir();
         let j = |p: &str| home.as_ref().map(|b| b.join(p));
-        // Le versioni recenti usano le cartelle XDG (~/.config/mozilla): vengono prima, e per
-        // ogni browser si tiene solo la prima cartella trovata.
-        v.push(("Firefox", j(".config/mozilla/firefox")));
+        // Firefox usa ~/.mozilla se esiste, altrimenti le cartelle XDG (~/.config/mozilla). Se ci
+        // sono entrambe (una rimasta da prima) si tiene quella usata più di recente.
         v.push(("Firefox", j(".mozilla/firefox")));
+        v.push(("Firefox", j(".config/mozilla/firefox")));
         v.push(("Firefox (Snap)", j("snap/firefox/common/.mozilla/firefox")));
-        v.push(("Firefox (Flatpak)", j(".var/app/org.mozilla.firefox/config/mozilla/firefox")));
         v.push(("Firefox (Flatpak)", j(".var/app/org.mozilla.firefox/.mozilla/firefox")));
-        v.push(("LibreWolf", j(".config/librewolf/librewolf")));
+        v.push(("Firefox (Flatpak)", j(".var/app/org.mozilla.firefox/config/mozilla/firefox")));
         v.push(("LibreWolf", j(".librewolf")));
-        v.push(("LibreWolf (Flatpak)", j(".var/app/io.gitlab.librewolf-community/config/librewolf/librewolf")));
+        v.push(("LibreWolf", j(".config/librewolf/librewolf")));
         v.push(("LibreWolf (Flatpak)", j(".var/app/io.gitlab.librewolf-community/.librewolf")));
+        v.push(("LibreWolf (Flatpak)", j(".var/app/io.gitlab.librewolf-community/config/librewolf/librewolf")));
     }
     #[cfg(target_os = "macos")]
     v.push(("Firefox", dirs::config_dir().map(|b| b.join("Firefox"))));
     #[cfg(windows)]
     v.push(("Firefox", dirs::config_dir().map(|b| b.join(r"Mozilla\Firefox"))));
-    first_per_name(v.into_iter().filter_map(|(n, p)| p.filter(|p| p.join("profiles.ini").is_file() && installed(n)).map(|p| (n, p))).collect())
+    recent_per_name(v.into_iter().filter_map(|(n, p)| p.filter(|p| p.join("profiles.ini").is_file() && installed(n)).map(|p| (n, p))).collect())
 }
 
 /// Il programma è ancora installato? Si cerca l'eseguibile o l'app nei percorsi usati dagli
@@ -189,9 +189,38 @@ pub(crate) fn installed(name: &str) -> bool {
 }
 
 /// Una sola cartella di profili per browser (la prima trovata).
-fn first_per_name(v: Vec<(&'static str, PathBuf)>) -> Vec<(&'static str, PathBuf)> {
-    let mut seen = Vec::new();
-    v.into_iter().filter(|(n, _)| if seen.contains(n) { false } else { seen.push(*n); true }).collect()
+/// Ultimo utilizzo di una cartella di profili Mozilla: la modifica più recente di prefs.js
+/// (Firefox lo riscrive a ogni chiusura) tra i suoi profili.
+fn last_used(dir: &Path) -> Option<std::time::SystemTime> {
+    firefox_profiles(dir)
+        .iter()
+        .flat_map(|p| ["prefs.js", "compatibility.ini"].map(|f| p.join(f)))
+        .filter_map(|f| fs::metadata(f).and_then(|m| m.modified()).ok())
+        .max()
+}
+
+/// Per ogni browser una sola cartella: quella usata più di recente. A parità (o se non si
+/// riesce a stabilirlo) vince la prima dell'elenco.
+fn recent_per_name(v: Vec<(&'static str, PathBuf)>) -> Vec<(&'static str, PathBuf)> {
+    let mut out: Vec<(&'static str, PathBuf, Option<std::time::SystemTime>)> = Vec::new();
+    for (n, p) in v {
+        let t = last_used(&p);
+        match out.iter_mut().find(|(m, _, _)| *m == n) {
+            Some(e) => {
+                if t > e.2 {
+                    *e = (n, p, t);
+                }
+            }
+            None => out.push((n, p, t)),
+        }
+    }
+    out.into_iter().map(|(n, p, _)| (n, p)).collect()
+}
+
+/// Valore di una preferenza Mozilla: vale l'ultima riga trovata (user.js viene dopo prefs.js).
+fn pref_value<'a>(prefs: &'a str, key: &str) -> Option<&'a str> {
+    let head = format!("user_pref(\"{key}\",");
+    prefs.lines().rev().find_map(|l| l.trim().strip_prefix(head.as_str())).map(|v| v.trim().trim_end_matches(';').trim_end_matches(')').trim().trim_matches('"'))
 }
 
 /// Elenco delle app Flatpak installate (letto una volta sola).
@@ -619,11 +648,7 @@ fn chromium_tracking(browser: &str, label: &str, dir: &Path, profile: &Path, pre
 
 fn firefox_tracking(browser: &str, label: &str, profile: &Path, prefs: &str) -> Option<Finding> {
     let mut items = Vec::new();
-    let trr = prefs
-        .lines()
-        .find_map(|l| l.strip_prefix("user_pref(\"network.trr.mode\", "))
-        .and_then(|v| v.trim_end_matches(");").trim().parse::<u32>().ok())
-        .unwrap_or(0);
+    let trr = pref_value(prefs, "network.trr.mode").and_then(|v| v.parse::<u32>().ok()).unwrap_or(0);
     if !(trr == 2 || trr == 3) {
         items.push((tr!("browser.track.doh"), tr!("browser.track.doh.a_firefox")));
     }
@@ -859,8 +884,11 @@ fn scan_firefox(name: &str, base: &Path, latest: &LatestVersions) -> Vec<Finding
             continue; // profilo mai usato
         }
 
-        let prefs = fs::read_to_string(profile.join("prefs.js")).unwrap_or_default();
-        let pref_false = |key: &str| prefs.contains(&format!("user_pref(\"{key}\", false);"));
+        // user.js (se c'è) ha la precedenza su prefs.js.
+        let mut prefs = fs::read_to_string(profile.join("prefs.js")).unwrap_or_default();
+        prefs.push('\n');
+        prefs.push_str(&fs::read_to_string(profile.join("user.js")).unwrap_or_default());
+        let pref_false = |key: &str| pref_value(&prefs, key) == Some("false");
         if pref_false("browser.safebrowsing.malware.enabled") || pref_false("browser.safebrowsing.phishing.enabled") {
             out.push(
                 Finding::new(
@@ -871,7 +899,7 @@ fn scan_firefox(name: &str, base: &Path, latest: &LatestVersions) -> Vec<Finding
                 .advice(tr!("browser.ff.safebrowsing.a1")),
             );
         }
-        if !prefs.contains("user_pref(\"dom.security.https_only_mode\", true);") {
+        if pref_value(&prefs, "dom.security.https_only_mode") != Some("true") {
             out.push(
                 Finding::new(
                     Category::Browser,
@@ -925,7 +953,7 @@ fn thunderbird_dirs() -> Vec<(&'static str, PathBuf)> {
     v.push(("Thunderbird", dirs::config_dir().map(|b| b.join("Thunderbird"))));
     #[cfg(windows)]
     v.push(("Thunderbird", dirs::config_dir().map(|b| b.join("Thunderbird"))));
-    first_per_name(v.into_iter().filter_map(|(n, p)| p.filter(|p| p.join("profiles.ini").is_file() && installed(n)).map(|p| (n, p))).collect())
+    recent_per_name(v.into_iter().filter_map(|(n, p)| p.filter(|p| p.join("profiles.ini").is_file() && installed(n)).map(|p| (n, p))).collect())
 }
 
 /// Client di posta Thunderbird: solo il controllo della versione.
@@ -1014,9 +1042,35 @@ mod tests {
     #[test]
     fn un_profilo_per_browser() {
         let v = vec![("Firefox", PathBuf::from("/a")), ("Firefox", PathBuf::from("/b")), ("Firefox (Flatpak)", PathBuf::from("/c"))];
-        let r = first_per_name(v);
+        let r = recent_per_name(v);
         assert_eq!(r.len(), 2);
         assert_eq!(r[0].1, PathBuf::from("/a"));
+    }
+
+    #[test]
+    fn cartella_profili_usata_di_recente() {
+        // Una cartella vecchia rimasta (XDG) e quella in uso (~/.mozilla): vince la seconda.
+        let root = std::env::temp_dir().join("boxsentry-test-ffdirs");
+        let _ = fs::remove_dir_all(&root);
+        for d in ["vecchia", "in-uso"] {
+            let p = root.join(d).join("xhzz6tw8.default-release");
+            fs::create_dir_all(&p).unwrap();
+            fs::write(root.join(d).join("profiles.ini"), "[Profile0]\nIsRelative=1\nPath=xhzz6tw8.default-release\n").unwrap();
+            fs::write(p.join("prefs.js"), "").unwrap();
+        }
+        let old = fs::File::options().write(true).open(root.join("vecchia/xhzz6tw8.default-release/prefs.js")).unwrap();
+        old.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(86400 * 90)).unwrap();
+        let r = recent_per_name(vec![("Firefox", root.join("vecchia")), ("Firefox", root.join("in-uso"))]);
+        assert_eq!(r, vec![("Firefox", root.join("in-uso"))]);
+    }
+
+    #[test]
+    fn preferenze_firefox() {
+        let prefs = "user_pref(\"network.trr.mode\", 5);\nuser_pref(\"dom.security.https_only_mode\", true);\nuser_pref(\"network.trr.mode\", 3);\n";
+        assert_eq!(pref_value(prefs, "network.trr.mode"), Some("3"));
+        assert_eq!(pref_value(prefs, "dom.security.https_only_mode"), Some("true"));
+        assert_eq!(pref_value("user_pref(\"network.trr.uri\", \"https://x/\");", "network.trr.uri"), Some("https://x/"));
+        assert_eq!(pref_value(prefs, "manca"), None);
     }
 
     #[test]

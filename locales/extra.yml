@@ -524,11 +524,11 @@ browser.track.doh.a_chromium:
   de: "Einstellungen → Datenschutz und Sicherheit → Sicherheit → „Sicheres DNS verwenden“ einschalten."
   es: "Configuración → Privacidad y seguridad → Seguridad → activa «Usar DNS seguro»."
 browser.track.doh.a_firefox:
-  en: "Settings → Privacy & Security → DNS over HTTPS → «Increased protection» or «Max protection»."
-  it: "Impostazioni → Privacy e sicurezza → DNS over HTTPS → «Protezione aumentata» o «Protezione massima»."
-  fr: "Paramètres → Vie privée et sécurité → DNS via HTTPS → « Protection accrue » ou « Protection maximale »."
-  de: "Einstellungen → Datenschutz & Sicherheit → DNS über HTTPS → „Erhöhter Schutz“ oder „Maximaler Schutz“."
-  es: "Ajustes → Privacidad y seguridad → DNS sobre HTTPS → «Protección aumentada» o «Protección máxima»."
+  en: "Settings → Privacy & Security → DNS over HTTPS → «Increased protection» or «Max protection» (in newer versions: «Custom» with a provider chosen)."
+  it: "Impostazioni → Privacy e sicurezza → DNS over HTTPS → «Protezione aumentata» o «Protezione massima» (nelle versioni più recenti: «Personalizzato» scegliendo un fornitore)."
+  fr: "Paramètres → Vie privée et sécurité → DNS via HTTPS → « Protection accrue » ou « Protection maximale » (dans les versions récentes : « Personnalisé » avec un fournisseur)."
+  de: "Einstellungen → Datenschutz & Sicherheit → DNS über HTTPS → „Erhöhter Schutz“ oder „Maximaler Schutz“ (in neueren Versionen: „Benutzerdefiniert“ mit einem Anbieter)."
+  es: "Ajustes → Privacidad y seguridad → DNS sobre HTTPS → «Protección aumentada» o «Protección máxima» (en versiones recientes: «Personalizado» eligiendo un proveedor)."
 browser.track.blocker:
   en: "No ad and tracker blocker installed."
   it: "Nessun blocco di pubblicità e tracker installato."

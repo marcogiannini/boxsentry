@@ -1,6 +1,6 @@
 [package]
 name = "boxsentry"
-version = "0.6.4"
+version = "0.6.5"
 edition = "2024"
 description = "Controllo di sicurezza e privacy per Windows, macOS e Linux"
 authors = ["Marco Giannini - Marco's Box"]
