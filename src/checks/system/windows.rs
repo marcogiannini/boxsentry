@@ -7,7 +7,7 @@ use crate::tr;
 use crate::util::powershell;
 
 pub fn scan() -> Vec<Finding> {
-    [version(), defender(), firewall(), bitlocker(), secure_boot(), uac(), rdp(), smb1(), updates(), privacy(), camera_mic()]
+    [version(), defender(), firewall(), bitlocker(), secure_boot(), uac(), rdp(), smb1(), updates()]
         .into_iter()
         .flatten()
         .collect()
@@ -140,7 +140,7 @@ fn updates() -> Option<Finding> {
 }
 
 /// Impostazioni di privacy di Windows leggibili senza permessi di amministratore.
-fn privacy() -> Option<Finding> {
+pub(crate) fn privacy() -> Option<Finding> {
     let v = json(
         r"function g($p,$n){ try { (Get-ItemProperty -Path $p -Name $n -ErrorAction Stop).$n } catch { $null } }
         [pscustomobject]@{
@@ -148,6 +148,8 @@ fn privacy() -> Option<Finding> {
           tailored = g 'HKCU:\Software\Microsoft\Windows\CurrentVersion\Privacy' 'TailoredExperiencesWithDiagnosticDataEnabled'
           telemetry = g 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Policies\DataCollection' 'AllowTelemetry'
           policy = g 'HKLM:\SOFTWARE\Policies\Microsoft\Windows\DataCollection' 'AllowTelemetry'
+          speech = g 'HKCU:\Software\Microsoft\Speech_OneCore\Settings\OnlineSpeechPrivacy' 'HasAccepted'
+          location = g 'HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\location' 'Value'
         }",
     )?;
     let on = |k: &str| v[k].as_u64() == Some(1);
@@ -163,6 +165,12 @@ fn privacy() -> Option<Finding> {
     if on("tailored") {
         items.push((tr!("win.priv.tailored"), tr!("win.priv.tailored.a1")));
     }
+    if on("speech") {
+        items.push((tr!("win.priv.speech"), tr!("win.priv.speech.a1")));
+    }
+    if v["location"].as_str() == Some("Allow") {
+        items.push((tr!("win.priv.location"), tr!("win.priv.location.a1")));
+    }
     if items.is_empty() {
         return Some(f(Severity::Ok, tr!("win.priv.ok")));
     }
@@ -175,10 +183,10 @@ fn privacy() -> Option<Finding> {
 }
 
 /// Programmi che hanno usato fotocamera o microfono negli ultimi 30 giorni.
-fn camera_mic() -> Option<Finding> {
+pub(crate) fn camera_mic() -> Option<Finding> {
     let v = json(
         r"$out=@()
-        foreach($cap in 'webcam','microphone'){
+        foreach($cap in 'webcam','microphone','location'){
           $base='HKCU:\Software\Microsoft\Windows\CurrentVersion\CapabilityAccessManager\ConsentStore\' + $cap
           foreach($k in (Get-ChildItem $base -ErrorAction SilentlyContinue)){
             if($k.PSChildName -eq 'NonPackaged'){ $subs = Get-ChildItem $k.PSPath -ErrorAction SilentlyContinue } else { $subs = @($k) }
@@ -204,7 +212,11 @@ fn camera_mic() -> Option<Finding> {
     if uses.is_empty() {
         return None;
     }
-    let cap_name = |c: &str| if c == "webcam" { tr!("win.cam.camera") } else { tr!("win.cam.mic") };
+    let cap_name = |c: &str| match c {
+        "webcam" => tr!("win.cam.camera"),
+        "location" => tr!("win.cam.location"),
+        _ => tr!("win.cam.mic"),
+    };
     let lines: Vec<String> = uses
         .iter()
         .map(|u| {

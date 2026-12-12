@@ -97,11 +97,11 @@ ui.overview.todo:
   de: "Zu beheben, nach Priorität:"
   es: "Por solucionar, en orden de prioridad:"
 ui.section.system:
-  en: "Updates, firewall, antivirus, disk encryption, Secure Boot and services exposed on the network."
-  it: "Aggiornamenti, firewall, antivirus, cifratura del disco, Secure Boot e servizi esposti in rete."
-  fr: "Mises à jour, pare-feu, antivirus, chiffrement du disque, Secure Boot et services exposés sur le réseau."
-  de: "Updates, Firewall, Virenschutz, Festplattenverschlüsselung, Secure Boot und im Netzwerk erreichbare Dienste."
-  es: "Actualizaciones, cortafuegos, antivirus, cifrado del disco, arranque seguro y servicios expuestos en la red."
+  en: "Updates (system and firmware), firewall, antivirus, disk encryption, Secure Boot, programs that start by themselves, services reachable from the network, hosts file, proxy and added root certificates."
+  it: "Aggiornamenti (sistema e firmware), firewall, antivirus, cifratura del disco, Secure Boot, programmi che partono da soli, servizi raggiungibili dalla rete, file hosts, proxy e certificati radice aggiunti."
+  fr: "Mises à jour (système et micrologiciel), pare-feu, antivirus, chiffrement du disque, Secure Boot, programmes qui démarrent seuls, services accessibles depuis le réseau, fichier hosts, proxy et certificats racine ajoutés."
+  de: "Updates (System und Firmware), Firewall, Virenschutz, Festplattenverschlüsselung, Secure Boot, selbst startende Programme, im Netzwerk erreichbare Dienste, hosts-Datei, Proxy und hinzugefügte Stammzertifikate."
+  es: "Actualizaciones (sistema y firmware), cortafuegos, antivirus, cifrado del disco, arranque seguro, programas que se inician solos, servicios accesibles desde la red, archivo hosts, proxy y certificados raíz añadidos."
 ui.section.browser:
   en: "Browser versions, Safe Browsing and extensions with access to every site. BoxSentry never reads cookies, history or saved passwords."
   it: "Versione dei browser, Navigazione sicura ed estensioni con accesso a tutti i siti. BoxSentry non legge mai cookie, cronologia o password salvate."
@@ -115,11 +115,11 @@ ui.section.network:
   de: "Was das Internet von Ihrer öffentlichen IP sieht (Shodan InternetDB), per UPnP geöffnete Router-Ports, ONVIF-Kameras, WLAN, DNS-Server und Verbindungsdaten, mit Geschwindigkeitstest auf Wunsch."
   es: "Lo que internet ve de tu IP pública (Shodan InternetDB), puertos abiertos por el router mediante UPnP, cámaras ONVIF, Wi-Fi, servidores DNS y datos de tu conexión, con prueba de velocidad a petición."
 ui.leaks.intro:
-  en: "Check whether your email, phone number or a password appear in archives of stolen data, and whether the sender of a message you received is a fake."
-  it: "Verifica se la tua email, il tuo numero di telefono o una password compaiono negli archivi di dati rubati, e se il mittente di un messaggio ricevuto è falso."
-  fr: "Vérifiez si votre e-mail, votre numéro de téléphone ou un mot de passe figurent dans des archives de données volées, et si l'expéditeur d'un message reçu est faux."
-  de: "Prüfen Sie, ob Ihre E-Mail, Ihre Telefonnummer oder ein Passwort in Archiven gestohlener Daten vorkommen und ob der Absender einer erhaltenen Nachricht gefälscht ist."
-  es: "Comprueba si tu correo, tu número de teléfono o una contraseña aparecen en archivos de datos robados, y si el remitente de un mensaje que has recibido es falso."
+  en: "Check whether your email, phone number or a password appear in archives of stolen data, whether the sender of a message you received is a fake, and whether someone can send email pretending to be your domain."
+  it: "Verifica se la tua email, il tuo numero di telefono o una password compaiono negli archivi di dati rubati, se il mittente di un messaggio ricevuto è falso e se qualcuno può spedire email fingendosi il tuo dominio."
+  fr: "Vérifiez si votre e-mail, votre numéro de téléphone ou un mot de passe figurent dans des archives de données volées, si l'expéditeur d'un message reçu est faux et si quelqu'un peut envoyer des e-mails en usurpant votre domaine."
+  de: "Prüfen Sie, ob Ihre E-Mail, Ihre Telefonnummer oder ein Passwort in Archiven gestohlener Daten vorkommen, ob der Absender einer erhaltenen Nachricht gefälscht ist und ob jemand im Namen Ihrer Domain E-Mails senden kann."
+  es: "Comprueba si tu correo, tu número de teléfono o una contraseña aparecen en archivos de datos robados, si el remitente de un mensaje recibido es falso y si alguien puede enviar correo haciéndose pasar por tu dominio."
 ui.leaks.check:
   en: "Check"
   it: "Verifica"

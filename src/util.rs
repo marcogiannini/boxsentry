@@ -22,6 +22,24 @@ pub fn run(cmd: &str, args: &[&str]) -> Option<String> {
     Some(s)
 }
 
+/// Esegue un comando e restituisce un errore leggibile se non riesce.
+#[allow(dead_code)]
+pub fn run_status(cmd: &str, args: &[&str]) -> Result<(), String> {
+    let mut c = Command::new(cmd);
+    c.args(args);
+    #[cfg(windows)]
+    {
+        use std::os::windows::process::CommandExt;
+        c.creation_flags(0x0800_0000);
+    }
+    let out = c.output().map_err(|e| format!("{cmd}: {e}"))?;
+    if out.status.success() {
+        return Ok(());
+    }
+    let err = String::from_utf8_lossy(&out.stderr).trim().to_string();
+    Err(if err.is_empty() { String::from_utf8_lossy(&out.stdout).trim().to_string() } else { err })
+}
+
 /// Esegue un comando PowerShell (solo Windows) e restituisce solo lo stdout.
 /// Gli errori vengono soppressi, così un messaggio d'errore non viene scambiato per un valore.
 #[cfg(windows)]

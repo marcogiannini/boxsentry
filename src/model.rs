@@ -37,20 +37,40 @@ impl Severity {
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub enum Category {
     System,
+    /// Chi può entrare nel computer e come sono protetti i dati: blocco schermo, accesso
+    /// automatico, backup, password e chiavi salvate senza protezione.
+    Access,
     Browser,
+    /// Cosa il computer e i programmi raccontano di te: telemetria, posizione, Bluetooth,
+    /// permessi delle app, foto con le coordinate GPS.
+    Privacy,
     Network,
     Leaks,
 }
 
 impl Category {
-    pub const ALL: [Category; 4] = [Category::System, Category::Browser, Category::Network, Category::Leaks];
+    pub const ALL: [Category; 6] = [Category::System, Category::Access, Category::Browser, Category::Privacy, Category::Network, Category::Leaks];
 
     pub fn label(self) -> String {
         match self {
             Category::System => tr!("category.system"),
+            Category::Access => tr!("category.access"),
+            Category::Privacy => tr!("category.privacy"),
             Category::Browser => tr!("category.browser"),
             Category::Network => tr!("category.network"),
             Category::Leaks => tr!("category.leaks"),
+        }
+    }
+
+    /// Identificativo stabile (per lo storico delle scansioni).
+    pub fn key(self) -> &'static str {
+        match self {
+            Category::System => "system",
+            Category::Access => "access",
+            Category::Browser => "browser",
+            Category::Privacy => "privacy",
+            Category::Network => "network",
+            Category::Leaks => "leaks",
         }
     }
 }

@@ -7,7 +7,7 @@ use std::path::PathBuf;
 use serde_json::{Value, json};
 
 /// Versione dell'avviso iniziale: se cambia il testo, lo si mostra di nuovo.
-pub const DISCLAIMER_VERSION: u64 = 4;
+pub const DISCLAIMER_VERSION: u64 = 5;
 
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
 pub enum Theme {
@@ -45,11 +45,13 @@ pub struct Config {
     pub theme: Theme,
     /// Controlla la presenza di una nuova versione all'avvio.
     pub check_updates: bool,
+    /// Scansione automatica: "off", "daily" o "weekly".
+    pub auto_scan: String,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { language: None, leakcheck_key: String::new(), disclaimer_accepted: 0, theme: Theme::System, check_updates: true }
+        Self { language: None, leakcheck_key: String::new(), disclaimer_accepted: 0, theme: Theme::System, check_updates: true, auto_scan: "off".into() }
     }
 }
 
@@ -84,6 +86,7 @@ impl Config {
             disclaimer_accepted: v["disclaimer_accepted"].as_u64().unwrap_or(0),
             theme: Theme::parse(v["theme"].as_str().unwrap_or("system")),
             check_updates: v["check_updates"].as_bool().unwrap_or(true),
+            auto_scan: v["auto_scan"].as_str().unwrap_or("off").to_string(),
         }
     }
 
@@ -98,6 +101,7 @@ impl Config {
             "disclaimer_accepted": self.disclaimer_accepted,
             "theme": self.theme.as_str(),
             "check_updates": self.check_updates,
+            "auto_scan": self.auto_scan,
         });
         if std::fs::write(&p, serde_json::to_string_pretty(&v).unwrap_or_default()).is_ok() {
             restrict_permissions(&p);

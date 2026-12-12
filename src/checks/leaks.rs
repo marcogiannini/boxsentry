@@ -286,6 +286,15 @@ pub fn normalize_phone(input: &str) -> Option<String> {
 }
 
 pub fn check_phone(input: &str, api_key: &str) -> Vec<Finding> {
+    let mut out = check_phone_leaks(input, api_key);
+    // Numeri italiani: il Registro pubblico delle opposizioni blocca le telefonate commerciali.
+    if normalize_phone(input).is_some_and(|n| n.starts_with("39")) {
+        out.push(f(Severity::Info, tr!("leak.phone.rpo.title")).detail(tr!("leak.phone.rpo.detail")).advice(tr!("leak.phone.rpo.a1")).advice(tr!("leak.phone.rpo.a2")));
+    }
+    out
+}
+
+fn check_phone_leaks(input: &str, api_key: &str) -> Vec<Finding> {
     let Some(number) = normalize_phone(input) else {
         return vec![f(Severity::Info, tr!("leak.phone.invalid"))];
     };

@@ -10,12 +10,12 @@ use crate::tr;
 use crate::model::{Category, Finding, Severity};
 use crate::util::{http, version_lt};
 
-struct Chromium {
-    name: &'static str,
-    dir: PathBuf,
+pub(crate) struct Chromium {
+    pub name: &'static str,
+    pub dir: PathBuf,
 }
 
-fn chromium_dirs() -> Vec<Chromium> {
+pub(crate) fn chromium_dirs() -> Vec<Chromium> {
     let mut v = Vec::new();
     let mut add = |name, dir: Option<PathBuf>| {
         // Disinstallando un browser la cartella del profilo di solito resta: si controlla
@@ -65,7 +65,7 @@ fn chromium_dirs() -> Vec<Chromium> {
     v
 }
 
-fn firefox_dirs() -> Vec<(&'static str, PathBuf)> {
+pub(crate) fn firefox_dirs() -> Vec<(&'static str, PathBuf)> {
     let mut v: Vec<(&'static str, Option<PathBuf>)> = Vec::new();
     #[cfg(target_os = "linux")]
     {
@@ -225,7 +225,7 @@ fn pref_value<'a>(prefs: &'a str, key: &str) -> Option<&'a str> {
 
 /// Elenco delle app Flatpak installate (letto una volta sola).
 #[cfg(target_os = "linux")]
-fn flatpak_apps() -> &'static [String] {
+pub(crate) fn flatpak_apps() -> &'static [String] {
     static APPS: std::sync::OnceLock<Vec<String>> = std::sync::OnceLock::new();
     APPS.get_or_init(|| {
         crate::util::run("flatpak", &["list", "--app", "--columns=application"])
@@ -636,6 +636,10 @@ fn chromium_tracking(browser: &str, label: &str, dir: &Path, profile: &Path, pre
     if local_state["dns_over_https"]["mode"].as_str() == Some("off") {
         items.push((tr!("browser.track.doh"), tr!("browser.track.doh.a_chromium")));
     }
+    // Invio di statistiche di utilizzo e rapporti sugli arresti anomali.
+    if local_state["user_experience_metrics"]["reporting_enabled"].as_bool() == Some(true) {
+        items.push((tr!("browser.track.telemetry"), tr!("browser.track.telemetry.a_chromium")));
+    }
     // Vivaldi ha un blocco di tracker e pubblicità integrato.
     if !browser.starts_with("Vivaldi") {
         let has_blocker = CHROMIUM_BLOCKERS.iter().any(|id| profile.join("Extensions").join(id).is_dir());
@@ -659,6 +663,10 @@ fn firefox_tracking(browser: &str, label: &str, profile: &Path, prefs: &str) -> 
         });
         if !has_blocker {
             items.push((tr!("browser.track.blocker"), tr!("browser.track.blocker.a_firefox")));
+        }
+        // Dati tecnici e di interazione inviati a Mozilla (attivi se non spenti a mano).
+        if pref_value(prefs, "datareporting.healthreport.uploadEnabled") != Some("false") {
+            items.push((tr!("browser.track.telemetry"), tr!("browser.track.telemetry.a_firefox")));
         }
     }
     tracking_finding(label, items)
@@ -730,7 +738,7 @@ fn ext_name(manifest: &Value, dir: &Path) -> String {
     raw.to_string()
 }
 
-fn firefox_profiles(base: &Path) -> Vec<PathBuf> {
+pub(crate) fn firefox_profiles(base: &Path) -> Vec<PathBuf> {
     let ini = fs::read_to_string(base.join("profiles.ini")).unwrap_or_default();
     let mut out = Vec::new();
     let mut relative = true;
@@ -938,7 +946,7 @@ fn mozilla_version(name: &str, version: &str, release: &Option<String>, esr: &Op
 }
 
 /// Cartelle dei profili di Thunderbird.
-fn thunderbird_dirs() -> Vec<(&'static str, PathBuf)> {
+pub(crate) fn thunderbird_dirs() -> Vec<(&'static str, PathBuf)> {
     let mut v: Vec<(&'static str, Option<PathBuf>)> = Vec::new();
     #[cfg(target_os = "linux")]
     {

@@ -450,11 +450,11 @@ win.priv.tailored.a1:
   de: "Einstellungen → Datenschutz und Sicherheit → Diagnose und Feedback → „Personalisierte Benutzererfahrung“ ausschalten."
   es: "Configuración → Privacidad y seguridad → Diagnósticos y comentarios → desactiva «Experiencias personalizadas»."
 win.cam.title:
-  en: "%{n} programs used the camera or microphone in the last 30 days"
-  it: "%{n} programmi hanno usato fotocamera o microfono negli ultimi 30 giorni"
-  fr: "%{n} programmes ont utilisé la caméra ou le micro ces 30 derniers jours"
-  de: "%{n} Programme haben in den letzten 30 Tagen Kamera oder Mikrofon genutzt"
-  es: "%{n} programas han usado la cámara o el micrófono en los últimos 30 días"
+  en: "%{n} programs used the camera, microphone or location in the last 30 days"
+  it: "%{n} programmi hanno usato fotocamera, microfono o posizione negli ultimi 30 giorni"
+  fr: "%{n} programmes ont utilisé la caméra, le micro ou la position ces 30 derniers jours"
+  de: "%{n} Programme haben in den letzten 30 Tagen Kamera, Mikrofon oder Standort genutzt"
+  es: "%{n} programas han usado la cámara, el micrófono o la ubicación en los últimos 30 días"
 win.cam.camera:
   en: "camera"
   it: "fotocamera"
@@ -702,11 +702,11 @@ win.priv.title.one:
   de: "1 Datenschutzeinstellung von Windows lässt sich verbessern"
   es: "1 ajuste de privacidad de Windows mejorable"
 win.cam.title.one:
-  en: "1 program used the camera or microphone in the last 30 days"
-  it: "1 programma ha usato fotocamera o microfono negli ultimi 30 giorni"
-  fr: "1 programme a utilisé la caméra ou le micro ces 30 derniers jours"
-  de: "1 Programm hat in den letzten 30 Tagen Kamera oder Mikrofon genutzt"
-  es: "1 programa ha usado la cámara o el micrófono en los últimos 30 días"
+  en: "1 program used the camera, microphone or location in the last 30 days"
+  it: "1 programma ha usato fotocamera, microfono o posizione negli ultimi 30 giorni"
+  fr: "1 programme a utilisé la caméra, le micro ou la position ces 30 derniers jours"
+  de: "1 Programm hat in den letzten 30 Tagen Kamera, Mikrofon oder Standort genutzt"
+  es: "1 programa ha usado la cámara, el micrófono o la ubicación en los últimos 30 días"
 linux.cpu.title.one:
   en: "1 processor flaw not mitigated"
   it: "1 falla del processore non mitigata"

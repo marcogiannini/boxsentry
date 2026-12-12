@@ -31,9 +31,20 @@ Außerdem:
 - **Installierte Programme mit verfügbaren Updates** über [winget](https://github.com/microsoft/winget-cli) (Windows) und [Homebrew](https://brew.sh) (macOS).
 - **Bekannte Sicherheitslücken, die ausstehende Updates schließen** (Debian, Ubuntu, Pop!_OS, Alpine), über [OSV.dev](https://osv.dev): Gemeldet werden nur Lücken, die das verfügbare Update tatsächlich behebt.
 - **Autostart-Programme** (Run-Schlüssel und Autostart-Ordner, LaunchAgents, autostart, systemd-Benutzerdienste und crontab), mit Warnung bei verdächtigen Speicherorten.
-- **Windows:** Datenschutzeinstellungen (Werbe-ID, optionale Diagnosedaten, personalisierte Benutzererfahrung) und Programme, die in den letzten 30 Tagen Kamera oder Mikrofon genutzt haben.
+- **Firmware-Updates** (BIOS/UEFI, SSDs, Docks …) mit [fwupd](https://fwupd.org) unter Linux.
+- **Dienste, die andere Geräte im Netzwerk erreichen**, mit dem Namen des Dienstes, wenn bekannt, und **Docker-Container-Ports**, die für das ganze Netzwerk offen sind (auch solche, die ufw/firewalld umgehen).
+- **hosts-Datei**, die wichtige Websites umleitet oder blockiert (Banken, Updates, Virenschutz), **System-Proxy** und PAC-Skripte, **hinzugefügte Stammzertifikate** (mit Warnung bei bekannt gefährlichen wie Superfish und bei Werkzeugen, die verschlüsselten Verkehr mitlesen).
+- **Geplante Windows-Aufgaben**, die von Programmen und Benutzern angelegt wurden, zusammen mit den Autostart-Programmen.
 - **Linux:** automatische Sicherheitsupdates, AppArmor/SELinux und Schutz vor Prozessorlücken.
 - **Bereits installierte Open-Source-Werkzeuge:** Mit [ClamAV](https://www.clamav.net) prüft BoxSentry, ob die Signaturen aktuell sind, und scannt den Download-Ordner; mit [Lynis](https://cisofy.com/lynis/) (Linux und macOS) zeigt es dessen Härtungsindex und Warnungen.
+
+### Zugang & Daten
+- **Bildschirmsperre**: an oder aus und nach wie vielen Minuten (GNOME, KDE, Cinnamon, MATE, Windows, macOS).
+- **Automatische Anmeldung** ohne Passwort (GDM, SDDM, LightDM, Windows, macOS) und **Gastkonto**; unter Windows wird auch ein im Klartext in der Registry gespeichertes Passwort gemeldet.
+- **Backups**: Dateiversionsverlauf und OneDrive (Windows), Time Machine (macOS), Déjà Dup, Pika Backup, Vorta, Back In Time, Kup, geplante restic/borg-Sicherungen (Linux), mit dem Datum des letzten Backups, wenn lesbar. Timeshift und Snapper werden als System-Snapshots erkannt, nicht als Backup Ihrer Dokumente.
+- **Im Klartext gespeicherte Passwörter und Tokens** in den Dateien von Git, AWS, GitHub CLI, Docker, npm, PyPI, FileZilla, `.netrc`, `.pgpass` und in `.env`-Dateien im Home-Ordner und auf dem Desktop. Die Werte werden nie angezeigt oder gesendet.
+- **SSH-Schlüssel ohne Passphrase** in `~/.ssh` (auch PuTTY).
+- **Ungeschützte Browser-Passwörter**: Firefox, LibreWolf und Thunderbird ohne Hauptpasswort; Chrome, Edge, Brave und Vivaldi unter Linux ohne Schlüsselbund (fester Schlüssel). BoxSentry prüft nur den Schutz, **es liest oder entschlüsselt die Passwörter nie**.
 
 ### Browser
 Chrome, Chromium, Edge, Brave, Vivaldi, Firefox und LibreWolf (unter Linux auch als Snap und Flatpak):
@@ -41,10 +52,17 @@ Chrome, Chromium, Edge, Brave, Vivaldi, Firefox und LibreWolf (unter Linux auch 
 - Version von **Thunderbird** (stabil oder ESR);
 - deaktiviertes Safe Browsing / deaktivierter Phishing-Schutz;
 - Nur-HTTPS-Modus (Firefox);
-- Schutz vor Tracking: Drittanbieter-Cookies, sicheres DNS und ein Open-Source-Blocker für Werbung und Tracker (uBlock Origin, Privacy Badger…);
+- Schutz vor Tracking: Drittanbieter-Cookies, sicheres DNS und ein Open-Source-Blocker für Werbung und Tracker (uBlock Origin, Privacy Badger…) sowie an den Browserhersteller gesendete Nutzungsstatistiken;
 - Erweiterungen mit Zugriff auf alle Websites oder gefährlichen Berechtigungen.
 
-BoxSentry liest nur Konfigurationsdateien: **Es greift niemals auf Cookies, Verlauf oder gespeicherte Passwörter zu**.
+BoxSentry liest nur Konfigurationsdateien: **Es greift niemals auf Cookies oder Verlauf zu**, und bei gespeicherten Passwörtern prüft es nur, ob sie geschützt sind, ohne sie zu lesen.
+
+### Privatsphäre
+- **An den Hersteller gesendete Daten**: Windows (Werbe-ID, optionale Diagnosedaten, personalisierte Benutzererfahrung, Online-Spracherkennung, Standort), macOS (Mac-Analyse, personalisierte Werbung, Siri-Verbesserung), Linux (popularity-contest, whoopsie, ubuntu-report, ABRT, KDE-Rückmeldung, GNOME-Ortungsdienste).
+- **Kamera, Mikrofon und Standort**: Programme, die sie in den letzten 30 Tagen genutzt haben (Windows).
+- **Bluetooth**, das für andere Geräte sichtbar ist oder ohne gekoppeltes Gerät eingeschaltet ist (Linux).
+- **Flatpak-Apps**, die den ganzen Home-Ordner oder das System lesen können, mit Tipps, wie man sie mit Flatseal einschränkt.
+- **Fotos mit GPS-Standort**: BoxSentry sucht die Koordinaten in den Fotos (JPEG, HEIC/HEIF, AVIF, PNG, WebP, TIFF, DNG) eines Ordners und entfernt sie auf Wunsch. Gelöscht wird nur der Standort: Das Bild wird nicht neu komprimiert, Größe und Datum der Datei bleiben gleich. Alles geschieht auf dem Computer.
 
 ### Netzwerk
 - **Öffentliche IP** bei [Shodan InternetDB](https://internetdb.shodan.io): offene Ports, bekannte Schwachstellen (CVE) und Hinweise auf aus dem Internet sichtbare Kameras oder Videorekorder.
@@ -57,20 +75,26 @@ BoxSentry liest nur Konfigurationsdateien: **Es greift niemals auf Cookies, Verl
 
 BoxSentry analysiert nur Ihre öffentliche IP und das Netzwerk, mit dem der Computer verbunden ist.
 
-### Datenlecks & Privatsphäre
+### Datenlecks & Identität
 - **E-Mail** → [XposedOrNot](https://xposedornot.com) und die öffentliche API von [LeakCheck](https://leakcheck.io): die Datenlecks, in denen sie vorkommt, und welche Daten offengelegt wurden.
 - **Telefonnummer** → Kein kostenloser Dienst bietet die Suche nach Telefonnummern per API an. Mit einem **LeakCheck-Pro**-Schlüssel (optional, nur auf Ihrem Computer gespeichert) prüft BoxSentry die Nummer automatisch; ohne Schlüssel zeigt es, wie Sie Ihre Nummer schützen, und die kostenlose Prüfung im Browser.
 - **Passwort** → [Pwned Passwords](https://haveibeenpwned.com/Passwords) mit *k-Anonymität*: Das Passwort wird auf Ihrem Computer in einen SHA-1-Hash umgewandelt, und an den Dienst werden **nur die ersten 5 Zeichen des Hashs** gesendet. Das Passwort verlässt nie Ihren Computer und wird nach der Prüfung aus dem Speicher gelöscht.
 - **Passwortstärke**, berechnet auf Ihrem Computer mit [zxcvbn](https://github.com/dropbox/zxcvbn) (Bewertung und geschätzte Zeit zum Erraten).
 - **Verdächtige E-Mail** → Fügen Sie den Absender einer erhaltenen Nachricht ein (samt Namen, z. B. `PayPal <hinweis@pay-pal.xyz>`), und BoxSentry sagt Ihnen, ob er wahrscheinlich gefälscht ist. Auf Ihrem Computer sucht es nach Nachahmungen von Banken, Post, Paketdiensten, Behörden und bekannten Diensten: vertauschte Zeichen (`paypa1.com`), Zeichen aus anderen Alphabeten, Tippfehler (`amazom.de`), eine Marke in einer inoffiziellen Domain (`dhl.de.sendung-pruefen.net`), ein Absendername, der nicht zur Adresse passt, kostenlose Postfächer, die sich als Firmen ausgeben, und bei Betrügern beliebte Endungen. Online prüft es mit kostenlosen Diensten ohne Schlüssel, ob die Domain existiert und E-Mails empfängt, ob sie SPF und DMARC hat (DNS-over-HTTPS von Cloudflare), seit wann sie registriert ist ([RDAP](https://rdap.org)), ob es ein Wegwerf-E-Mail-Dienst ist ([disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)) und ob die Adresse bei [StopForumSpam](https://www.stopforumspam.com) gemeldet ist. Das Ergebnis zählt nicht zur Sicherheitsbewertung.
 - **Zwei-Schritt-Verifizierung**: Für Dienste aus einem Datenleck der Link zur Anleitung, von [2fa.directory](https://2fa.directory).
+- **Ihre E-Mail-Domain** → SPF, DKIM (gängigste Selektoren), DMARC, MX und DNSSEC, um zu wissen, ob jemand im Namen Ihrer Domain E-Mails senden kann. Es werden nur öffentliche DNS-Einträge gelesen. Das Ergebnis zählt nicht zur Punktzahl.
+- **Registro pubblico delle opposizioni**: für italienische Nummern, wie man sich gegen Werbeanrufe einträgt.
 
 Die Prüfungen von E-Mail und Passwort nutzen kostenlose Dienste, die keinen API-Schlüssel benötigen.
 
 ### Sicherheitsbericht
 Die Schaltfläche **Bericht exportieren** speichert einen HTML-Bericht mit Sicherheitswert (0–100), Prioritätenliste und der Lösung für jedes Problem. Er lässt sich in jedem Browser öffnen, drucken oder als PDF speichern. E-Mail-Adressen und Telefonnummern sind im Bericht teilweise ausgeblendet.
 
-Im Terminal: `boxsentry --report bericht.html`
+Im Terminal (auch auf einem Server per SSH): `boxsentry --cli` (Textbericht), `boxsentry --json` (Ergebnisse als JSON), `boxsentry --report bericht.html`. Exit-Code: 0 = keine Probleme, 1 = zu behebende Probleme, 2 = schwere Probleme.
+
+### Verlauf und automatische Prüfung
+- **Verlauf**: Nach jeder vollständigen Prüfung vergleicht die Übersicht sie mit der vorherigen (Punktzahl, gelöste und neue Probleme) und zeigt ein Diagramm der letzten Punktzahlen. Der Verlauf (Datum, Punktzahl und Titel der Probleme) bleibt auf dem Computer und lässt sich in den Einstellungen löschen.
+- **Automatische Prüfung** täglich oder wöchentlich, in den Einstellungen: BoxSentry prüft den Computer ohne Fenster und benachrichtigt nur bei neuen oder schweren Problemen. Es nutzt einen systemd-Timer des Benutzers (Linux), eine geplante Aufgabe (Windows) oder einen LaunchAgent (macOS), ohne Administratorrechte.
 
 ### Updates, Design und Transparenz
 - **Automatische Updates:** Beim Start prüft BoxSentry auf GitHub, ob es eine neue Version gibt, und installiert sie mit der Schaltfläche „Jetzt aktualisieren“ – unabhängig von der Installationsart (portabel, Installationsprogramm, macOS-App, AppImage, .deb/.rpm). Jede Datei wird anhand ihres veröffentlichten SHA-256-Fingerabdrucks geprüft; stimmt er nicht, wird das Update abgelehnt. Die Prüfung lässt sich unter „Über“ abschalten.
@@ -110,6 +134,7 @@ Ohne grafische Oberfläche:
 ```bash
 cargo run --release -- --cli                    # Textbericht im Terminal
 cargo run --release -- --report bericht.html    # HTML-Bericht
+cargo run --release -- --json                   # Ergebnisse als JSON
 ```
 
 ## Eine neue Version veröffentlichen
@@ -130,18 +155,25 @@ Die Texte stehen in den Dateien `locales/*.yml` (Format [rust-i18n](https://gith
 
 ```
 src/
-├── main.rs              Start der App und Modi --cli / --report
+├── main.rs              Start der App und Modi --cli / --json / --report / --background-scan
 ├── app.rs               grafische Oberfläche (egui)
 ├── i18n.rs              Sprachauswahl
-├── config.rs            gespeicherte Einstellungen (Sprache, LeakCheck-Schlüssel)
+├── config.rs            gespeicherte Einstellungen (Sprache, LeakCheck-Schlüssel, automatische Prüfung)
 ├── report.rs            HTML- und Textbericht
 ├── model.rs             Ergebnisse (Finding) und Schweregrad
 ├── util.rs              Systembefehle, HTTP-Client, Versionsvergleich
+├── history.rs           Prüfverlauf
+├── schedule.rs          automatische Prüfung (systemd, Aufgabenplanung, launchd)
 └── checks/
     ├── system/          Prüfungen für Windows, macOS, Linux + offene Ports
     ├── browser.rs       Versionen, Safe Browsing, Erweiterungen
     ├── network.rs       Shodan InternetDB, UPnP, ONVIF-Kameras
     ├── leaks.rs         E-Mail, Telefon und Passwort
+    ├── access.rs        Bildschirmsperre, automatische Anmeldung, Backups, Klartext-Passwörter und -Schlüssel
+    ├── mozpass.rs       Schutz der im Browser gespeicherten Passwörter
+    ├── privacy.rs       Telemetrie, Bluetooth, Flatpak-Rechte
+    ├── photos.rs        Fotos mit GPS-Standort
+    ├── domain.rs        SPF, DKIM, DMARC einer Domain
     └── sender.rs        verdächtige Absender
 locales/                 Übersetzungen (IT, EN, FR, DE, ES)
 ```

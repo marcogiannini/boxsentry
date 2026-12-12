@@ -44,11 +44,11 @@ category.network:
   de: "Netzwerk"
   es: "Red"
 category.leaks:
-  en: "Leaks & privacy"
-  it: "Leak e privacy"
-  fr: "Fuites et confidentialité"
-  de: "Datenlecks & Privatsphäre"
-  es: "Filtraciones y privacidad"
+  en: "Leaks & identity"
+  it: "Leak e identità"
+  fr: "Fuites et identité"
+  de: "Datenlecks & Identität"
+  es: "Filtraciones e identidad"
 
 common.version:
   en: "Version %{v}"

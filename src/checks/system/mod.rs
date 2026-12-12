@@ -1,13 +1,14 @@
 //! Controlli sul sistema operativo.
 
 #[cfg(target_os = "linux")]
-mod linux;
+pub(crate) mod linux;
 #[cfg(target_os = "macos")]
 mod macos;
 #[cfg(windows)]
-mod windows;
+pub(crate) mod windows;
 #[cfg(not(windows))]
 mod eol;
+mod trust;
 
 use crate::tr;
 use crate::model::{Category, Finding, Severity};
@@ -41,6 +42,9 @@ fn base() -> Vec<Finding> {
     #[cfg(not(windows))]
     out.extend(eol::current().and_then(|os| eol::check(&os)));
     out.extend(listening_ports());
+    out.extend(trust::scan());
+    #[cfg(target_os = "linux")]
+    out.extend(docker_ports());
     out
 }
 
@@ -224,6 +228,40 @@ pub fn wildcard_listening_ports() -> Vec<u16> {
     ports
 }
 
+/// Nome dei servizi più comuni in ascolto sulle porte TCP.
+pub(crate) fn port_name(port: u16) -> Option<&'static str> {
+    Some(match port {
+        22 => "SSH",
+        53 => "DNS",
+        80 | 8000 | 8080 | 8888 => "HTTP",
+        443 | 8443 => "HTTPS",
+        139 | 445 => "SMB",
+        631 => "CUPS",
+        1716 => "KDE Connect",
+        1900 | 2869 => "UPnP",
+        3000 => "Node.js/Grafana",
+        3389 => "RDP",
+        5000 => "Flask/AirPlay",
+        5357 => "WSD",
+        5353 => "mDNS",
+        5900 => "VNC",
+        7000 => "AirPlay",
+        8384 | 22000 => "Syncthing",
+        8096 => "Jellyfin",
+        9100 => "JetDirect",
+        11434 => "Ollama",
+        17500 => "Dropbox",
+        32400 => "Plex",
+        57621 => "Spotify",
+        _ => return None,
+    })
+}
+
+/// Porte di sistema di Windows sempre presenti, da non elencare.
+fn windows_builtin(port: u16) -> bool {
+    matches!(port, 135 | 139 | 445 | 5040 | 5357 | 7680 | 2869) || port >= 49152
+}
+
 fn listening_ports() -> Vec<Finding> {
     let ports = wildcard_listening_ports();
     let risky: Vec<String> = RISKY_PORTS
@@ -234,19 +272,85 @@ fn listening_ports() -> Vec<Finding> {
         .map(|(p, n)| format!("{p} ({n})"))
         .collect();
 
-    if risky.is_empty() {
-        return vec![
-            Finding::new(Category::System, Severity::Ok, tr!("ports.ok.title"))
-                .detail(tr!("ports.ok.detail", ports = fmt_ports(&ports))),
-        ];
+    // Gli altri servizi raggiungibili dalla rete locale, con il loro nome quando è noto.
+    let others: Vec<String> = ports
+        .iter()
+        .filter(|p| !RISKY_PORTS.iter().any(|(r, _)| r == *p))
+        .filter(|p| !(cfg!(windows) && windows_builtin(**p)))
+        .map(|p| match port_name(*p) {
+            Some(n) => format!("• {p} — {n}"),
+            None => format!("• {p} — {}", tr!("ports.unknown")),
+        })
+        .collect();
+    let list_advice = if cfg!(windows) {
+        "ports.list.a_win"
+    } else if cfg!(target_os = "macos") {
+        "ports.list.a_mac"
+    } else {
+        "ports.list.a_linux"
+    };
+    let mut out = Vec::new();
+    if !others.is_empty() {
+        out.push(
+            Finding::new(Category::System, Severity::Info, tr!(crate::i18n::plural("ports.list.title", others.len()), n = others.len()))
+                .detail(format!("{}
+
+{}", others.join("\n"), tr!("ports.list.detail")))
+                .advice(tr!(list_advice))
+                .advice(tr!("ports.risky.a1")),
+        );
     }
-    vec![
+    if risky.is_empty() {
+        out.push(Finding::new(Category::System, Severity::Ok, tr!("ports.ok.title")).detail(tr!("ports.ok.detail", ports = fmt_ports(&ports))));
+        return out;
+    }
+    out.push(
         Finding::new(Category::System, Severity::Warning, tr!("ports.risky.title"))
             .detail(tr!("ports.risky.detail", list = risky.join(", ")))
             .advice(tr!("ports.risky.a1"))
             .advice(tr!("ports.risky.a2"))
             .advice(tr!("ports.risky.a3")),
-    ]
+    );
+    out
+}
+
+/// Porte dei container Docker pubblicate su tutte le interfacce ("0.0.0.0:8080->80/tcp").
+#[cfg_attr(not(target_os = "linux"), allow(dead_code))]
+pub(crate) fn docker_public_ports(ps: &str) -> Vec<String> {
+    let mut v = Vec::new();
+    for line in ps.lines() {
+        let Some((name, ports)) = line.split_once('\t') else { continue };
+        for p in ports.split(',').map(str::trim) {
+            if (p.starts_with("0.0.0.0:") || p.starts_with(":::") || p.starts_with("[::]:")) && p.contains("->") {
+                let host = p.rsplit_once(':').map(|(_, r)| r).unwrap_or(p);
+                let item = format!("{name}: {}", host.split("->").next().unwrap_or(host));
+                if !v.contains(&item) {
+                    v.push(item);
+                }
+            }
+        }
+    }
+    v
+}
+
+/// Docker apre le porte dei container scrivendo regole proprie nel firewall: con ufw o
+/// firewalld attivi quelle porte restano comunque raggiungibili da tutta la rete.
+#[cfg(target_os = "linux")]
+fn docker_ports() -> Option<Finding> {
+    let ps = run("docker", &["ps", "--format", "{{.Names}}\t{{.Ports}}"])?;
+    let public = docker_public_ports(&ps);
+    if public.is_empty() {
+        return None;
+    }
+    let active = |svc: &str| run("systemctl", &["is-active", svc]).is_some_and(|s| s.trim() == "active");
+    let firewall = active("ufw") || active("firewalld");
+    let sev = if firewall { Severity::Warning } else { Severity::Info };
+    Some(
+        Finding::new(Category::System, sev, tr!(crate::i18n::plural("docker.title", public.len()), n = public.len()))
+            .detail(format!("{}\n\n{}", public.iter().map(|p| format!("• {p}")).collect::<Vec<_>>().join("\n"), tr!(if firewall { "docker.detail_fw" } else { "docker.detail" })))
+            .advice(tr!("docker.a1"))
+            .advice(tr!("docker.a2")),
+    )
 }
 
 fn fmt_ports(p: &[u16]) -> String {
@@ -264,5 +368,13 @@ mod tests {
         assert_eq!(split_addr("127.0.0.1.631"), Some(("127.0.0.1", 631)));
         assert!(is_wildcard("[::]"));
         assert!(!is_wildcard("127.0.0.1"));
+    }
+
+    #[test]
+    fn porte_docker() {
+        let ps = "web\t0.0.0.0:8080->80/tcp, [::]:8080->80/tcp\ndb\t127.0.0.1:5432->5432/tcp\nworker\t\n";
+        assert_eq!(docker_public_ports(ps), vec!["web: 8080".to_string()]);
+        assert_eq!(port_name(22), Some("SSH"));
+        assert!(windows_builtin(49664) && !windows_builtin(22));
     }
 }

@@ -55,11 +55,11 @@ home.cat.todo:
   de: "Noch nicht geprüft"
   es: "Aún sin revisar"
 home.cat.leaks_todo:
-  en: "Check email, phone, password and suspicious senders"
-  it: "Verifica email, telefono, password e mittenti sospetti"
-  fr: "Vérifiez e-mail, téléphone, mot de passe et expéditeurs suspects"
-  de: "E-Mail, Telefon, Passwort und verdächtige Absender prüfen"
-  es: "Comprueba correo, teléfono, contraseña y remitentes sospechosos"
+  en: "Email, phone, password, senders and domain"
+  it: "Email, telefono, password, mittenti e dominio"
+  fr: "E-mail, téléphone, mot de passe, expéditeurs et domaine"
+  de: "E-Mail, Telefon, Passwort, Absender und Domain"
+  es: "Correo, teléfono, contraseña, remitentes y dominio"
 home.cat.ok:
   en: "All good"
   it: "Tutto a posto"

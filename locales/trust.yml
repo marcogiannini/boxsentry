@@ -1,0 +1,299 @@
+_version: 2
+
+# --- File hosts -------------------------------------------------------------
+hosts.ok:
+  en: "The hosts file does not redirect any site"
+  it: "Il file hosts non devia nessun sito"
+  fr: "Le fichier hosts ne redirige aucun site"
+  de: "Die hosts-Datei leitet keine Website um"
+  es: "El archivo hosts no desvía ningún sitio"
+hosts.blocklist:
+  en: "%{n} domains are blocked (usually an ad or tracker block list)."
+  it: "%{n} domini sono bloccati (di solito una lista anti-pubblicità o anti-tracker)."
+  fr: "%{n} domaines sont bloqués (en général une liste anti-pub ou anti-pistage)."
+  de: "%{n} Domains sind blockiert (meist eine Werbe- oder Tracker-Sperrliste)."
+  es: "%{n} dominios están bloqueados (normalmente una lista contra anuncios o rastreadores)."
+hosts.blocked_word:
+  en: "blocked"
+  it: "bloccato"
+  fr: "bloqué"
+  de: "blockiert"
+  es: "bloqueado"
+hosts.sensitive.title:
+  en: "The hosts file redirects or blocks important sites"
+  it: "Il file hosts devia o blocca siti importanti"
+  fr: "Le fichier hosts redirige ou bloque des sites importants"
+  de: "Die hosts-Datei leitet wichtige Websites um oder blockiert sie"
+  es: "El archivo hosts desvía o bloquea sitios importantes"
+hosts.sensitive.detail:
+  en: "Malware changes this file to send you to fake bank or login pages, or to block updates and antivirus. If you didn't make these changes yourself, remove them."
+  it: "I malware modificano questo file per mandarti su false pagine di banche o di accesso, o per bloccare aggiornamenti e antivirus. Se non hai fatto tu queste modifiche, toglile."
+  fr: "Les logiciels malveillants modifient ce fichier pour vous envoyer vers de fausses pages de banque ou de connexion, ou pour bloquer mises à jour et antivirus. Si vous n'avez pas fait ces changements, supprimez-les."
+  de: "Schadsoftware ändert diese Datei, um Sie auf gefälschte Bank- oder Anmeldeseiten zu leiten oder Updates und Virenschutz zu blockieren. Wenn Sie die Änderungen nicht selbst gemacht haben, entfernen Sie sie."
+  es: "El malware modifica este archivo para llevarte a páginas falsas de bancos o de acceso, o para bloquear actualizaciones y antivirus. Si no hiciste tú estos cambios, quítalos."
+hosts.redirect.title:
+  en: "The hosts file redirects %{n} sites"
+  it: "Il file hosts devia %{n} siti"
+  fr: "Le fichier hosts redirige %{n} sites"
+  de: "Die hosts-Datei leitet %{n} Websites um"
+  es: "El archivo hosts desvía %{n} sitios"
+hosts.redirect.title.one:
+  en: "The hosts file redirects 1 site"
+  it: "Il file hosts devia 1 sito"
+  fr: "Le fichier hosts redirige 1 site"
+  de: "Die hosts-Datei leitet 1 Website um"
+  es: "El archivo hosts desvía 1 sitio"
+hosts.redirect.detail:
+  en: "These names open a different address than the real one. It's normal if you set them for a local server or a NAS; otherwise someone else did."
+  it: "Questi nomi aprono un indirizzo diverso da quello reale. È normale se li hai impostati tu per un server locale o un NAS; altrimenti li ha messi qualcun altro."
+  fr: "Ces noms ouvrent une autre adresse que la vraie. C'est normal si vous les avez définis pour un serveur local ou un NAS ; sinon, quelqu'un d'autre l'a fait."
+  de: "Diese Namen öffnen eine andere als die echte Adresse. Normal, wenn Sie sie für einen lokalen Server oder ein NAS eingetragen haben; sonst war es jemand anderes."
+  es: "Estos nombres abren una dirección distinta de la real. Es normal si los pusiste tú para un servidor local o un NAS; si no, lo hizo otro."
+hosts.a_unix:
+  en: "Open the file with: sudo nano /etc/hosts and delete the lines you don't recognize."
+  it: "Apri il file con: sudo nano /etc/hosts ed elimina le righe che non riconosci."
+  fr: "Ouvrez le fichier avec : sudo nano /etc/hosts et supprimez les lignes que vous ne reconnaissez pas."
+  de: "Datei öffnen mit: sudo nano /etc/hosts und unbekannte Zeilen löschen."
+  es: "Abre el archivo con: sudo nano /etc/hosts y borra las líneas que no reconozcas."
+hosts.a_win:
+  en: "Open Notepad as administrator, open C:\\Windows\\System32\\drivers\\etc\\hosts and delete the lines you don't recognize."
+  it: "Apri il Blocco note come amministratore, apri C:\\Windows\\System32\\drivers\\etc\\hosts ed elimina le righe che non riconosci."
+  fr: "Ouvrez le Bloc-notes en administrateur, ouvrez C:\\Windows\\System32\\drivers\\etc\\hosts et supprimez les lignes inconnues."
+  de: "Editor als Administrator öffnen, C:\\Windows\\System32\\drivers\\etc\\hosts öffnen und unbekannte Zeilen löschen."
+  es: "Abre el Bloc de notas como administrador, abre C:\\Windows\\System32\\drivers\\etc\\hosts y borra las líneas que no reconozcas."
+hosts.a_scan:
+  en: "Then run a full antivirus scan (Windows Security, Malwarebytes, or ClamAV on Linux)."
+  it: "Poi fai una scansione antivirus completa (Sicurezza di Windows, Malwarebytes, o ClamAV su Linux)."
+  fr: "Puis lancez une analyse antivirus complète (Sécurité Windows, Malwarebytes, ou ClamAV sous Linux)."
+  de: "Danach einen vollständigen Virenscan durchführen (Windows-Sicherheit, Malwarebytes oder ClamAV unter Linux)."
+  es: "Después haz un análisis antivirus completo (Seguridad de Windows, Malwarebytes o ClamAV en Linux)."
+
+# --- Proxy ------------------------------------------------------------------
+proxy.ok:
+  en: "No proxy set: connections go directly to the internet"
+  it: "Nessun proxy impostato: le connessioni vanno direttamente a internet"
+  fr: "Aucun proxy défini : les connexions vont directement sur internet"
+  de: "Kein Proxy eingestellt: Verbindungen gehen direkt ins Internet"
+  es: "Ningún proxy configurado: las conexiones van directamente a internet"
+proxy.manual.title:
+  en: "Traffic goes through a proxy"
+  it: "Il traffico passa da un proxy"
+  fr: "Le trafic passe par un proxy"
+  de: "Der Datenverkehr läuft über einen Proxy"
+  es: "El tráfico pasa por un proxy"
+proxy.manual.detail:
+  en: "Whoever runs the proxy can see which sites you visit. It's normal at work or school; at home, if you didn't set it, it can be adware."
+  it: "Chi gestisce il proxy può vedere quali siti visiti. È normale in ufficio o a scuola; a casa, se non l'hai impostato tu, può essere un adware."
+  fr: "Celui qui gère le proxy peut voir quels sites vous visitez. C'est normal au travail ou à l'école ; à la maison, si vous ne l'avez pas défini, ce peut être un adware."
+  de: "Wer den Proxy betreibt, sieht, welche Websites Sie besuchen. Am Arbeitsplatz oder in der Schule normal; zu Hause kann es Adware sein, wenn Sie ihn nicht selbst eingestellt haben."
+  es: "Quien gestiona el proxy puede ver qué sitios visitas. Es normal en el trabajo o en clase; en casa, si no lo pusiste tú, puede ser adware."
+proxy.pac.title:
+  en: "Connections are configured by a proxy script"
+  it: "Le connessioni sono configurate da uno script proxy"
+  fr: "Les connexions sont configurées par un script proxy"
+  de: "Verbindungen werden durch ein Proxy-Skript gesteuert"
+  es: "Las conexiones están configuradas por un script de proxy"
+proxy.pac.detail:
+  en: "A script (PAC) decides which connections go through a proxy. Companies use it; adware uses it to read or alter what you browse, especially when the script is on an unknown website."
+  it: "Uno script (PAC) decide quali connessioni passano da un proxy. Lo usano le aziende; lo usano anche gli adware per leggere o modificare ciò che navighi, soprattutto se lo script è su un sito sconosciuto."
+  fr: "Un script (PAC) décide quelles connexions passent par un proxy. Les entreprises l'utilisent ; les adwares aussi, pour lire ou modifier votre navigation, surtout si le script est sur un site inconnu."
+  de: "Ein Skript (PAC) bestimmt, welche Verbindungen über einen Proxy laufen. Firmen nutzen das; Adware ebenso, um Ihr Surfen mitzulesen oder zu verändern, besonders wenn das Skript auf einer unbekannten Website liegt."
+  es: "Un script (PAC) decide qué conexiones pasan por un proxy. Lo usan las empresas; también el adware, para leer o alterar lo que navegas, sobre todo si el script está en un sitio desconocido."
+proxy.a_linux:
+  en: "If you didn't set it: Settings → Network → Network Proxy → Off (KDE: System Settings → Network → Proxy → No proxy) and check the http_proxy variables in ~/.profile and /etc/environment."
+  it: "Se non l'hai impostato tu: Impostazioni → Rete → Proxy di rete → Disattivato (KDE: Impostazioni di sistema → Rete → Proxy → Nessun proxy) e controlla le variabili http_proxy in ~/.profile e /etc/environment."
+  fr: "Si vous ne l'avez pas défini : Paramètres → Réseau → Proxy réseau → Désactivé (KDE : Configuration du système → Réseau → Proxy → Aucun) et vérifiez les variables http_proxy dans ~/.profile et /etc/environment."
+  de: "Wenn nicht von Ihnen eingestellt: Einstellungen → Netzwerk → Netzwerk-Proxy → Aus (KDE: Systemeinstellungen → Netzwerk → Proxy → Kein Proxy) und die http_proxy-Variablen in ~/.profile und /etc/environment prüfen."
+  es: "Si no lo pusiste tú: Configuración → Red → Proxy de red → Desactivado (KDE: Preferencias del sistema → Red → Proxy → Sin proxy) y revisa las variables http_proxy en ~/.profile y /etc/environment."
+proxy.a_win:
+  en: "If you didn't set it: Settings → Network & internet → Proxy → turn off «Use a proxy server» and «Use setup script», then run an antivirus scan."
+  it: "Se non l'hai impostato tu: Impostazioni → Rete e Internet → Proxy → disattiva «Usa un server proxy» e «Usa script di installazione», poi fai una scansione antivirus."
+  fr: "Si vous ne l'avez pas défini : Paramètres → Réseau et Internet → Proxy → désactivez «Utiliser un serveur proxy» et «Utiliser un script d'installation», puis lancez une analyse antivirus."
+  de: "Wenn nicht von Ihnen eingestellt: Einstellungen → Netzwerk und Internet → Proxy → «Proxyserver verwenden» und «Setupskript verwenden» ausschalten, dann einen Virenscan starten."
+  es: "Si no lo pusiste tú: Configuración → Red e Internet → Proxy → desactiva «Usar un servidor proxy» y «Usar script de configuración», y haz un análisis antivirus."
+proxy.a_mac:
+  en: "If you didn't set it: System Settings → Network → (your connection) → Details → Proxies → turn everything off."
+  it: "Se non l'hai impostato tu: Impostazioni di Sistema → Rete → (la tua connessione) → Dettagli → Proxy → disattiva tutto."
+  fr: "Si vous ne l'avez pas défini : Réglages Système → Réseau → (votre connexion) → Détails → Proxys → tout désactiver."
+  de: "Wenn nicht von Ihnen eingestellt: Systemeinstellungen → Netzwerk → (Ihre Verbindung) → Details → Proxys → alles ausschalten."
+  es: "Si no lo pusiste tú: Ajustes del Sistema → Red → (tu conexión) → Detalles → Proxies → desactiva todo."
+
+# --- Certificati ------------------------------------------------------------
+certs.ok:
+  en: "No root certificate added to the system"
+  it: "Nessun certificato radice aggiunto al sistema"
+  fr: "Aucun certificat racine ajouté au système"
+  de: "Kein Stammzertifikat zum System hinzugefügt"
+  es: "Ningún certificado raíz añadido al sistema"
+certs.added.title:
+  en: "%{n} root certificates added by hand or by a program"
+  it: "%{n} certificati radice aggiunti a mano o da un programma"
+  fr: "%{n} certificats racine ajoutés à la main ou par un programme"
+  de: "%{n} Stammzertifikate manuell oder von einem Programm hinzugefügt"
+  es: "%{n} certificados raíz añadidos a mano o por un programa"
+certs.added.title.one:
+  en: "1 root certificate added by hand or by a program"
+  it: "1 certificato radice aggiunto a mano o da un programma"
+  fr: "1 certificat racine ajouté à la main ou par un programme"
+  de: "1 Stammzertifikat manuell oder von einem Programm hinzugefügt"
+  es: "1 certificado raíz añadido a mano o por un programa"
+certs.added.detail:
+  en: "A root certificate lets its owner create «valid» certificates for any site and read encrypted connections. Company networks, antivirus and development tools add them; if you don't recognize one, remove it."
+  it: "Un certificato radice permette a chi lo possiede di creare certificati «validi» per qualsiasi sito e leggere le connessioni cifrate. Li aggiungono reti aziendali, antivirus e strumenti di sviluppo; se non ne riconosci uno, toglilo."
+  fr: "Un certificat racine permet à son détenteur de créer des certificats «valides» pour n'importe quel site et de lire les connexions chiffrées. Réseaux d'entreprise, antivirus et outils de développement en ajoutent ; si vous n'en reconnaissez pas un, supprimez-le."
+  de: "Ein Stammzertifikat erlaubt seinem Besitzer, «gültige» Zertifikate für jede Website zu erstellen und verschlüsselte Verbindungen mitzulesen. Firmennetze, Virenschutz und Entwicklerwerkzeuge fügen welche hinzu; ein unbekanntes sollten Sie entfernen."
+  es: "Un certificado raíz permite a su dueño crear certificados «válidos» para cualquier sitio y leer conexiones cifradas. Los añaden redes de empresa, antivirus y herramientas de desarrollo; si no reconoces alguno, quítalo."
+certs.mitm.detail:
+  en: "At least one belongs to a tool that intercepts encrypted traffic (mitmproxy, Fiddler, Charles, Burp…). Fine while you use it for development or testing; remove it when you're done, otherwise whoever has its key can read your connections."
+  it: "Almeno uno appartiene a uno strumento che intercetta il traffico cifrato (mitmproxy, Fiddler, Charles, Burp…). Va bene mentre lo usi per sviluppo o test; toglilo quando hai finito, altrimenti chi ha la sua chiave può leggere le tue connessioni."
+  fr: "Au moins un appartient à un outil qui intercepte le trafic chiffré (mitmproxy, Fiddler, Charles, Burp…). C'est acceptable pendant le développement ou des tests ; supprimez-le ensuite, sinon quiconque possède sa clé peut lire vos connexions."
+  de: "Mindestens eines gehört zu einem Werkzeug, das verschlüsselten Verkehr mitliest (mitmproxy, Fiddler, Charles, Burp …). In Ordnung während Entwicklung oder Tests; danach entfernen, sonst kann jeder mit dem Schlüssel Ihre Verbindungen lesen."
+  es: "Al menos uno pertenece a una herramienta que intercepta el tráfico cifrado (mitmproxy, Fiddler, Charles, Burp…). Vale mientras lo usas para desarrollo o pruebas; quítalo al terminar, si no quien tenga su clave puede leer tus conexiones."
+certs.bad.title:
+  en: "A known dangerous root certificate is installed"
+  it: "È installato un certificato radice noto per essere pericoloso"
+  fr: "Un certificat racine connu pour être dangereux est installé"
+  de: "Ein bekannt gefährliches Stammzertifikat ist installiert"
+  es: "Hay instalado un certificado raíz conocido por ser peligroso"
+certs.bad.detail:
+  en: "Certificates like Superfish or eDellRoot were installed by adware or by mistake and let anyone impersonate any website. Remove them right away."
+  it: "Certificati come Superfish o eDellRoot sono stati installati da adware o per errore e permettono a chiunque di fingersi qualsiasi sito. Toglili subito."
+  fr: "Des certificats comme Superfish ou eDellRoot ont été installés par des adwares ou par erreur et permettent à n'importe qui d'usurper n'importe quel site. Supprimez-les immédiatement."
+  de: "Zertifikate wie Superfish oder eDellRoot wurden von Adware oder versehentlich installiert und erlauben jedem, sich als beliebige Website auszugeben. Sofort entfernen."
+  es: "Certificados como Superfish o eDellRoot los instaló adware o un error y permiten a cualquiera suplantar cualquier sitio. Quítalos enseguida."
+certs.a_linux:
+  en: "Delete the file you don't recognize from /usr/local/share/ca-certificates (or /etc/pki/ca-trust/source/anchors) and run sudo update-ca-certificates (or sudo update-ca-trust)."
+  it: "Elimina il file che non riconosci da /usr/local/share/ca-certificates (o /etc/pki/ca-trust/source/anchors) ed esegui sudo update-ca-certificates (o sudo update-ca-trust)."
+  fr: "Supprimez le fichier inconnu de /usr/local/share/ca-certificates (ou /etc/pki/ca-trust/source/anchors) et exécutez sudo update-ca-certificates (ou sudo update-ca-trust)."
+  de: "Unbekannte Datei aus /usr/local/share/ca-certificates (oder /etc/pki/ca-trust/source/anchors) löschen und sudo update-ca-certificates (oder sudo update-ca-trust) ausführen."
+  es: "Borra el archivo que no reconozcas de /usr/local/share/ca-certificates (o /etc/pki/ca-trust/source/anchors) y ejecuta sudo update-ca-certificates (o sudo update-ca-trust)."
+certs.a_win:
+  en: "Press Win+R, type certmgr.msc, open «Trusted Root Certification Authorities» → Certificates and delete the one you don't recognize."
+  it: "Premi Win+R, scrivi certmgr.msc, apri «Autorità di certificazione radice attendibili» → Certificati ed elimina quello che non riconosci."
+  fr: "Appuyez sur Win+R, tapez certmgr.msc, ouvrez «Autorités de certification racines de confiance» → Certificats et supprimez celui que vous ne reconnaissez pas."
+  de: "Win+R drücken, certmgr.msc eingeben, «Vertrauenswürdige Stammzertifizierungsstellen» → Zertifikate öffnen und das unbekannte löschen."
+  es: "Pulsa Win+R, escribe certmgr.msc, abre «Entidades de certificación raíz de confianza» → Certificados y borra el que no reconozcas."
+certs.a_mac:
+  en: "Open Keychain Access, look for the certificate under «login» and «System», and delete it (or set it to «Never Trust»)."
+  it: "Apri Accesso portachiavi, cerca il certificato in «login» e «Sistema» ed eliminalo (o impostalo su «Non fidarti mai»)."
+  fr: "Ouvrez Trousseaux d'accès, cherchez le certificat dans «session» et «Système» et supprimez-le (ou réglez-le sur «Ne jamais faire confiance»)."
+  de: "Schlüsselbundverwaltung öffnen, das Zertifikat unter «Anmeldung» und «System» suchen und löschen (oder auf «Nie vertrauen» setzen)."
+  es: "Abre Acceso a Llaveros, busca el certificado en «inicio de sesión» y «Sistema» y bórralo (o ponlo en «No confiar nunca»)."
+
+# --- Porte e Docker ---------------------------------------------------------
+ports.unknown:
+  en: "unknown service"
+  it: "servizio sconosciuto"
+  fr: "service inconnu"
+  de: "unbekannter Dienst"
+  es: "servicio desconocido"
+ports.list.title:
+  en: "%{n} services can be reached by other devices on the network"
+  it: "%{n} servizi sono raggiungibili dagli altri dispositivi della rete"
+  fr: "%{n} services sont accessibles par les autres appareils du réseau"
+  de: "%{n} Dienste sind für andere Geräte im Netzwerk erreichbar"
+  es: "%{n} servicios son accesibles desde otros dispositivos de la red"
+ports.list.title.one:
+  en: "1 service can be reached by other devices on the network"
+  it: "1 servizio è raggiungibile dagli altri dispositivi della rete"
+  fr: "1 service est accessible par les autres appareils du réseau"
+  de: "1 Dienst ist für andere Geräte im Netzwerk erreichbar"
+  es: "1 servicio es accesible desde otros dispositivos de la red"
+ports.list.detail:
+  en: "Programs listening on all network interfaces: anyone on the same Wi-Fi (at home, in a hotel or a café) can try to connect. Check that you know them all."
+  it: "Programmi in ascolto su tutte le interfacce di rete: chiunque sia sulla stessa Wi-Fi (a casa, in albergo o al bar) può provare a collegarsi. Controlla di conoscerli tutti."
+  fr: "Programmes à l'écoute sur toutes les interfaces réseau : toute personne sur le même Wi-Fi (maison, hôtel, café) peut tenter de s'y connecter. Vérifiez que vous les connaissez tous."
+  de: "Programme, die auf allen Netzwerkschnittstellen lauschen: Jeder im selben WLAN (zu Hause, im Hotel, im Café) kann eine Verbindung versuchen. Prüfen Sie, ob Sie alle kennen."
+  es: "Programas escuchando en todas las interfaces de red: cualquiera en la misma Wi-Fi (en casa, en un hotel o en un bar) puede intentar conectarse. Comprueba que los conoces todos."
+ports.list.a_linux:
+  en: "See which program uses each port with: sudo ss -tlnp"
+  it: "Per vedere quale programma usa ogni porta: sudo ss -tlnp"
+  fr: "Pour voir quel programme utilise chaque port : sudo ss -tlnp"
+  de: "Welches Programm welchen Port nutzt, zeigt: sudo ss -tlnp"
+  es: "Para ver qué programa usa cada puerto: sudo ss -tlnp"
+ports.list.a_mac:
+  en: "See which program uses each port with: sudo lsof -iTCP -sTCP:LISTEN -n -P"
+  it: "Per vedere quale programma usa ogni porta: sudo lsof -iTCP -sTCP:LISTEN -n -P"
+  fr: "Pour voir quel programme utilise chaque port : sudo lsof -iTCP -sTCP:LISTEN -n -P"
+  de: "Welches Programm welchen Port nutzt, zeigt: sudo lsof -iTCP -sTCP:LISTEN -n -P"
+  es: "Para ver qué programa usa cada puerto: sudo lsof -iTCP -sTCP:LISTEN -n -P"
+ports.list.a_win:
+  en: "See which program uses each port: open PowerShell and run Get-NetTCPConnection -State Listen | Select LocalPort, OwningProcess, then look up the process number in Task Manager → Details."
+  it: "Per vedere quale programma usa ogni porta: apri PowerShell ed esegui Get-NetTCPConnection -State Listen | Select LocalPort, OwningProcess, poi cerca il numero del processo in Gestione attività → Dettagli."
+  fr: "Pour voir quel programme utilise chaque port : ouvrez PowerShell et exécutez Get-NetTCPConnection -State Listen | Select LocalPort, OwningProcess, puis cherchez le numéro du processus dans le Gestionnaire des tâches → Détails."
+  de: "Welches Programm welchen Port nutzt: PowerShell öffnen, Get-NetTCPConnection -State Listen | Select LocalPort, OwningProcess ausführen und die Prozessnummer im Task-Manager → Details suchen."
+  es: "Para ver qué programa usa cada puerto: abre PowerShell, ejecuta Get-NetTCPConnection -State Listen | Select LocalPort, OwningProcess y busca el número del proceso en el Administrador de tareas → Detalles."
+docker.title:
+  en: "%{n} Docker ports open to the whole network"
+  it: "%{n} porte Docker aperte verso tutta la rete"
+  fr: "%{n} ports Docker ouverts à tout le réseau"
+  de: "%{n} Docker-Ports für das ganze Netzwerk offen"
+  es: "%{n} puertos de Docker abiertos a toda la red"
+docker.title.one:
+  en: "1 Docker port open to the whole network"
+  it: "1 porta Docker aperta verso tutta la rete"
+  fr: "1 port Docker ouvert à tout le réseau"
+  de: "1 Docker-Port für das ganze Netzwerk offen"
+  es: "1 puerto de Docker abierto a toda la red"
+docker.detail:
+  en: "These container ports are published on all interfaces: other devices on the network can reach them."
+  it: "Queste porte dei container sono pubblicate su tutte le interfacce: gli altri dispositivi della rete possono raggiungerle."
+  fr: "Ces ports de conteneurs sont publiés sur toutes les interfaces : les autres appareils du réseau peuvent les atteindre."
+  de: "Diese Container-Ports sind auf allen Schnittstellen veröffentlicht: Andere Geräte im Netzwerk erreichen sie."
+  es: "Estos puertos de contenedores están publicados en todas las interfaces: otros dispositivos de la red pueden alcanzarlos."
+docker.detail_fw:
+  en: "Docker writes its own firewall rules: these ports are reachable from the whole network even though your firewall (ufw or firewalld) seems to block them."
+  it: "Docker scrive regole proprie nel firewall: queste porte sono raggiungibili da tutta la rete anche se il tuo firewall (ufw o firewalld) sembra bloccarle."
+  fr: "Docker écrit ses propres règles de pare-feu : ces ports sont accessibles depuis tout le réseau même si votre pare-feu (ufw ou firewalld) semble les bloquer."
+  de: "Docker schreibt eigene Firewall-Regeln: Diese Ports sind aus dem ganzen Netzwerk erreichbar, obwohl Ihre Firewall (ufw oder firewalld) sie scheinbar blockiert."
+  es: "Docker escribe sus propias reglas de cortafuegos: estos puertos son accesibles desde toda la red aunque tu cortafuegos (ufw o firewalld) parezca bloquearlos."
+docker.a1:
+  en: "If the service is only for you, publish it on this computer only: -p 127.0.0.1:8080:80 (or «127.0.0.1:8080:80» in compose.yaml)."
+  it: "Se il servizio serve solo a te, pubblicalo solo su questo computer: -p 127.0.0.1:8080:80 (o «127.0.0.1:8080:80» in compose.yaml)."
+  fr: "Si le service ne sert qu'à vous, publiez-le seulement sur cet ordinateur : -p 127.0.0.1:8080:80 (ou «127.0.0.1:8080:80» dans compose.yaml)."
+  de: "Wenn der Dienst nur für Sie ist, nur auf diesem Computer veröffentlichen: -p 127.0.0.1:8080:80 (oder «127.0.0.1:8080:80» in compose.yaml)."
+  es: "Si el servicio es solo para ti, publícalo solo en este equipo: -p 127.0.0.1:8080:80 (o «127.0.0.1:8080:80» en compose.yaml)."
+docker.a2:
+  en: "To filter them with the firewall, add the rules to the DOCKER-USER chain (or use ufw-docker)."
+  it: "Per filtrarle con il firewall aggiungi le regole alla catena DOCKER-USER (o usa ufw-docker)."
+  fr: "Pour les filtrer avec le pare-feu, ajoutez les règles à la chaîne DOCKER-USER (ou utilisez ufw-docker)."
+  de: "Um sie per Firewall zu filtern, Regeln in der Kette DOCKER-USER anlegen (oder ufw-docker nutzen)."
+  es: "Para filtrarlos con el cortafuegos, añade las reglas a la cadena DOCKER-USER (o usa ufw-docker)."
+
+# --- Firmware ---------------------------------------------------------------
+linux.fw.ok:
+  en: "Firmware up to date (fwupd)"
+  it: "Firmware aggiornato (fwupd)"
+  fr: "Micrologiciel à jour (fwupd)"
+  de: "Firmware aktuell (fwupd)"
+  es: "Firmware actualizado (fwupd)"
+linux.fw.title:
+  en: "%{n} firmware updates available"
+  it: "%{n} aggiornamenti del firmware disponibili"
+  fr: "%{n} mises à jour du micrologiciel disponibles"
+  de: "%{n} Firmware-Updates verfügbar"
+  es: "%{n} actualizaciones de firmware disponibles"
+linux.fw.title.one:
+  en: "1 firmware update available"
+  it: "1 aggiornamento del firmware disponibile"
+  fr: "1 mise à jour du micrologiciel disponible"
+  de: "1 Firmware-Update verfügbar"
+  es: "1 actualización de firmware disponible"
+linux.fw.a1:
+  en: "Install them from GNOME Software / KDE Discover (Updates section) or with: fwupdmgr update"
+  it: "Installali da GNOME Software / KDE Discover (sezione Aggiornamenti) oppure con: fwupdmgr update"
+  fr: "Installez-les depuis GNOME Logiciels / KDE Discover (section Mises à jour) ou avec : fwupdmgr update"
+  de: "Über GNOME Software / KDE Discover (Bereich Aktualisierungen) installieren oder mit: fwupdmgr update"
+  es: "Instálalas desde GNOME Software / KDE Discover (sección Actualizaciones) o con: fwupdmgr update"
+linux.fw.a2:
+  en: "Keep the laptop plugged in during the update and don't turn it off: the computer may restart to apply it."
+  it: "Durante l'aggiornamento tieni il portatile collegato alla corrente e non spegnerlo: il computer potrebbe riavviarsi per applicarlo."
+  fr: "Pendant la mise à jour, gardez le portable branché et ne l'éteignez pas : l'ordinateur peut redémarrer pour l'appliquer."
+  de: "Während des Updates den Laptop am Strom lassen und nicht ausschalten: Der Computer kann zum Anwenden neu starten."
+  es: "Durante la actualización deja el portátil enchufado y no lo apagues: el equipo puede reiniciarse para aplicarla."
+startup.task:
+  en: "Scheduled task: %{name}"
+  it: "Operazione pianificata: %{name}"
+  fr: "Tâche planifiée : %{name}"
+  de: "Geplante Aufgabe: %{name}"
+  es: "Tarea programada: %{name}"

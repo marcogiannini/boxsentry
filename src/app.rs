@@ -1,7 +1,9 @@
 //! Interfaccia grafica di BoxSentry (egui).
 
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, AtomicUsize, Ordering};
 use std::sync::mpsc::{Receiver, Sender, channel};
 use std::thread;
 
@@ -10,9 +12,11 @@ use zeroize::Zeroizing;
 
 use crate::checks;
 use crate::config::{Config, DISCLAIMER_VERSION, Theme};
+use crate::history;
 use crate::i18n;
 use crate::model::{Category, Finding, Severity, score};
 use crate::report;
+use crate::schedule::{self, Freq};
 use crate::style::{self, card, pal, pill, primary_button, weak};
 use crate::tr;
 use crate::updater::{self, InstallKind, Progress, Release, Restart};
@@ -71,7 +75,9 @@ enum Tab {
 #[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
 enum Job {
     System,
+    Access,
     Browser,
+    Privacy,
     Network,
     Email,
     Phone,
@@ -79,30 +85,48 @@ enum Job {
     /// Controllo di un indirizzo email sospetto ricevuto: non riguarda la sicurezza
     /// del computer, quindi non conta nel punteggio né nel report.
     Sender,
+    /// Controllo SPF/DKIM/DMARC di un dominio: come sopra, non conta nel punteggio.
+    Domain,
 }
 
 impl Job {
     fn category(self) -> Category {
         match self {
             Job::System => Category::System,
+            Job::Access => Category::Access,
             Job::Browser => Category::Browser,
+            Job::Privacy => Category::Privacy,
             Job::Network => Category::Network,
-            Job::Email | Job::Phone | Job::Password | Job::Sender => Category::Leaks,
+            Job::Email | Job::Phone | Job::Password | Job::Sender | Job::Domain => Category::Leaks,
         }
     }
 
     /// Il risultato conta nel punteggio, nei contatori e nel report.
     fn scored(self) -> bool {
-        self != Job::Sender
+        !matches!(self, Job::Sender | Job::Domain)
+    }
+
+    /// Scansione della sezione indicata (per le sezioni del computer).
+    fn for_category(c: Category) -> Option<Job> {
+        match c {
+            Category::System => Some(Job::System),
+            Category::Access => Some(Job::Access),
+            Category::Browser => Some(Job::Browser),
+            Category::Privacy => Some(Job::Privacy),
+            Category::Network => Some(Job::Network),
+            Category::Leaks => None,
+        }
     }
 }
 
-const SCAN_JOBS: [Job; 3] = [Job::System, Job::Browser, Job::Network];
+const SCAN_JOBS: [Job; 5] = [Job::System, Job::Access, Job::Browser, Job::Privacy, Job::Network];
 
 fn cat_icon(c: Category) -> &'static str {
     match c {
         Category::System => "💻",
+        Category::Access => "🔐",
         Category::Browser => "🌐",
+        Category::Privacy => "👁",
         Category::Network => "📡",
         Category::Leaks => "🔑",
     }
@@ -111,7 +135,9 @@ fn cat_icon(c: Category) -> &'static str {
 fn cat_description(c: Category) -> String {
     match c {
         Category::System => tr!("ui.section.system"),
+        Category::Access => tr!("ui.section.access"),
         Category::Browser => tr!("ui.section.browser"),
+        Category::Privacy => tr!("ui.section.privacy"),
         Category::Network => tr!("ui.section.network"),
         Category::Leaks => tr!("ui.leaks.intro"),
     }
@@ -158,6 +184,7 @@ pub struct BoxSentryApp {
     email: String,
     phone: String,
     sender: String,
+    domain: String,
     password: Zeroizing<String>,
     key_input: Zeroizing<String>,
     status: Option<(bool, String)>,
@@ -173,6 +200,25 @@ pub struct BoxSentryApp {
     update_rx: Receiver<UpdateMsg>,
     install_kind: InstallKind,
     speed: Arc<std::sync::Mutex<SpeedState>>,
+    /// Storico delle scansioni complete.
+    history: Vec<history::Entry>,
+    /// È in corso una scansione completa: alla fine va salvata nello storico.
+    full_pending: bool,
+    photos: Arc<std::sync::Mutex<PhotoState>>,
+    photo_progress: Arc<AtomicUsize>,
+    photo_cancel: Arc<AtomicBool>,
+    photo_folder: Option<PathBuf>,
+    photo_confirm: bool,
+}
+
+/// Stato della ricerca delle foto con la posizione.
+#[derive(Clone)]
+enum PhotoState {
+    Idle,
+    Scanning,
+    Done(checks::photos::ScanResult),
+    Removing(usize),
+    Removed { ok: usize, failed: Vec<String> },
 }
 
 /// Stato della misura della velocità (fatta in un thread a parte).
@@ -206,6 +252,7 @@ impl BoxSentryApp {
             email: String::new(),
             phone: String::new(),
             sender: String::new(),
+            domain: String::new(),
             password: Zeroizing::new(String::new()),
             key_input,
             status: None,
@@ -221,6 +268,13 @@ impl BoxSentryApp {
             update_rx,
             install_kind: updater::install_kind(),
             speed: Arc::new(std::sync::Mutex::new(SpeedState::Idle)),
+            history: history::load(),
+            full_pending: false,
+            photos: Arc::new(std::sync::Mutex::new(PhotoState::Idle)),
+            photo_progress: Arc::default(),
+            photo_cancel: Arc::default(),
+            photo_folder: checks::photos::default_folder(),
+            photo_confirm: false,
         };
         if check_updates {
             app.check_updates(&cc.egui_ctx);
@@ -277,18 +331,22 @@ impl BoxSentryApp {
         let email = self.email.clone();
         let phone = self.phone.clone();
         let sender = self.sender.clone();
+        let domain = self.domain.clone();
         let key = self.config.leakcheck_key.clone();
         // La password viene spostata (non copiata) nel thread e azzerata dopo il controllo.
         let password = if job == Job::Password { Zeroizing::new(std::mem::take(&mut *self.password)) } else { Zeroizing::new(String::new()) };
         thread::spawn(move || {
             let res = match job {
                 Job::System => checks::system::scan(),
+                Job::Access => checks::access::scan(),
                 Job::Browser => checks::browser::scan(),
+                Job::Privacy => checks::privacy::scan(),
                 Job::Network => checks::network::scan(),
                 Job::Email => checks::leaks::check_email(&email),
                 Job::Phone => checks::leaks::check_phone(&phone, &key),
                 Job::Password => checks::leaks::check_password(password),
                 Job::Sender => checks::sender::check(&sender),
+                Job::Domain => checks::domain::check(&domain),
             };
             let _ = tx.send((job, res));
             ctx.request_repaint();
@@ -296,9 +354,74 @@ impl BoxSentryApp {
     }
 
     fn start_full_scan(&mut self, ctx: &egui::Context) {
+        self.full_pending = true;
         for job in SCAN_JOBS {
             self.start(job, ctx);
         }
+    }
+
+    /// Salva nello storico la scansione completa appena finita (solo le aree del computer,
+    /// come la scansione automatica, così i punteggi sono confrontabili).
+    fn save_history(&mut self) {
+        let list: Vec<&Finding> = self.results.iter().filter(|(j, _)| SCAN_JOBS.contains(j)).flat_map(|(_, f)| f.iter()).collect();
+        if list.is_empty() {
+            return;
+        }
+        history::append(history::Entry::from_findings(&list, false));
+        self.history = history::load();
+    }
+
+    fn set_auto_scan(&mut self, freq: Freq) {
+        match schedule::apply(freq) {
+            Ok(()) => {
+                self.config.auto_scan = freq.as_str().to_string();
+                self.config.save();
+                self.status = Some((true, tr!(if freq == Freq::Off { "auto.disabled" } else { "auto.enabled" })));
+            }
+            Err(e) => self.status = Some((false, tr!("auto.error", error = e))),
+        }
+    }
+
+    fn start_photo_scan(&mut self, ctx: &egui::Context) {
+        let Some(folder) = self.photo_folder.clone() else { return };
+        if let Ok(mut s) = self.photos.lock() {
+            *s = PhotoState::Scanning;
+        }
+        self.photo_confirm = false;
+        self.photo_progress.store(0, Ordering::Relaxed);
+        self.photo_cancel.store(false, Ordering::Relaxed);
+        let (state, progress, cancel, ctx) = (self.photos.clone(), self.photo_progress.clone(), self.photo_cancel.clone(), ctx.clone());
+        thread::spawn(move || {
+            let res = checks::photos::scan(&folder, progress, cancel);
+            if let Ok(mut s) = state.lock() {
+                *s = PhotoState::Done(res);
+            }
+            ctx.request_repaint();
+        });
+    }
+
+    fn start_photo_removal(&mut self, list: Vec<checks::photos::PhotoGps>, ctx: &egui::Context) {
+        self.photo_confirm = false;
+        if let Ok(mut s) = self.photos.lock() {
+            *s = PhotoState::Removing(list.len());
+        }
+        self.photo_progress.store(0, Ordering::Relaxed);
+        let (state, progress, ctx) = (self.photos.clone(), self.photo_progress.clone(), ctx.clone());
+        thread::spawn(move || {
+            let (mut ok, mut failed) = (0, Vec::new());
+            for (i, ph) in list.iter().enumerate() {
+                match checks::photos::remove_gps(&ph.path) {
+                    Ok(true) => ok += 1,
+                    Ok(false) => failed.push(ph.path.display().to_string()),
+                    Err(e) => failed.push(format!("{} ({e})", ph.path.display())),
+                }
+                progress.store(i + 1, Ordering::Relaxed);
+            }
+            if let Ok(mut s) = state.lock() {
+                *s = PhotoState::Removed { ok, failed };
+            }
+            ctx.request_repaint();
+        });
     }
 
     fn findings(&self, cat: Category) -> Vec<&Finding> {
@@ -444,6 +567,10 @@ impl eframe::App for BoxSentryApp {
         }
         if was_busy && !self.scan_busy() {
             self.last_scan = Some(chrono::Local::now().format("%H:%M").to_string());
+            if self.full_pending {
+                self.full_pending = false;
+                self.save_history();
+            }
         }
         while let Ok(msg) = self.update_rx.try_recv() {
             match msg {
@@ -454,7 +581,8 @@ impl eframe::App for BoxSentryApp {
                 UpdateMsg::Installed(Err(e)) => self.update = UpdateState::Failed(e),
             }
         }
-        if !self.running.is_empty() || matches!(self.update, UpdateState::Installing(..)) {
+        let photos_busy = self.photos.lock().is_ok_and(|s| matches!(*s, PhotoState::Scanning | PhotoState::Removing(_)));
+        if !self.running.is_empty() || photos_busy || matches!(self.update, UpdateState::Installing(..)) {
             ctx.request_repaint_after(std::time::Duration::from_millis(150));
         }
         self.disclaimer(&ctx);
@@ -544,7 +672,9 @@ impl BoxSentryApp {
             ui.add_space(4.0);
             ui.label(RichText::new(format!("v{}", updater::current_version())).size(12.0).color(p.weak));
             let logo = self.logo(ui).clone();
-            if let Some(r) = image(ui, &logo, 180.0) {
+            // Con la finestra bassa il logo lascerebbe poco spazio alle voci del menu.
+            let room = ui.available_height() > 120.0;
+            if let Some(r) = image(ui, &if room { logo } else { None }, 180.0) {
                 let r = r.interact(egui::Sense::click()).on_hover_cursor(egui::CursorIcon::PointingHand);
                 if r.on_hover_text("www.marcosbox.com").clicked() {
                     crate::util::open_path("https://www.marcosbox.com");
@@ -658,11 +788,10 @@ impl BoxSentryApp {
                 (*c, s, col)
             })
             .collect();
-        // Quattro schede in fila se c'è spazio, altrimenti due per riga. Il testo di stato ha
+        // Sei aree: tre schede per riga se c'è spazio, altrimenti due. Il testo di stato ha
         // sempre spazio per due righe, così le schede restano alte uguali.
-        let ncols = if ui.available_width() >= 1040.0 { 4 } else { 2 };
-        // Con quattro colonne le schede sono strette e il testo può arrivare a tre righe.
-        let lines = if ncols == 4 { 3.0 } else { 2.0 };
+        let ncols = if ui.available_width() >= 900.0 { 3 } else { 2 };
+        let lines = 2.0;
         let status_h = ui.text_style_height(&egui::TextStyle::Body) * lines + 2.0;
         ui.columns(ncols, |cols| {
             for (i, (cat, status, color)) in cats.iter().enumerate() {
@@ -703,6 +832,10 @@ impl BoxSentryApp {
         if let Some(c) = go {
             self.tab = Tab::Section(c);
         }
+        if !busy {
+            ui.add_space(4.0);
+            self.history_card(ui);
+        }
 
         // Priorità.
         let problems: Vec<&Finding> = all.iter().filter(|f| f.severity >= Severity::Warning).take(5).collect();
@@ -737,11 +870,7 @@ impl BoxSentryApp {
     }
 
     fn section(&mut self, ui: &mut egui::Ui, cat: Category, ctx: &egui::Context) {
-        let job = match cat {
-            Category::System => Job::System,
-            Category::Browser => Job::Browser,
-            _ => Job::Network,
-        };
+        let Some(job) = Job::for_category(cat) else { return };
         self.section_header(ui, cat);
         let running = self.running.contains(&job);
         let has = self.results.contains_key(&job);
@@ -759,6 +888,9 @@ impl BoxSentryApp {
         if cat == Category::Network {
             self.connection_cards(ui, ctx);
         }
+        if cat == Category::Privacy {
+            self.photos_card(ui, ctx);
+        }
         let list: Vec<Finding> = self.findings(cat).into_iter().cloned().collect();
         let refs: Vec<&Finding> = list.iter().collect();
         if refs.is_empty() && !running {
@@ -767,6 +899,190 @@ impl BoxSentryApp {
         let mut status = self.status.take();
         findings_list(ui, &refs, &format!("{job:?}"), &mut status);
         self.status = status;
+    }
+
+    /// Andamento: confronto con la scansione precedente e grafico dei punteggi.
+    fn history_card(&mut self, ui: &mut egui::Ui) {
+        let Some(last) = self.history.last().cloned() else { return };
+        let p = pal(ui);
+        card(ui, None, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("📈").size(22.0));
+                ui.label(RichText::new(tr!("history.trend")).strong().size(17.0));
+            });
+            let prev = self.history.len().checked_sub(2).and_then(|i| self.history.get(i)).cloned();
+            let Some(prev) = prev else {
+                weak(ui, tr!("history.first", date = last.date_local(), score = last.score));
+                return;
+            };
+            let delta = last.score as i64 - prev.score as i64;
+            let (text, color) = match delta {
+                d if d > 0 => (tr!("history.better", n = d), p.ok),
+                d if d < 0 => (tr!("history.worse", n = -d), p.crit),
+                _ => (tr!("history.same"), p.weak),
+            };
+            ui.horizontal_wrapped(|ui| {
+                ui.label(tr!("history.compare", date = prev.date_local()));
+                ui.label(RichText::new(text).strong().color(color));
+            });
+            // Grafico dei punteggi delle ultime scansioni.
+            let scores: Vec<u32> = self.history.iter().rev().take(20).rev().map(|e| e.score).collect();
+            if scores.len() >= 2 {
+                let (rect, _) = ui.allocate_exact_size(Vec2::new(ui.available_width().min(520.0), 54.0), egui::Sense::hover());
+                let painter = ui.painter_at(rect);
+                painter.line_segment([rect.left_bottom(), rect.right_bottom()], Stroke::new(1.0, p.card_border));
+                let pts: Vec<egui::Pos2> = scores
+                    .iter()
+                    .enumerate()
+                    .map(|(i, s)| egui::pos2(rect.left() + rect.width() * i as f32 / (scores.len() - 1) as f32, rect.bottom() - 4.0 - (rect.height() - 8.0) * *s as f32 / 100.0))
+                    .collect();
+                painter.add(egui::Shape::line(pts.clone(), Stroke::new(2.0, p.accent)));
+                for pt in pts {
+                    painter.circle_filled(pt, 3.0, p.accent);
+                }
+            }
+            let (resolved, new) = history::diff(&prev, &last);
+            if !resolved.is_empty() || !new.is_empty() {
+                ui.horizontal_wrapped(|ui| {
+                    if !resolved.is_empty() {
+                        pill(ui, &tr!(crate::i18n::plural("history.resolved", resolved.len()), n = resolved.len()), p.ok);
+                    }
+                    if !new.is_empty() {
+                        pill(ui, &tr!(crate::i18n::plural("history.new", new.len()), n = new.len()), p.warn);
+                    }
+                });
+                egui::CollapsingHeader::new(tr!("history.details")).id_salt("history_details").show(ui, |ui| {
+                    for r in &resolved {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new("✓").color(p.ok));
+                            ui.label(r);
+                        });
+                    }
+                    for n in &new {
+                        ui.horizontal_wrapped(|ui| {
+                            ui.label(RichText::new("＋").color(p.warn));
+                            ui.label(n);
+                        });
+                    }
+                });
+            }
+        });
+        ui.add_space(14.0);
+    }
+
+    /// Scheda "Foto con la posizione" nella sezione Privacy.
+    fn photos_card(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        let p = pal(ui);
+        let state = self.photos.lock().map(|s| s.clone()).unwrap_or(PhotoState::Idle);
+        let mut scan = false;
+        let mut remove: Option<Vec<checks::photos::PhotoGps>> = None;
+        card(ui, None, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("📍").size(24.0));
+                ui.label(RichText::new(tr!("photos.title")).strong().size(17.0));
+                info_tip(ui, "photos_info", tr!("photos.note"));
+            });
+            info_tip_text(ui, "photos_info");
+            weak(ui, tr!("photos.desc"));
+            ui.add_space(6.0);
+            let idle = !matches!(state, PhotoState::Scanning | PhotoState::Removing(_));
+            ui.horizontal_wrapped(|ui| {
+                let folder = self.photo_folder.as_ref().map(|f| f.display().to_string()).unwrap_or_else(|| "-".into());
+                ui.label(tr!("photos.folder", path = folder));
+                if ui.add_enabled(idle, egui::Button::new(format!("📁  {}", tr!("photos.change")))).clicked()
+                    && let Some(dir) = rfd::FileDialog::new().set_title(tr!("photos.change")).pick_folder()
+                {
+                    self.photo_folder = Some(dir);
+                    if let Ok(mut s) = self.photos.lock() {
+                        *s = PhotoState::Idle;
+                    }
+                }
+            });
+            ui.add_space(6.0);
+            match &state {
+                PhotoState::Idle => {
+                    if primary_button(ui, &format!("🔍  {}", tr!("photos.search")), self.photo_folder.is_some()).clicked() {
+                        scan = true;
+                    }
+                }
+                PhotoState::Scanning => {
+                    ui.horizontal(|ui| {
+                        ui.add(egui::Spinner::new().color(p.accent));
+                        ui.label(tr!("photos.scanning", n = self.photo_progress.load(Ordering::Relaxed)));
+                        if ui.button(tr!("photos.stop")).clicked() {
+                            self.photo_cancel.store(true, Ordering::Relaxed);
+                        }
+                    });
+                }
+                PhotoState::Done(res) => {
+                    if res.found.is_empty() {
+                        ui.label(RichText::new(format!("✓  {}", tr!("photos.none", n = res.scanned))).strong().color(p.ok));
+                    } else {
+                        ui.label(RichText::new(tr!(crate::i18n::plural("photos.found", res.found.len()), n = res.found.len(), total = res.scanned)).strong().color(p.warn));
+                        let base = self.photo_folder.clone().unwrap_or_default();
+                        egui::CollapsingHeader::new(tr!("photos.list")).id_salt("photos_list").show(ui, |ui| {
+                            for ph in res.found.iter().take(300) {
+                                ui.horizontal_wrapped(|ui| {
+                                    let name = ph.path.strip_prefix(&base).unwrap_or(&ph.path).display().to_string();
+                                    ui.label(name);
+                                    let coords = format!("{:.4}, {:.4}", ph.lat, ph.lon);
+                                    ui.hyperlink_to(RichText::new(format!("🗺 {coords}")).color(p.weak), format!("https://www.openstreetmap.org/?mlat={:.5}&mlon={:.5}#map=16/{:.5}/{:.5}", ph.lat, ph.lon, ph.lat, ph.lon));
+                                });
+                            }
+                            if res.found.len() > 300 {
+                                weak(ui, format!("… (+{})", res.found.len() - 300));
+                            }
+                        });
+                        ui.add_space(6.0);
+                        if self.photo_confirm {
+                            ui.label(RichText::new(tr!("photos.confirm", n = res.found.len())).color(p.warn));
+                            ui.horizontal(|ui| {
+                                if ui.button(RichText::new(tr!("photos.confirm_yes")).strong()).clicked() {
+                                    remove = Some(res.found.clone());
+                                }
+                                if ui.button(tr!("photos.cancel")).clicked() {
+                                    self.photo_confirm = false;
+                                }
+                            });
+                        } else if primary_button(ui, &format!("🧹  {}", tr!("photos.remove", n = res.found.len())), true).clicked() {
+                            self.photo_confirm = true;
+                        }
+                    }
+                    if res.truncated {
+                        weak(ui, tr!("photos.truncated", n = res.scanned));
+                    }
+                    ui.add_space(4.0);
+                    if ui.button(format!("↻  {}", tr!("photos.again"))).clicked() {
+                        scan = true;
+                    }
+                }
+                PhotoState::Removing(total) => {
+                    ui.horizontal(|ui| {
+                        ui.add(egui::Spinner::new().color(p.accent));
+                        ui.label(tr!("photos.removing", n = self.photo_progress.load(Ordering::Relaxed), total = total));
+                    });
+                }
+                PhotoState::Removed { ok, failed } => {
+                    ui.label(RichText::new(format!("✓  {}", tr!("photos.removed", n = ok))).strong().color(p.ok));
+                    if !failed.is_empty() {
+                        ui.label(RichText::new(tr!("photos.failed", n = failed.len())).color(p.warn));
+                        for f in failed.iter().take(20) {
+                            weak(ui, format!("• {f}"));
+                        }
+                    }
+                    if ui.button(format!("↻  {}", tr!("photos.again"))).clicked() {
+                        scan = true;
+                    }
+                }
+            }
+        });
+        ui.add_space(12.0);
+        if scan {
+            self.start_photo_scan(ctx);
+        }
+        if let Some(list) = remove {
+            self.start_photo_removal(list, ctx);
+        }
     }
 
     /// Schede "La tua connessione" e "Velocità della connessione" nella sezione Rete.
@@ -1049,6 +1365,31 @@ impl BoxSentryApp {
         });
     }
 
+    fn domain_card(&mut self, ui: &mut egui::Ui, run: &mut Option<Job>) {
+        card(ui, None, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("✉").size(24.0));
+                ui.label(RichText::new(tr!("ui.leaks.domain")).strong().size(17.0));
+                info_tip(ui, "leak_info_5", tr!("ui.leaks.domain_note"));
+            });
+            info_tip_text(ui, "leak_info_5");
+            weak(ui, tr!("leaks.domain_desc"));
+            ui.add_space(6.0);
+            let resp = ui.add(egui::TextEdit::singleline(&mut self.domain).hint_text(tr!("ui.leaks.domain_hint")).desired_width(f32::INFINITY).margin(Margin::symmetric(8, 6)));
+            let ok = checks::domain::valid(&self.domain) && !self.running.contains(&Job::Domain);
+            ui.horizontal(|ui| {
+                if ui.add_enabled(ok, egui::Button::new(RichText::new(tr!("ui.leaks.check")).strong())).clicked()
+                    || (ok && resp.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)))
+                {
+                    *run = Some(Job::Domain);
+                }
+                if self.running.contains(&Job::Domain) {
+                    ui.spinner();
+                }
+            });
+        });
+    }
+
     fn leaks(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
         let p = pal(ui);
         self.section_header(ui, Category::Leaks);
@@ -1065,6 +1406,8 @@ impl BoxSentryApp {
                 self.password_card(&mut cols[0], &mut run);
                 self.sender_card(&mut cols[1], &mut run);
             });
+            ui.add_space(10.0);
+            self.domain_card(ui, &mut run);
         } else {
             self.email_card(ui, &mut run);
             ui.add_space(10.0);
@@ -1073,6 +1416,8 @@ impl BoxSentryApp {
             self.password_card(ui, &mut run);
             ui.add_space(10.0);
             self.sender_card(ui, &mut run);
+            ui.add_space(10.0);
+            self.domain_card(ui, &mut run);
         }
         if let Some(j) = run {
             self.start(j, ctx);
@@ -1083,7 +1428,7 @@ impl BoxSentryApp {
 
         ui.add_space(16.0);
         let mut status = self.status.take();
-        for (job, title) in [(Job::Email, tr!("ui.leaks.email")), (Job::Phone, tr!("ui.leaks.phone")), (Job::Password, tr!("ui.leaks.password")), (Job::Sender, tr!("ui.leaks.sender"))] {
+        for (job, title) in [(Job::Email, tr!("ui.leaks.email")), (Job::Phone, tr!("ui.leaks.phone")), (Job::Password, tr!("ui.leaks.password")), (Job::Sender, tr!("ui.leaks.sender")), (Job::Domain, tr!("ui.leaks.domain"))] {
             let Some(list) = self.results.get(&job).cloned() else { continue };
             ui.label(RichText::new(title).size(18.0).strong());
             ui.add_space(4.0);
@@ -1207,6 +1552,45 @@ impl BoxSentryApp {
         }
         ui.add_space(12.0);
 
+        // Scansione automatica e storico.
+        let current = Freq::parse(&self.config.auto_scan);
+        let mut set: Option<Freq> = None;
+        let mut clear = false;
+        card(ui, None, |ui| {
+            ui.label(RichText::new(tr!("auto.title")).strong().size(17.0));
+            weak(ui, tr!("auto.desc"));
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                for (freq, label) in [(Freq::Off, tr!("auto.off")), (Freq::Daily, tr!("auto.daily")), (Freq::Weekly, tr!("auto.weekly"))] {
+                    if ui.add(egui::Button::selectable(current == freq, label).min_size(Vec2::new(150.0, 34.0))).clicked() && current != freq {
+                        set = Some(freq);
+                    }
+                }
+            });
+            ui.add_space(4.0);
+            weak(ui, tr!(if cfg!(windows) { "auto.how_win" } else if cfg!(target_os = "macos") { "auto.how_mac" } else { "auto.how_linux" }));
+            if let Some(last) = self.history.iter().rev().find(|e| e.auto) {
+                ui.add_space(4.0);
+                ui.label(tr!("auto.last", date = last.date_local(), score = last.score));
+            }
+            ui.add_space(10.0);
+            ui.label(RichText::new(tr!("history.title")).strong());
+            ui.horizontal_wrapped(|ui| {
+                weak(ui, tr!(crate::i18n::plural("history.count", self.history.len()), n = self.history.len()));
+                if !self.history.is_empty() && ui.button(tr!("history.clear")).clicked() {
+                    clear = true;
+                }
+            });
+        });
+        if let Some(f) = set {
+            self.set_auto_scan(f);
+        }
+        if clear {
+            history::clear();
+            self.history.clear();
+        }
+        ui.add_space(12.0);
+
         // Chiave LeakCheck.
         card(ui, None, |ui| {
             ui.label(RichText::new(tr!("ui.leaks.key_title")).strong().size(17.0));
@@ -1310,11 +1694,11 @@ impl BoxSentryApp {
             egui::ScrollArea::vertical().max_height(ctx.content_rect().height() * 0.6).show(ui, |ui| {
                 weak(ui, tr!("disclaimer.intro"));
                 for (icon, head, keys) in [
-                    ("💻", "disclaimer.local.title", &["disclaimer.local.1", "disclaimer.local.2"][..]),
+                    ("💻", "disclaimer.local.title", &["disclaimer.local.1", "disclaimer.local.3", "disclaimer.local.2", "disclaimer.local.4"][..]),
                     (
                         "🌐",
                         "disclaimer.online.title",
-                        &["disclaimer.online.ip", "disclaimer.online.versions", "disclaimer.online.email", "disclaimer.online.phone", "disclaimer.online.password", "disclaimer.online.updates"][..],
+                        &["disclaimer.online.ip", "disclaimer.online.versions", "disclaimer.online.email", "disclaimer.online.phone", "disclaimer.online.password", "disclaimer.online.domain", "disclaimer.online.updates"][..],
                     ),
                     ("🔒", "disclaimer.privacy.title", &["disclaimer.privacy.1", "disclaimer.privacy.2"][..]),
                     ("⚠", "disclaimer.limits.title", &["disclaimer.limits.1", "disclaimer.limits.2", "disclaimer.limits.3"][..]),

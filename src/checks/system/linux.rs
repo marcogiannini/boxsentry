@@ -19,6 +19,7 @@ pub fn scan() -> Vec<Finding> {
         mac_framework(),
         cpu_vulnerabilities(),
         ssh(),
+        firmware(),
     ]
         .into_iter()
         .flatten()
@@ -260,8 +261,58 @@ fn ssh() -> Option<Finding> {
     Some(finding.advice(tr!("linux.ssh.disable")))
 }
 
+/// Aggiornamenti del firmware (BIOS/UEFI, SSD, docking station…) tramite fwupd.
+fn firmware() -> Option<Finding> {
+    if !has("fwupdmgr") {
+        return None;
+    }
+    let out = run("fwupdmgr", &["get-updates", "--json"])?;
+    let updates = firmware_updates(&out)?;
+    Some(if updates.is_empty() {
+        f(Severity::Ok, tr!("linux.fw.ok"))
+    } else {
+        f(Severity::Warning, tr!(crate::i18n::plural("linux.fw.title", updates.len()), n = updates.len()))
+            .detail(updates.iter().map(|u| format!("• {u}")).collect::<Vec<_>>().join("\n"))
+            .advice(tr!("linux.fw.a1"))
+            .advice(tr!("linux.fw.a2"))
+    })
+}
+
+/// `fwupdmgr get-updates --json` → dispositivi con un aggiornamento ("Nome → versione").
+/// `None` se la risposta non è leggibile.
+pub(crate) fn firmware_updates(out: &str) -> Option<Vec<String>> {
+    let start = out.find('{');
+    let Some(start) = start else {
+        // Senza dispositivi aggiornabili fwupdmgr risponde con un messaggio di testo.
+        let l = out.to_lowercase();
+        return (l.contains("no updat") || l.contains("no upgrades") || l.contains("no devices")).then(Vec::new);
+    };
+    let v: serde_json::Value = serde_json::from_str(&out[start..]).ok()?;
+    Some(
+        v["Devices"]
+            .as_array()
+            .into_iter()
+            .flatten()
+            .filter_map(|d| {
+                let name = d["Name"].as_str()?;
+                let ver = d["Releases"].as_array()?.first()?["Version"].as_str().unwrap_or("?");
+                Some(format!("{name} → {ver}"))
+            })
+            .collect(),
+    )
+}
+
 #[cfg(test)]
 mod tests {
+    #[test]
+    fn firmware() {
+        let j = r#"{"Devices":[{"Name":"System Firmware","Version":"1.10","Releases":[{"Version":"1.12"}]}]}"#;
+        assert_eq!(super::firmware_updates(j), Some(vec!["System Firmware → 1.12".to_string()]));
+        assert_eq!(super::firmware_updates(r#"{"Devices":[]}"#), Some(vec![]));
+        assert_eq!(super::firmware_updates("No updatable devices"), Some(vec![]));
+        assert_eq!(super::firmware_updates("Failed to connect to daemon"), None);
+    }
+
     #[test]
     fn aggiornamenti_automatici_apt() {
         assert!(super::apt_unattended_on("APT::Periodic::Update-Package-Lists \"1\";\nAPT::Periodic::Unattended-Upgrade \"1\";\n"));
