@@ -946,13 +946,13 @@ impl BoxSentryApp {
     }
 
     fn email_card(&mut self, ui: &mut egui::Ui, run: &mut Option<Job>) {
-        let p = pal(ui);
         card(ui, None, |ui| {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("📧").size(24.0));
                 ui.label(RichText::new(tr!("ui.leaks.email")).strong().size(17.0));
-                ui.label(RichText::new("ⓘ").color(p.weak)).on_hover_text(tr!("ui.leaks.email_note"));
+                info_tip(ui, "leak_info_1", tr!("ui.leaks.email_note"));
             });
+            info_tip_text(ui, "leak_info_1");
             weak(ui, tr!("leaks.email_desc"));
             ui.add_space(6.0);
             let resp = ui.add(egui::TextEdit::singleline(&mut self.email).hint_text(tr!("ui.leaks.email_hint")).desired_width(f32::INFINITY).margin(Margin::symmetric(8, 6)));
@@ -971,14 +971,14 @@ impl BoxSentryApp {
     }
 
     fn phone_card(&mut self, ui: &mut egui::Ui, run: &mut Option<Job>, goto: &mut bool) {
-        let p = pal(ui);
         card(ui, None, |ui| {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("📱").size(24.0));
                 ui.label(RichText::new(tr!("ui.leaks.phone")).strong().size(17.0));
                 let note = if self.config.leakcheck_key.is_empty() { tr!("ui.leaks.phone_note_nokey") } else { tr!("ui.leaks.phone_note_key") };
-                ui.label(RichText::new("ⓘ").color(p.weak)).on_hover_text(note);
+                info_tip(ui, "leak_info_2", note);
             });
+            info_tip_text(ui, "leak_info_2");
             weak(ui, tr!("leaks.phone_desc"));
             ui.add_space(6.0);
             let resp = ui.add(egui::TextEdit::singleline(&mut self.phone).hint_text(tr!("ui.leaks.phone_hint")).desired_width(f32::INFINITY).margin(Margin::symmetric(8, 6)));
@@ -1000,13 +1000,13 @@ impl BoxSentryApp {
     }
 
     fn password_card(&mut self, ui: &mut egui::Ui, run: &mut Option<Job>) {
-        let p = pal(ui);
         card(ui, None, |ui| {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("🔒").size(24.0));
                 ui.label(RichText::new(tr!("ui.leaks.password")).strong().size(17.0));
-                ui.label(RichText::new("ⓘ").color(p.weak)).on_hover_text(tr!("ui.leaks.password_note"));
+                info_tip(ui, "leak_info_3", tr!("ui.leaks.password_note"));
             });
+            info_tip_text(ui, "leak_info_3");
             weak(ui, tr!("leaks.password_desc"));
             ui.add_space(6.0);
             let resp = ui.add(egui::TextEdit::singleline(&mut *self.password).password(true).desired_width(f32::INFINITY).margin(Margin::symmetric(8, 6)));
@@ -1025,13 +1025,13 @@ impl BoxSentryApp {
     }
 
     fn sender_card(&mut self, ui: &mut egui::Ui, run: &mut Option<Job>) {
-        let p = pal(ui);
         card(ui, None, |ui| {
             ui.horizontal(|ui| {
                 ui.label(RichText::new("🔍").size(24.0));
                 ui.label(RichText::new(tr!("ui.leaks.sender")).strong().size(17.0));
-                ui.label(RichText::new("ⓘ").color(p.weak)).on_hover_text(tr!("ui.leaks.sender_note"));
+                info_tip(ui, "leak_info_4", tr!("ui.leaks.sender_note"));
             });
+            info_tip_text(ui, "leak_info_4");
             weak(ui, tr!("leaks.sender_desc"));
             ui.add_space(6.0);
             let resp = ui.add(egui::TextEdit::singleline(&mut self.sender).hint_text(tr!("ui.leaks.sender_hint")).desired_width(f32::INFINITY).margin(Margin::symmetric(8, 6)));
@@ -1409,6 +1409,47 @@ impl BoxSentryApp {
         }
     }
 }
+
+/// Icona "ⓘ" con la spiegazione: compare passando il mouse sopra (senza dover tenere il
+/// puntatore perfettamente fermo) e si apre o chiude anche con un clic, così funziona pure
+/// con touchpad e schermi touch. Quando è aperta, il testo resta visibile sotto il titolo.
+fn info_tip(ui: &mut egui::Ui, key: &str, text: impl Into<String>) {
+    let text = text.into();
+    let p = pal(ui);
+    let id = egui::Id::new(("info_tip", key));
+    let open = ui.ctx().data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
+    let resp = ui
+        .add(egui::Button::new(RichText::new("ⓘ").size(17.0).color(if open { p.accent } else { p.weak })).frame(false).min_size(Vec2::splat(26.0)))
+        .on_hover_cursor(egui::CursorIcon::PointingHand);
+    let resp = if open { resp } else { resp.on_hover_text(&text) };
+    if resp.clicked() {
+        ui.ctx().data_mut(|d| d.insert_temp(id, !open));
+    }
+    if open {
+        // Il testo va nella riga successiva della scheda.
+        ui.ctx().data_mut(|d| d.insert_temp(id.with("text"), text));
+    }
+}
+
+/// Testo della spiegazione aperta con un clic su "ⓘ", da mostrare sotto il titolo della scheda.
+fn info_tip_text(ui: &mut egui::Ui, key: &str) {
+    let id = egui::Id::new(("info_tip", key));
+    if ui.ctx().data(|d| d.get_temp::<bool>(id)).unwrap_or(false)
+        && let Some(t) = ui.ctx().data(|d| d.get_temp::<String>(id.with("text")))
+    {
+        let p = pal(ui);
+        egui::Frame::new()
+            .fill(p.accent.gamma_multiply(0.08))
+            .stroke(egui::Stroke::new(1.0, p.accent.gamma_multiply(0.35)))
+            .corner_radius(8.0)
+            .inner_margin(Margin::symmetric(10, 8))
+            .show(ui, |ui| {
+                ui.add(egui::Label::new(RichText::new(t).size(13.5)).wrap());
+            });
+        ui.add_space(4.0);
+    }
+}
+
 
 #[cfg(test)]
 mod tests {

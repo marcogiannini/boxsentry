@@ -86,6 +86,10 @@ pub fn install(ctx: &egui::Context) {
             style.spacing.item_spacing = Vec2::new(8.0, 7.0);
             style.spacing.button_padding = Vec2::new(12.0, 6.0);
             style.spacing.interact_size.y = 30.0;
+            // Suggerimenti al passaggio del mouse anche se il puntatore si muove un poco
+            // (touchpad), e con un'attesa breve.
+            style.interaction.show_tooltips_only_when_still = false;
+            style.interaction.tooltip_delay = 0.15;
             let v = &mut style.visuals;
             v.panel_fill = p.bg;
             v.window_fill = p.card;
