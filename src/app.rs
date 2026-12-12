@@ -1416,7 +1416,7 @@ impl BoxSentryApp {
 fn info_tip(ui: &mut egui::Ui, key: &str, text: impl Into<String>) {
     let text = text.into();
     let p = pal(ui);
-    let id = egui::Id::new(("info_tip", key));
+    let id = egui::Id::unique(("info_tip", key));
     let open = ui.ctx().data(|d| d.get_temp::<bool>(id)).unwrap_or(false);
     let resp = ui
         .add(egui::Button::new(RichText::new("ⓘ").size(17.0).color(if open { p.accent } else { p.weak })).frame(false).min_size(Vec2::splat(26.0)))
@@ -1433,7 +1433,7 @@ fn info_tip(ui: &mut egui::Ui, key: &str, text: impl Into<String>) {
 
 /// Testo della spiegazione aperta con un clic su "ⓘ", da mostrare sotto il titolo della scheda.
 fn info_tip_text(ui: &mut egui::Ui, key: &str) {
-    let id = egui::Id::new(("info_tip", key));
+    let id = egui::Id::unique(("info_tip", key));
     if ui.ctx().data(|d| d.get_temp::<bool>(id)).unwrap_or(false)
         && let Some(t) = ui.ctx().data(|d| d.get_temp::<String>(id.with("text")))
     {
