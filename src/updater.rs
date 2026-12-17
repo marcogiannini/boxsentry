@@ -20,6 +20,15 @@ use crate::util::{http, http_download, version_lt};
 pub const REPO: &str = "marcogiannini/boxsentry";
 pub const RELEASES_URL: &str = "https://github.com/marcogiannini/boxsentry/releases/latest";
 
+/// Chiave pubblica minisign con cui la GitHub Action firma i file delle Release. La chiave
+/// segreta è solo nei segreti del repository: chi riuscisse a mettere un file falso nella
+/// Release non potrebbe firmarlo.
+pub const MINISIGN_PUBLIC_KEY: &str = "RWTJHwI6/aqZ7vapFOitxpCvfmuVRLKLI9e2iX/rAURy2loNr1x+KTqf";
+
+/// Prima versione pubblicata con le firme: da qui in poi un aggiornamento senza firma valida
+/// viene rifiutato.
+const FIRST_SIGNED: &str = "0.9.1";
+
 #[derive(Clone, Debug)]
 pub struct Asset {
     pub name: String,
@@ -168,6 +177,28 @@ fn expected_sha256(release: &Release, asset: &Asset) -> Option<String> {
     })
 }
 
+/// L'aggiornamento a questa versione deve essere firmato?
+fn signature_required(version: &str) -> bool {
+    !version_lt(version, FIRST_SIGNED)
+}
+
+/// Verifica la firma minisign del file scaricato (`<file>.minisig` nella Release).
+pub(crate) fn verify_signature(data: &[u8], signature: &str) -> Result<(), String> {
+    let pk = minisign_verify::PublicKey::from_base64(MINISIGN_PUBLIC_KEY).map_err(|e| e.to_string())?;
+    let sig = minisign_verify::Signature::decode(signature).map_err(|_| tr!("update.err.signature"))?;
+    pk.verify(data, &sig, false).map_err(|_| tr!("update.err.signature"))
+}
+
+fn check_signature(release: &Release, asset: &Asset, path: &Path) -> Result<(), String> {
+    let sig_name = format!("{}.minisig", asset.name);
+    let Some(sig_asset) = release.assets.iter().find(|a| a.name == sig_name) else {
+        return if signature_required(&release.version) { Err(tr!("update.err.nosignature")) } else { Ok(()) };
+    };
+    let text = http().get(&sig_asset.url).send().and_then(|r| r.error_for_status()).and_then(|r| r.text()).map_err(|e| e.to_string())?;
+    let data = fs::read(path).map_err(|e| e.to_string())?;
+    verify_signature(&data, &text)
+}
+
 /// Stato di avanzamento del download, condiviso con l'interfaccia.
 #[derive(Default)]
 pub struct Progress {
@@ -204,6 +235,10 @@ fn download(release: &Release, asset: &Asset, dir: &Path, progress: &Progress) -
     if got != expected {
         let _ = fs::remove_file(&path);
         return Err(tr!("update.err.checksum"));
+    }
+    if let Err(e) = check_signature(release, asset, &path) {
+        let _ = fs::remove_file(&path);
+        return Err(e);
     }
     Ok(path)
 }
@@ -489,5 +524,18 @@ mod tests {
         assert_eq!(fs::read(&exe).unwrap(), b"new");
         assert!(!new.exists());
         assert_eq!(old_exe_path(&exe), dir.join("boxsentry.old"));
+    }
+    #[test]
+    fn firma_minisign() {
+        let sig = r#"untrusted comment: signature from minisign secret key
+RUTJHwI6/aqZ7sgjkaBRnA8czDr7KL0Fh+h7IO/80JXzcXuVL6gpIaCVtPXsfbEuGzw4sXmUX8grZgvnKY/YHZ5sh+uI0TPXlwQ=
+trusted comment: test
+lQfyQ9njJWNbpTnlJ6buOIcCJcJ0CvqwurNnf1vE7YDQZXWD0QXXRjDptWL4B3o5euWMlHI9k7ZYDJ5/CUOBCw=="#;
+        assert!(verify_signature(b"BoxSentry", sig).is_ok());
+        assert!(verify_signature(b"BoxSentrY", sig).is_err());
+        assert!(verify_signature(b"BoxSentry", "non una firma").is_err());
+        assert!(!signature_required("0.9.0"));
+        assert!(signature_required("0.9.1"));
+        assert!(signature_required("1.0.0"));
     }
 }

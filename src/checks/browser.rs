@@ -239,12 +239,18 @@ pub fn scan() -> Vec<Finding> {
     let latest = LatestVersions::fetch();
     let chromiums = chromium_dirs();
     let firefoxes = firefox_dirs();
+    // Elenco di tutte le estensioni, per segnalare quelle comparse di recente.
+    let mut inventory = Vec::new();
     for c in &chromiums {
-        out.extend(scan_chromium(c, &latest));
+        out.extend(scan_chromium(c, &latest, &mut inventory));
     }
     for (name, dir) in &firefoxes {
-        out.extend(scan_firefox(name, dir, &latest));
+        out.extend(scan_firefox(name, dir, &latest, &mut inventory));
     }
+    if !chromiums.is_empty() || !firefoxes.is_empty() {
+        out.extend(crate::inventory::finding("ext", &inventory, Category::Browser, Severity::Warning));
+    }
+    out.extend(super::hijack::policy_findings());
     let mails = thunderbird_dirs();
     for (name, dir) in &mails {
         out.extend(scan_thunderbird(name, dir, &latest));
@@ -524,7 +530,7 @@ fn read_json(p: &Path) -> Option<Value> {
     serde_json::from_str(&fs::read_to_string(p).ok()?).ok()
 }
 
-fn scan_chromium(c: &Chromium, latest: &LatestVersions) -> Vec<Finding> {
+fn scan_chromium(c: &Chromium, latest: &LatestVersions, inventory: &mut Vec<String>) -> Vec<Finding> {
     let mut out = Vec::new();
     let version = fs::read_to_string(c.dir.join("Last Version")).ok().map(|s| s.trim().to_string());
 
@@ -588,7 +594,8 @@ fn scan_chromium(c: &Chromium, latest: &LatestVersions) -> Vec<Finding> {
                 .advice(tr!("browser.safebrowsing.a1")),
             );
         }
-        out.extend(chromium_extensions(&label, &profile));
+        out.extend(chromium_extensions(&label, &profile, inventory));
+        out.extend(super::hijack::chromium_profile(&label, &prefs));
         out.extend(chromium_tracking(c.name, &label, &c.dir, &profile, &prefs));
     }
     out
@@ -675,7 +682,7 @@ fn firefox_tracking(browser: &str, label: &str, profile: &Path, prefs: &str) -> 
 /// Permessi che danno a un'estensione un controllo ampio sul browser.
 const RISKY_PERMS: &[&str] = &["<all_urls>", "*://*/*", "http://*/*", "https://*/*", "debugger", "proxy", "nativeMessaging", "webRequestBlocking", "management", "privacy"];
 
-fn chromium_extensions(label: &str, profile: &Path) -> Vec<Finding> {
+fn chromium_extensions(label: &str, profile: &Path, inventory: &mut Vec<String>) -> Vec<Finding> {
     let Ok(dir) = fs::read_dir(profile.join("Extensions")) else { return vec![] };
     let mut risky = Vec::new();
     let mut total = 0;
@@ -684,6 +691,7 @@ fn chromium_extensions(label: &str, profile: &Path) -> Vec<Finding> {
         let Some(ver) = fs::read_dir(ext.path()).ok().and_then(|d| d.flatten().map(|e| e.path()).filter(|p| p.is_dir()).max()) else { continue };
         let Some(manifest) = read_json(&ver.join("manifest.json")) else { continue };
         total += 1;
+        inventory.push(format!("{label}: {}", ext_name(&manifest, &ver)));
         let mut perms: Vec<String> = Vec::new();
         for key in ["permissions", "host_permissions", "optional_host_permissions"] {
             if let Some(arr) = manifest[key].as_array() {
@@ -875,7 +883,7 @@ fn mozilla_installed_version(name: &str) -> Option<String> {
     }
 }
 
-fn scan_firefox(name: &str, base: &Path, latest: &LatestVersions) -> Vec<Finding> {
+fn scan_firefox(name: &str, base: &Path, latest: &LatestVersions, inventory: &mut Vec<String>) -> Vec<Finding> {
     let mut out = Vec::new();
     // Versione: prima quella del programma installato, poi la più recente tra i profili.
     if let Some(version) = mozilla_installed_version(name).or_else(|| newest_profile_version(base)) {
@@ -917,7 +925,8 @@ fn scan_firefox(name: &str, base: &Path, latest: &LatestVersions) -> Vec<Finding
                 .advice(tr!("browser.ff.https.a1")),
             );
         }
-        out.extend(firefox_extensions(&label, &profile));
+        out.extend(firefox_extensions(&label, &profile, inventory));
+        out.extend(super::hijack::firefox_profile(&label, pref_value(&prefs, "browser.startup.homepage")));
         out.extend(firefox_tracking(name, &label, &profile, &prefs));
     }
     out
@@ -971,7 +980,7 @@ fn scan_thunderbird(name: &str, base: &Path, latest: &LatestVersions) -> Option<
     mozilla_version(name, &version, &latest.thunderbird, &latest.thunderbird_esr, latest.mozilla_fresh, true)
 }
 
-fn firefox_extensions(label: &str, profile: &Path) -> Vec<Finding> {
+fn firefox_extensions(label: &str, profile: &Path, inventory: &mut Vec<String>) -> Vec<Finding> {
     let Some(v) = read_json(&profile.join("extensions.json")) else { return vec![] };
     let Some(addons) = v["addons"].as_array() else { return vec![] };
     let mut risky = Vec::new();
@@ -981,6 +990,7 @@ fn firefox_extensions(label: &str, profile: &Path) -> Vec<Finding> {
             continue;
         }
         total += 1;
+        inventory.push(format!("{label}: {}", a["defaultLocale"]["name"].as_str().unwrap_or("?")));
         let mut perms: Vec<&str> = Vec::new();
         for key in ["permissions", "origins"] {
             if let Some(arr) = a["userPermissions"][key].as_array() {

@@ -14,12 +14,15 @@ pub struct Entry {
 pub fn scan() -> Vec<Finding> {
     // La scansione automatica di BoxSentry non va elencata tra i programmi da controllare.
     let entries: Vec<Entry> = entries().into_iter().filter(|e| !crate::schedule::is_ours(&e.name, &e.command)).collect();
+    // Programmi all'avvio comparsi di recente: è lì che si installano adware e malware.
+    let names: Vec<String> = entries.iter().map(|e| format!("{} — {}", e.name, short(&e.command))).collect();
+    let changed = crate::inventory::finding("startup", &names, Category::System, Severity::Warning);
     if entries.is_empty() {
-        return vec![];
+        return changed.into_iter().collect();
     }
     let flagged: Vec<&Entry> = entries.iter().filter(|e| suspicious(&e.command).is_some()).collect();
     let list = |v: &[&Entry]| v.iter().map(|e| format!("• {} — {}", e.name, short(&e.command))).collect::<Vec<_>>().join("\n");
-    let mut out = Vec::new();
+    let mut out: Vec<Finding> = changed.into_iter().collect();
     if !flagged.is_empty() {
         let reasons: Vec<String> = flagged
             .iter()

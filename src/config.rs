@@ -53,11 +53,13 @@ pub struct Config {
     pub watch_emails: Vec<String>,
     /// Avvisa quando compare un dispositivo nuovo sulla rete (scansione automatica).
     pub watch_devices: bool,
+    /// Voci della lista di controllo degli account già fatte ("google:2fa"…).
+    pub account_checks: Vec<String>,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { language: None, leakcheck_key: String::new(), disclaimer_accepted: 0, theme: Theme::Dark, check_updates: true, auto_scan: "off".into(), ignored: vec![], watch_emails: vec![], watch_devices: false }
+        Self { language: None, leakcheck_key: String::new(), disclaimer_accepted: 0, theme: Theme::Dark, check_updates: true, auto_scan: "off".into(), ignored: vec![], watch_emails: vec![], watch_devices: false, account_checks: vec![] }
     }
 }
 
@@ -105,6 +107,7 @@ impl Config {
             ignored: strings(&v["ignored"]),
             watch_emails: strings(&v["watch_emails"]),
             watch_devices: v["watch_devices"].as_bool().unwrap_or(false),
+            account_checks: strings(&v["account_checks"]),
         }
     }
 
@@ -123,6 +126,7 @@ impl Config {
             "ignored": self.ignored,
             "watch_emails": self.watch_emails,
             "watch_devices": self.watch_devices,
+            "account_checks": self.account_checks,
         });
         if std::fs::write(&p, serde_json::to_string_pretty(&v).unwrap_or_default()).is_ok() {
             restrict_permissions(&p);

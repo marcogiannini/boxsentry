@@ -58,11 +58,11 @@ nav.tools:
   de: "Werkzeuge"
   es: "Herramientas"
 tools.intro:
-  en: "Check a suspicious link or a downloaded file before opening it, and create strong passwords. These checks don't count in the score."
-  it: "Controlla un link sospetto o un file scaricato prima di aprirlo e crea password robuste. Questi controlli non contano nel punteggio."
-  fr: "Vérifiez un lien suspect ou un fichier téléchargé avant de l'ouvrir et créez des mots de passe robustes. Ces vérifications ne comptent pas dans le score."
-  de: "Prüfen Sie einen verdächtigen Link oder eine heruntergeladene Datei vor dem Öffnen und erstellen Sie starke Passwörter. Diese Prüfungen zählen nicht zur Punktzahl."
-  es: "Comprueba un enlace sospechoso o un archivo descargado antes de abrirlo y crea contraseñas robustas. Estas comprobaciones no cuentan en la puntuación."
+  en: "Check a suspicious link, QR code, email or downloaded file before opening it, and create strong passwords. These checks don't count in the score."
+  it: "Controlla un link sospetto, un codice QR, un'email o un file scaricato prima di aprirlo e crea password robuste. Questi controlli non contano nel punteggio."
+  fr: "Vérifiez un lien suspect, un code QR, un e-mail ou un fichier téléchargé avant de l'ouvrir et créez des mots de passe robustes. Ces vérifications ne comptent pas dans le score."
+  de: "Prüfen Sie einen verdächtigen Link, QR-Code, eine E-Mail oder eine heruntergeladene Datei vor dem Öffnen und erstellen Sie starke Passwörter. Diese Prüfungen zählen nicht zur Punktzahl."
+  es: "Comprueba un enlace sospechoso, un código QR, un correo o un archivo descargado antes de abrirlo y crea contraseñas robustas. Estas comprobaciones no cuentan en la puntuación."
 
 # --- Link -------------------------------------------------------------------
 link.card:

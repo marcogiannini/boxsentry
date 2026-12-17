@@ -58,6 +58,7 @@ Chrome, Chromium, Edge, Brave, Vivaldi, Firefox und LibreWolf (unter Linux auch 
 - Nur-HTTPS-Modus (Firefox);
 - Schutz vor Tracking: Drittanbieter-Cookies, sicheres DNS und ein Open-Source-Blocker für Werbung und Tracker (uBlock Origin, Privacy Badger…) sowie an den Browserhersteller gesendete Nutzungsstatistiken;
 - Erweiterungen mit Zugriff auf alle Websites oder gefährlichen Berechtigungen.
+- **Gekaperte Browser**: unbekannte Suchmaschine, Startseite, die zu einer gefälschten Suchmaschine führt, und **Richtlinien** („Von Ihrer Organisation verwaltet“), die in Chrome, Edge, Brave, Vivaldi und Firefox Erweiterungen, Suche, Startseite oder Proxy erzwingen: das typische Zeichen für Adware.
 
 BoxSentry liest nur Konfigurationsdateien: **Es greift niemals auf Cookies oder Verlauf zu**, und bei gespeicherten Passwörtern prüft es nur, ob sie geschützt sind, ohne sie zu lesen.
 
@@ -80,6 +81,7 @@ BoxSentry liest nur Konfigurationsdateien: **Es greift niemals auf Cookies oder 
 BoxSentry analysiert nur Ihre öffentliche IP und das Netzwerk, mit dem der Computer verbunden ist.
 - **Manipuliertes DNS**: vergleicht die Antworten des verwendeten DNS für Namen mit festen Adressen (1.1.1.1, 8.8.8.8, 9.9.9.9), um einen kompromittierten Router zu erkennen; meldet auch Anbieter, die falsche Adressen auf Werbeseiten umleiten.
 - **Geräte im Netzwerk**: wer verbunden ist (Name, Hersteller, IP, MAC), neue Geräte hervorgehoben. Kein Portscan: Die ARP-Tabelle wird gelesen, Namen werden beim Router und per mDNS erfragt.
+- **Gespeicherte WLANs** (Windows und Linux): Warnung bei offenen Netzen, mit denen sich der Computer automatisch verbindet, und bei veralteter Verschlüsselung (WEP, WPA mit TKIP). Gelesen werden nur Name und Verschlüsselungsart, nie die Passwörter.
 
 ### Datenlecks & Identität
 - **E-Mail** → [XposedOrNot](https://xposedornot.com) und die öffentliche API von [LeakCheck](https://leakcheck.io): die Datenlecks, in denen sie vorkommt, und welche Daten offengelegt wurden.
@@ -90,6 +92,7 @@ BoxSentry analysiert nur Ihre öffentliche IP und das Netzwerk, mit dem der Comp
 - **Verdächtige E-Mail** → Fügen Sie den Absender einer erhaltenen Nachricht ein (samt Namen, z. B. `PayPal <hinweis@pay-pal.xyz>`), und BoxSentry sagt Ihnen, ob er wahrscheinlich gefälscht ist. Auf Ihrem Computer sucht es nach Nachahmungen von Banken, Post, Paketdiensten, Behörden und bekannten Diensten: vertauschte Zeichen (`paypa1.com`), Zeichen aus anderen Alphabeten, Tippfehler (`amazom.de`), eine Marke in einer inoffiziellen Domain (`dhl.de.sendung-pruefen.net`), ein Absendername, der nicht zur Adresse passt, kostenlose Postfächer, die sich als Firmen ausgeben, und bei Betrügern beliebte Endungen. Online prüft es mit kostenlosen Diensten ohne Schlüssel, ob die Domain existiert und E-Mails empfängt, ob sie SPF und DMARC hat (DNS-over-HTTPS von Cloudflare), seit wann sie registriert ist ([RDAP](https://rdap.org)), ob es ein Wegwerf-E-Mail-Dienst ist ([disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)) und ob die Adresse bei [StopForumSpam](https://www.stopforumspam.com) gemeldet ist. Das Ergebnis zählt nicht zur Sicherheitsbewertung.
 - **Ihre E-Mail-Domain** → SPF, DKIM (gängigste Selektoren), DMARC, MX und DNSSEC, um zu wissen, ob jemand im Namen Ihrer Domain E-Mails senden kann. Es werden nur öffentliche DNS-Einträge gelesen. Das Ergebnis zählt nicht zur Punktzahl.
 - **Zwei-Schritt-Verifizierung**: Für Dienste aus einem Datenleck der Link zur Anleitung, von [2fa.directory](https://2fa.directory).
+- **Kontosicherheit**: Checkliste für Google, Microsoft, Apple, Facebook/Instagram, WhatsApp, Amazon, PayPal, SPID/CIE, Bank und E-Mail (Zwei-Faktor-Authentifizierung, Wiederherstellungsdaten, verbundene Geräte…), mit Link zur jeweiligen Sicherheitsseite. Die Haken bleiben auf dem Computer.
 
 Die Prüfungen von E-Mail und Passwort nutzen kostenlose Dienste, die keinen API-Schlüssel benötigen.
 
@@ -102,15 +105,18 @@ Im Terminal (auch auf einem Server per SSH): `boxsentry --cli` (Textbericht), `b
 - **Link prüfen**, der per E-Mail, SMS oder WhatsApp kam, ohne ihn zu öffnen: Namen von Banken und Diensten auf inoffiziellen Seiten (PayPal, Amazon, Sparkasse-Imitate …), fast gleiche Namen, täuschende Zeichen, Zahlenadressen, Kurzlinks (man sieht das Ziel), Alter der Domain (RDAP) und öffentliche Phishing-Listen (OpenPhish, Phishing Army).
 - **Heruntergeladene Datei prüfen** (auch per Drag & Drop ins Fenster): Nur der Fingerabdruck der Datei wird im Malware Hash Registry von Team Cymru und bei CIRCL hashlookup gesucht, mit Link zu VirusTotal. Die Datei verlässt nie den Computer.
 - **Passwort- und Passphrase-Generator**, komplett lokal, mit Stärkeeinschätzung.
+- **QR-Code lesen** aus einem Foto oder Screenshot (auch per Drag & Drop ins Fenster): Der Link wird gelesen und an die Link-Prüfung übergeben, ohne ihn zu öffnen.
+- **E-Mail analysieren**: Fügen Sie die Originalnachricht ein (Kopfzeilen und Text), und BoxSentry zeigt, von welchem Server sie kam, das Ergebnis von SPF, DKIM und DMARC, ob Antworten an eine andere Adresse gehen, getarnte Links (der Text zeigt eine Seite, der Link führt zu einer anderen) und verdächtige Links. Der Text bleibt auf dem Computer; online geprüft wird nur der Absender, wie bei „Verdächtige E-Mail“.
 
 ### Verlauf und automatische Prüfung
 - **Verlauf**: Nach jeder vollständigen Prüfung vergleicht die Übersicht sie mit der vorherigen (Punktzahl, gelöste und neue Probleme) und zeigt ein Diagramm der letzten Punktzahlen. Der Verlauf (Datum, Punktzahl und Titel der Probleme) bleibt auf dem Computer und lässt sich in den Einstellungen löschen.
 - **Automatische Prüfung** täglich oder wöchentlich, in den Einstellungen: BoxSentry prüft den Computer ohne Fenster und benachrichtigt nur bei neuen oder schweren Problemen. Es nutzt einen systemd-Timer des Benutzers (Linux), eine geplante Aufgabe (Windows) oder einen LaunchAgent (macOS), ohne Administratorrechte.
 - **Problem ignorieren**, das Sie kennen und akzeptieren (Schaltfläche «Ignorieren»). Es zählt nicht mehr zur Punktzahl, im Bericht oder bei der automatischen Prüfung und bleibt unten in seinem Bereich, wo es sich wiederherstellen lässt.
 - **Überwachung** bei der automatischen Prüfung: Benachrichtigung, wenn eine gewählte E-Mail in einem neuen Datenleck auftaucht oder sich ein neues Gerät mit dem Netzwerk verbindet.
+- **Was sich geändert hat**: Autostart-Programme, Browser-Erweiterungen, aus dem Netzwerk erreichbare Dienste, Stammzertifikate und gespeicherte WLANs, die in den letzten 7 Tagen hinzugekommen sind, werden gemeldet, auch beim automatischen Scan. So bemerken Sie am einfachsten ein Programm, das sich selbst installiert hat.
 
 ### Updates, Design und Transparenz
-- **Automatische Updates:** Beim Start prüft BoxSentry auf GitHub, ob es eine neue Version gibt, und installiert sie mit der Schaltfläche „Jetzt aktualisieren“ – unabhängig von der Installationsart (portabel, Installationsprogramm, macOS-App, AppImage, .deb/.rpm). Jede Datei wird anhand ihres veröffentlichten SHA-256-Fingerabdrucks geprüft; stimmt er nicht, wird das Update abgelehnt. Die Prüfung beim Start lässt sich in den Einstellungen ausschalten.
+- **Automatische Updates:** Beim Start prüft BoxSentry auf GitHub, ob es eine neue Version gibt, und installiert sie mit der Schaltfläche „Jetzt aktualisieren“ – unabhängig von der Installationsart (portabel, Installationsprogramm, macOS-App, AppImage, .deb/.rpm). Jede Datei wird anhand ihres veröffentlichten SHA-256-Fingerabdrucks geprüft; stimmt er nicht, wird das Update abgelehnt. Die Prüfung beim Start lässt sich in den Einstellungen ausschalten. Ab Version 0.9.1 ist jede Datei der Release mit [minisign](https://jedisct1.github.io/minisign/) signiert, und das Update wird nur bei gültiger Signatur installiert.
 - **Helles, dunkles oder systemabhängiges Design**, über die Schaltfläche unten links oder in den Einstellungen. Standard ist das dunkle Design.
 - **Hinweis beim ersten Start**, der erklärt, was auf dem Computer bleibt und was an welche Dienste gesendet wird. Er lässt sich unter „Über“ → „So funktioniert die Prüfung“ erneut lesen.
 
@@ -160,6 +166,8 @@ Mit GitHub Actions läuft alles automatisch:
 
 GitHub erstellt die portablen und installierbaren Versionen für Windows, macOS und Linux, legt den Tag `v0.2.0` an und veröffentlicht die Release mit allen Dateien. Die Pakete werden ohnehin bei jedem Push gebaut (herunterladbar im Tab Actions); eine Release wird nur erstellt, wenn sich die Version ändert.
 
+Zum Signieren braucht das Repository das Secret `MINISIGN_SECRET_KEY` (Settings → Secrets and variables → Actions): Ab Version 0.9.1 wird die Release ohne es nicht veröffentlicht. Jeder Build führt außerdem `cargo audit` aus, das die Release blockiert, wenn eine Abhängigkeit eine bekannte Schwachstelle hat.
+
 ## Übersetzungen
 
 Die Texte stehen in den Dateien `locales/*.yml` (Format [rust-i18n](https://github.com/longbridge/rust-i18n)): Jeder Schlüssel enthält alle 5 Sprachen. Um eine Übersetzung zu korrigieren, bearbeiten Sie einfach die YAML-Datei; um eine Sprache hinzuzufügen, ergänzen Sie ihren Code bei jedem Schlüssel und in `src/i18n.rs`.
@@ -170,14 +178,16 @@ Die Texte stehen in den Dateien `locales/*.yml` (Format [rust-i18n](https://gith
 src/
 ├── main.rs              Start der App und Modi --cli / --json / --report / --background-scan
 ├── app.rs               grafische Oberfläche (egui)
+├── accounts.rs          Checkliste zur Kontosicherheit
 ├── style.rs             Farben, Designs und Oberflächen-Komponenten
 ├── i18n.rs              Sprachauswahl
 ├── config.rs            gespeicherte Einstellungen (Sprache, Design, LeakCheck-Schlüssel, automatische Prüfung)
 ├── history.rs           Prüfverlauf
+├── inventory.rs         was sich seit dem letzten Scan geändert hat
 ├── schedule.rs          automatische Prüfung (systemd, Aufgabenplanung, launchd) und Benachrichtigungen
 ├── report.rs            HTML- und Textbericht
 ├── model.rs             Ergebnisse (Finding), Schweregrad, Bereiche und Punktzahl
-├── updater.rs           automatisches Update mit SHA-256-Prüfung
+├── updater.rs           automatisches Update, geprüft mit SHA-256 und minisign-Signatur
 ├── util.rs              Systembefehle, HTTP-Client, Versionsvergleich
 └── checks/
     ├── system/          System: Windows, macOS, Linux, Supportende (eol.rs), offene Ports, Docker,
@@ -188,14 +198,18 @@ src/
     ├── access.rs        Zugang & Daten: Bildschirmsperre, automatische Anmeldung, Backups, Klartext-Passwörter und -Schlüssel
     ├── mozpass.rs       Schutz der im Browser gespeicherten Passwörter
     ├── browser.rs       Browser: Versionen, Safe Browsing, Tracking, Erweiterungen
+    ├── hijack.rs        gekaperte Browser: Suchmaschine, Startseite, Richtlinien
     ├── privacy.rs       Privatsphäre: Telemetrie, Bluetooth, Flatpak-Rechte
     ├── photos.rs        Fotos mit GPS-Standort (Suche und Entfernen)
     ├── network.rs       Netzwerk: Shodan InternetDB, UPnP, ONVIF-Kameras, WLAN
+    ├── wifi.rs          gespeicherte WLANs
     ├── netinfo.rs       Verbindungsdaten und DNS-Server
     ├── speedtest.rs     Geschwindigkeitstest
     ├── leaks.rs         Datenlecks & Identität: E-Mail, Telefon und Passwort
     ├── sender.rs        verdächtige Absender
+    ├── headers.rs       E-Mail-Analyse (Kopfzeilen, SPF/DKIM/DMARC, Links)
     ├── link.rs          Prüfung eines verdächtigen Links
+    ├── qr.rs            QR-Codes lesen
     ├── filecheck.rs     Prüfung einer Datei über ihren Fingerabdruck
     ├── passgen.rs       Passwort- und Passphrase-Generator
     ├── lan.rs           Geräte im Netzwerk

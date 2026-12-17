@@ -4,10 +4,12 @@
 // Carica le traduzioni da `locales/` (inglese come lingua di riserva).
 rust_i18n::i18n!("locales", fallback = "en");
 
+mod accounts;
 mod app;
 mod checks;
 mod config;
 mod history;
+mod inventory;
 mod i18n;
 mod model;
 mod report;

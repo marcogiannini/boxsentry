@@ -58,6 +58,7 @@ Chrome, Chromium, Edge, Brave, Vivaldi, Firefox y LibreWolf (también Snap y Fla
 - modo solo HTTPS (Firefox);
 - protección contra el rastreo: cookies de terceros, DNS seguro y un bloqueador de anuncios y rastreadores de código abierto (uBlock Origin, Privacy Badger…) y envío de estadísticas de uso al fabricante del navegador;
 - extensiones con acceso a todos los sitios o permisos peligrosos.
+- **Navegadores secuestrados**: buscador desconocido, página de inicio que lleva a un buscador falso y **directivas** («Administrado por tu organización») que imponen extensiones, búsqueda, página de inicio o proxy en Chrome, Edge, Brave, Vivaldi y Firefox: el signo típico de los adware.
 
 BoxSentry solo lee archivos de configuración: **nunca accede a cookies ni historial**, y de las contraseñas guardadas solo comprueba si están protegidas, sin leerlas.
 
@@ -80,6 +81,7 @@ BoxSentry solo lee archivos de configuración: **nunca accede a cookies ni histo
 BoxSentry solo analiza tu IP pública y la red a la que está conectado el equipo.
 - **DNS falsificado**: compara las respuestas del DNS en uso para nombres con direcciones fijas (1.1.1.1, 8.8.8.8, 9.9.9.9) para detectar un router comprometido; también avisa de los operadores que redirigen las direcciones erróneas a páginas publicitarias.
 - **Dispositivos en la red**: quién está conectado (nombre, fabricante, IP, MAC), con los dispositivos nuevos destacados. Sin escaneo de puertos: se lee la tabla ARP y se piden los nombres al router y por mDNS.
+- **Redes Wi-Fi guardadas** (Windows y Linux): aviso para las redes abiertas a las que el ordenador se conecta solo y para las que usan seguridad obsoleta (WEP, WPA con TKIP). Solo se leen el nombre y el tipo de seguridad, nunca las contraseñas.
 
 ### Filtraciones e identidad
 - **Correo electrónico** → [XposedOrNot](https://xposedornot.com) y la API pública de [LeakCheck](https://leakcheck.io): filtraciones de datos en las que aparece y qué datos quedaron expuestos.
@@ -90,6 +92,7 @@ BoxSentry solo analiza tu IP pública y la red a la que está conectado el equip
 - **Correo sospechoso** → pega el remitente de un mensaje que has recibido (con el nombre, p. ej. `PayPal <aviso@pay-pal.xyz>`) y BoxSentry te dice si probablemente es falso. En tu ordenador busca imitaciones de bancos, Correos, mensajerías, organismos públicos y servicios conocidos: letras cambiadas (`paypa1.com`), caracteres de otros alfabetos, errores de escritura (`amazom.es`), una marca dentro de un dominio no oficial (`correos.es.envio-pendiente.net`), un nombre de remitente que no coincide con la dirección, buzones gratuitos que se hacen pasar por empresas y extensiones preferidas por los estafadores. En línea, con servicios gratuitos sin clave, comprueba si el dominio existe y recibe correos, si tiene SPF y DMARC (DNS-over-HTTPS de Cloudflare), desde cuándo está registrado ([RDAP](https://rdap.org)), si es un servicio de correo desechable ([disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)) y si la dirección está denunciada en [StopForumSpam](https://www.stopforumspam.com). El resultado no cuenta en la puntuación de seguridad.
 - **Tu dominio de correo** → SPF, DKIM (selectores más comunes), DMARC, MX y DNSSEC, para saber si alguien puede enviar correo haciéndose pasar por tu dominio. Solo se leen registros DNS públicos. El resultado no cuenta en la puntuación.
 - **Verificación en dos pasos**: para los servicios afectados por una filtración, el enlace a la guía para activarla, de [2fa.directory](https://2fa.directory).
+- **Seguridad de las cuentas**: lista de control para Google, Microsoft, Apple, Facebook/Instagram, WhatsApp, Amazon, PayPal, SPID/CIE, banco y correo (verificación en dos pasos, datos de recuperación, dispositivos conectados…), con el enlace a la página de seguridad de cada una. Las marcas se quedan en el ordenador.
 
 Las comprobaciones de correo y contraseña usan servicios gratuitos que no requieren clave API.
 
@@ -102,15 +105,18 @@ Desde el terminal (también en un servidor por SSH): `boxsentry --cli` (informe 
 - **Comprobar un enlace** recibido por correo, SMS o WhatsApp, sin abrirlo: nombres de bancos y servicios usados por sitios no oficiales (PayPal, Amazon, Poste, Intesa, UniCredit…), nombres casi iguales, caracteres engañosos, direcciones numéricas, enlaces acortados (se ve adónde llevan), antigüedad del dominio (RDAP) y listas públicas de phishing (OpenPhish, Phishing Army).
 - **Comprobar un archivo descargado** (también arrastrándolo a la ventana): solo se busca la huella del archivo en el Malware Hash Registry de Team Cymru y en CIRCL hashlookup, con enlace a VirusTotal. El archivo nunca sale del equipo.
 - **Generador de contraseñas y frases de paso**, todo en local, con una estimación de la robustez.
+- **Leer un código QR** desde una foto o captura (también arrastrándola a la ventana): el enlace se lee y pasa a la comprobación de enlaces, sin abrirlo.
+- **Analizar un correo**: pega el mensaje original (encabezados y texto) y BoxSentry muestra desde qué servidor salió, el resultado de SPF, DKIM y DMARC, si las respuestas van a otra dirección, los enlaces camuflados (el texto muestra un sitio y el enlace lleva a otro) y los enlaces sospechosos. El texto se queda en el ordenador; en línea solo se comprueba el remitente, como en «Correo sospechoso».
 
 ### Historial y análisis automático
 - **Evolución**: tras cada revisión completa, el Resumen la compara con la anterior (puntuación, problemas resueltos y nuevos) y muestra el gráfico de las últimas puntuaciones. El historial (fecha, puntuación y títulos de los problemas) se queda en el equipo y se borra en Ajustes.
 - **Análisis automático** cada día o cada semana, desde Ajustes: BoxSentry revisa el equipo sin abrir la ventana y avisa con una notificación solo si encuentra problemas nuevos o graves. Usa un temporizador systemd del usuario (Linux), una tarea programada (Windows) o un LaunchAgent (macOS), sin permisos de administrador.
 - **Ignorar un problema** que conoces y aceptas (botón «Ignorar»). Deja de contar en la puntuación, el informe y el análisis automático, y queda al final de su sección, desde donde se puede restaurar.
 - **Vigilancia** durante el análisis automático: notificación cuando un correo elegido aparece en una filtración nueva o cuando un dispositivo nuevo se conecta a la red.
+- **Qué ha cambiado**: programas al inicio, extensiones de los navegadores, servicios accesibles desde la red, certificados raíz y redes Wi-Fi guardadas aparecidos en los últimos 7 días se señalan, también en el análisis automático. Es la forma más sencilla de notar un programa que se ha instalado solo.
 
 ### Actualizaciones, tema y transparencia
-- **Actualizaciones automáticas:** al iniciar, BoxSentry comprueba en GitHub si hay una versión nueva y la instala con el botón «Actualizar ahora», sea cual sea el tipo de instalación (portable, instalador, app de macOS, AppImage, .deb/.rpm). Cada archivo se verifica con su huella SHA-256 publicada; si no coincide, la actualización se rechaza. La comprobación al iniciar se puede desactivar en Ajustes.
+- **Actualizaciones automáticas:** al iniciar, BoxSentry comprueba en GitHub si hay una versión nueva y la instala con el botón «Actualizar ahora», sea cual sea el tipo de instalación (portable, instalador, app de macOS, AppImage, .deb/.rpm). Cada archivo se verifica con su huella SHA-256 publicada; si no coincide, la actualización se rechaza. La comprobación al iniciar se puede desactivar en Ajustes. Desde la versión 0.9.1 cada archivo de la Release está firmado con [minisign](https://jedisct1.github.io/minisign/) y la actualización solo se instala si la firma es válida.
 - **Tema claro, oscuro o como el sistema**, con el botón de la esquina inferior izquierda o desde Ajustes. El tema predeterminado es el oscuro.
 - **Aviso en el primer inicio** que explica qué se queda en el equipo y qué se envía, y a qué servicios. Se puede volver a leer desde «Acerca de» → «Cómo funciona el análisis».
 
@@ -160,6 +166,8 @@ Todo es automático con GitHub Actions:
 
 GitHub compila las versiones portables e instalables para Windows, macOS y Linux, crea la etiqueta `v0.2.0` y publica la Release con todos los archivos. Los paquetes se compilan igualmente en cada push (descargables desde la pestaña Actions); la Release solo se crea cuando cambia la versión.
 
+Para firmar los archivos, el repositorio necesita el secreto `MINISIGN_SECRET_KEY` (Settings → Secrets and variables → Actions): desde la versión 0.9.1 la Release no se publica sin él. Cada compilación ejecuta también `cargo audit`, que bloquea la Release si una dependencia tiene una vulnerabilidad conocida.
+
 ## Traducciones
 
 Los textos están en los archivos `locales/*.yml` (formato [rust-i18n](https://github.com/longbridge/rust-i18n)): cada clave contiene los 5 idiomas. Para corregir una traducción basta con editar el archivo YAML; para añadir un idioma, añade su código a cada clave y a `src/i18n.rs`.
@@ -170,14 +178,16 @@ Los textos están en los archivos `locales/*.yml` (formato [rust-i18n](https://g
 src/
 ├── main.rs              inicio de la app y modos --cli / --json / --report / --background-scan
 ├── app.rs               interfaz gráfica (egui)
+├── accounts.rs          lista de control de la seguridad de las cuentas
 ├── style.rs             colores, temas y componentes gráficos
 ├── i18n.rs              elección del idioma
 ├── config.rs            ajustes guardados (idioma, tema, clave de LeakCheck, análisis automático)
 ├── history.rs           historial de análisis
+├── inventory.rs         qué ha cambiado desde el último análisis
 ├── schedule.rs          análisis automático (systemd, Programador de tareas, launchd) y notificaciones
 ├── report.rs            informe HTML y de texto
 ├── model.rs             resultados (Finding), gravedad, áreas y puntuación
-├── updater.rs           actualización automática verificada con SHA-256
+├── updater.rs           actualización automática verificada con SHA-256 y firma minisign
 ├── util.rs              comandos del sistema, cliente HTTP, comparación de versiones
 └── checks/
     ├── system/          Sistema: Windows, macOS, Linux, fin de soporte (eol.rs), puertos a la escucha, Docker,
@@ -188,14 +198,18 @@ src/
     ├── access.rs        Acceso y datos: bloqueo de pantalla, inicio automático, copias, contraseñas y claves en claro
     ├── mozpass.rs       protección de las contraseñas guardadas en los navegadores
     ├── browser.rs       Navegadores: versiones, navegación segura, rastreo, extensiones
+    ├── hijack.rs        navegadores secuestrados: buscador, página de inicio, directivas
     ├── privacy.rs       Privacidad: telemetría, Bluetooth, permisos de Flatpak
     ├── photos.rs        fotos con ubicación GPS (búsqueda y eliminación)
     ├── network.rs       Red: Shodan InternetDB, UPnP, cámaras ONVIF, Wi-Fi
+    ├── wifi.rs          redes Wi-Fi guardadas
     ├── netinfo.rs       datos de la conexión y servidores DNS
     ├── speedtest.rs     prueba de velocidad
     ├── leaks.rs         Filtraciones e identidad: correo, teléfono y contraseña
     ├── sender.rs        remitentes sospechosos
+    ├── headers.rs       análisis de un correo (encabezados, SPF/DKIM/DMARC, enlaces)
     ├── link.rs          comprobación de un enlace sospechoso
+    ├── qr.rs            lectura de códigos QR
     ├── filecheck.rs     comprobación de un archivo por su huella
     ├── passgen.rs       generador de contraseñas y frases de paso
     ├── lan.rs           dispositivos en la red

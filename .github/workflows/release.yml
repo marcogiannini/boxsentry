@@ -72,6 +72,11 @@ jobs:
         run: sudo apt-get update && sudo apt-get install -y libxkbcommon-dev libwayland-dev libgl1-mesa-dev libx11-dev
       - run: cargo clippy --all-targets -- -D warnings
       - run: cargo test
+      - uses: taiki-e/install-action@v2
+        with:
+          tool: cargo-audit
+      - name: Vulnerabilità note nelle dipendenze (cargo audit)
+        run: cargo audit
 
   linux:
     name: Linux (AppImage, tar.gz, deb, rpm)
@@ -288,6 +293,29 @@ jobs:
           merge-multiple: true
       - name: Impronte SHA-256 (usate anche dall'aggiornamento automatico)
         run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - name: Firme minisign (verificate dall'aggiornamento automatico)
+        env:
+          MINISIGN_SECRET_KEY: ${{ secrets.MINISIGN_SECRET_KEY }}
+        run: |
+          if [ -z "$MINISIGN_SECRET_KEY" ]; then
+            # Dalla 0.9.1 il programma rifiuta gli aggiornamenti senza firma: meglio fermarsi qui.
+            if [ "$(printf '%s\n' "$VERSION" 0.9.1 | sort -V | head -n1)" = "0.9.1" ]; then
+              echo "::error::Manca il segreto MINISIGN_SECRET_KEY: dalla versione 0.9.1 i file devono essere firmati."
+              exit 1
+            fi
+            echo "::warning::Segreto MINISIGN_SECRET_KEY assente: Release senza firme minisign."
+            exit 0
+          fi
+          sudo apt-get update -qq && sudo apt-get install -y -qq minisign
+          KEY="$RUNNER_TEMP/minisign.key"
+          printf '%s\n' "$MINISIGN_SECRET_KEY" > "$KEY"
+          cd dist
+          for f in *; do
+            minisign -S -s "$KEY" -m "$f" -t "BoxSentry ${TAG} ${f}"
+          done
+          rm -f "$KEY"
+          minisign -V -P "RWTJHwI6/aqZ7vapFOitxpCvfmuVRLKLI9e2iX/rAURy2loNr1x+KTqf" -m SHA256SUMS.txt
+          ls -l
       - name: Note della Release
         run: |
           {
@@ -311,7 +339,7 @@ jobs:
             echo
             echo "Le versioni portabili salvano le impostazioni nella stessa cartella del programma."
             echo
-            echo "Dalla versione 0.2.0 BoxSentry avvisa quando esce una nuova versione e si aggiorna da solo con il pulsante «Aggiorna ora». Le impronte SHA-256 di tutti i file sono in \`SHA256SUMS.txt\`."
+            echo "Dalla versione 0.2.0 BoxSentry avvisa quando esce una nuova versione e si aggiorna da solo con il pulsante «Aggiorna ora». Le impronte SHA-256 di tutti i file sono in \`SHA256SUMS.txt\`; ogni file ha anche la firma minisign (\`.minisig\`), verificabile con \`minisign -Vm FILE -P RWTJHwI6/aqZ7vapFOitxpCvfmuVRLKLI9e2iX/rAURy2loNr1x+KTqf\`."
           } > RELEASE_NOTES.md
           cat RELEASE_NOTES.md
       - uses: softprops/action-gh-release@v2

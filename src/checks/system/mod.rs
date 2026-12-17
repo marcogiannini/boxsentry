@@ -264,6 +264,12 @@ fn windows_builtin(port: u16) -> bool {
 
 fn listening_ports() -> Vec<Finding> {
     let ports = wildcard_listening_ports();
+    // Servizi raggiungibili dalla rete comparsi di recente.
+    let names: Vec<String> = ports.iter().filter(|p| !(cfg!(windows) && windows_builtin(**p))).map(|p| match port_name(*p) {
+        Some(n) => format!("{p} ({n})"),
+        None => p.to_string(),
+    }).collect();
+    let changed = crate::inventory::finding("ports", &names, Category::System, Severity::Info);
     let risky: Vec<String> = RISKY_PORTS
         .iter()
         .filter(|(p, _)| ports.contains(p))
@@ -289,7 +295,7 @@ fn listening_ports() -> Vec<Finding> {
     } else {
         "ports.list.a_linux"
     };
-    let mut out = Vec::new();
+    let mut out: Vec<Finding> = changed.into_iter().collect();
     if !others.is_empty() {
         out.push(
             Finding::new(Category::System, Severity::Info, tr!(crate::i18n::plural("ports.list.title", others.len()), n = others.len()))

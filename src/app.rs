@@ -91,6 +91,10 @@ enum Job {
     /// Strumenti: controllo di un link e di un file (non contano nel punteggio).
     Link,
     File,
+    /// Codice QR letto da un'immagine (e controllo del link che contiene).
+    Qr,
+    /// Analisi di un'email sospetta (intestazioni e testo).
+    Headers,
 }
 
 impl Job {
@@ -101,13 +105,13 @@ impl Job {
             Job::Browser => Category::Browser,
             Job::Privacy => Category::Privacy,
             Job::Network => Category::Network,
-            Job::Email | Job::Phone | Job::Password | Job::Sender | Job::Domain | Job::Link | Job::File => Category::Leaks,
+            Job::Email | Job::Phone | Job::Password | Job::Sender | Job::Domain | Job::Link | Job::File | Job::Qr | Job::Headers => Category::Leaks,
         }
     }
 
     /// Il risultato conta nel punteggio, nei contatori e nel report.
     fn scored(self) -> bool {
-        !matches!(self, Job::Sender | Job::Domain | Job::Link | Job::File)
+        !matches!(self, Job::Sender | Job::Domain | Job::Link | Job::File | Job::Qr | Job::Headers)
     }
 
     /// Scansione della sezione indicata (per le sezioni del computer).
@@ -170,6 +174,23 @@ fn cat_status(list: &[&Finding], running: bool, cat: Category, p: &style::Palett
 }
 
 /// Estrae un comando da copiare da un consiglio ("… con: sudo apt upgrade").
+/// Legge i codici QR di un'immagine e, se contengono un link, lo controlla.
+fn qr_job(path: Option<&std::path::Path>) -> Vec<Finding> {
+    let Some(path) = path else { return vec![] };
+    match checks::qr::decode_file(path) {
+        Err(e) => vec![Finding::new(Category::Leaks, Severity::Info, tr!("qr.error")).detail(e)],
+        Ok(texts) if texts.is_empty() => vec![Finding::new(Category::Leaks, Severity::Info, tr!("qr.none")).detail(tr!("qr.none.detail"))],
+        Ok(texts) => {
+            let mut out = vec![Finding::new(Category::Leaks, Severity::Info, tr!("qr.read")).detail(texts.iter().map(|t| format!("• {t}")).collect::<Vec<_>>().join("\n"))];
+            match checks::qr::first_link(&texts) {
+                Some(link) => out.extend(checks::link::check(&link)),
+                None => out[0].advice.push(tr!("qr.nolink")),
+            }
+            out
+        }
+    }
+}
+
 fn command_in(text: &str) -> Option<String> {
     const STARTS: &[&str] = &[
         "sudo ", "csrutil ", "systemctl ", "flatpak ", "winget ", "brew ", "ssh-keygen ", "bluetoothctl ", "fwupdmgr ", "ubuntu-report ",
@@ -202,6 +223,9 @@ pub struct BoxSentryApp {
     domain: String,
     link: String,
     file: Option<PathBuf>,
+    qr_file: Option<PathBuf>,
+    headers: String,
+    accounts_open: bool,
     /// Generatore: passphrase (true) o password, lunghezza, simboli, parole, risultato.
     pg_phrase: bool,
     pg_len: usize,
@@ -288,6 +312,9 @@ impl BoxSentryApp {
             domain: String::new(),
             link: String::new(),
             file: None,
+            qr_file: None,
+            headers: String::new(),
+            accounts_open: false,
             pg_phrase: false,
             pg_len: 20,
             pg_symbols: true,
@@ -376,6 +403,8 @@ impl BoxSentryApp {
         let domain = self.domain.clone();
         let link = self.link.clone();
         let file = self.file.as_ref().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
+        let qr_file = self.qr_file.clone();
+        let headers = self.headers.clone();
         let key = self.config.leakcheck_key.clone();
         // La password viene spostata (non copiata) nel thread e azzerata dopo il controllo.
         let password = if job == Job::Password { Zeroizing::new(std::mem::take(&mut *self.password)) } else { Zeroizing::new(String::new()) };
@@ -393,6 +422,8 @@ impl BoxSentryApp {
                 Job::Domain => checks::domain::check(&domain),
                 Job::Link => checks::link::check(&link),
                 Job::File => checks::filecheck::check(&file),
+                Job::Qr => qr_job(qr_file.as_deref()),
+                Job::Headers => checks::headers::check(&headers),
             };
             let _ = tx.send((job, res));
             ctx.request_repaint();
@@ -666,6 +697,12 @@ impl eframe::App for BoxSentryApp {
             || self.lan.lock().is_ok_and(|s| matches!(*s, LanState::Scanning));
         // File trascinato nella finestra: si controlla nella sezione Strumenti.
         if let Some(path) = ctx.input(|i| i.raw.dropped_files.iter().map(|f| f.path().to_path_buf()).find(|p| !p.as_os_str().is_empty())) {
+            // Un'immagine può contenere un codice QR: si legge anche quello.
+            if checks::qr::is_image(&path) {
+                self.qr_file = Some(path.clone());
+                self.running.remove(&Job::Qr);
+                self.start(Job::Qr, &ctx);
+            }
             self.file = Some(path);
             self.tab = Tab::Tools;
             self.running.remove(&Job::File);
@@ -750,7 +787,7 @@ impl BoxSentryApp {
         ui.add_space(8.0);
         ui.separator();
         ui.add_space(8.0);
-        if style::nav_item(ui, self.tab == Tab::Tools, "🧰", &tr!("nav.tools"), None, self.running.contains(&Job::Link) || self.running.contains(&Job::File)).clicked() {
+        if style::nav_item(ui, self.tab == Tab::Tools, "🧰", &tr!("nav.tools"), None, self.running.contains(&Job::Link) || self.running.contains(&Job::File) || self.running.contains(&Job::Qr) || self.running.contains(&Job::Headers)).clicked() {
             self.tab = Tab::Tools;
         }
         let upd = matches!(self.update, UpdateState::Available(_)).then_some((1, p.info));
@@ -1167,13 +1204,60 @@ impl BoxSentryApp {
                 {
                     run = Some(Job::Link);
                 }
-                if self.running.contains(&Job::Link) {
+                if ui
+                    .add_enabled(!self.running.contains(&Job::Qr), egui::Button::new(format!("▦  {}", tr!("qr.button"))))
+                    .on_hover_text(tr!("qr.hint"))
+                    .clicked()
+                    && let Some(f) = rfd::FileDialog::new().set_title(tr!("qr.button")).add_filter(tr!("qr.images"), &["png", "jpg", "jpeg", "webp", "bmp", "gif"]).pick_file()
+                {
+                    self.qr_file = Some(f);
+                    run = Some(Job::Qr);
+                }
+                if self.running.contains(&Job::Link) || self.running.contains(&Job::Qr) {
                     ui.spinner();
                 }
             });
         });
         ui.add_space(8.0);
+        self.tool_results(ui, Job::Qr);
         self.tool_results(ui, Job::Link);
+
+        // Email sospetta: messaggio originale.
+        card(ui, None, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("✉").size(24.0));
+                ui.label(RichText::new(tr!("headers.card")).strong().size(17.0));
+                info_tip(ui, "tool_headers", tr!("headers.how"));
+            });
+            info_tip_text(ui, "tool_headers");
+            weak(ui, tr!("headers.desc"));
+            ui.add_space(6.0);
+            egui::ScrollArea::vertical().id_salt("headers_text").max_height(180.0).show(ui, |ui| {
+                ui.add(
+                    egui::TextEdit::multiline(&mut self.headers)
+                        .hint_text(tr!("headers.hint"))
+                        .font(egui::TextStyle::Monospace)
+                        .desired_rows(6)
+                        .desired_width(f32::INFINITY)
+                        .margin(Margin::symmetric(8, 6)),
+                );
+            });
+            let ok = checks::headers::valid(&self.headers) && !self.running.contains(&Job::Headers);
+            ui.horizontal(|ui| {
+                if ui.add_enabled(ok, egui::Button::new(RichText::new(tr!("headers.analyze")).strong())).clicked() {
+                    run = Some(Job::Headers);
+                }
+                if !self.headers.is_empty() && ui.button(tr!("headers.clear")).clicked() {
+                    self.headers.clear();
+                    self.results.remove(&Job::Headers);
+                }
+                if self.running.contains(&Job::Headers) {
+                    ui.spinner();
+                }
+            });
+        });
+        ui.add_space(8.0);
+        self.tool_results(ui, Job::Headers);
 
         // File scaricato.
         card(ui, None, |ui| {
@@ -1819,6 +1903,69 @@ impl BoxSentryApp {
             }
         }
         self.status = status;
+        ui.add_space(16.0);
+        self.accounts_card(ui);
+    }
+
+    /// Lista di controllo della sicurezza degli account (spunte salvate nelle impostazioni).
+    fn accounts_card(&mut self, ui: &mut egui::Ui) {
+        let p = pal(ui);
+        let done = crate::accounts::SERVICES.iter().flat_map(|s| s.items.iter().map(move |i| crate::accounts::key(s.id, i))).filter(|k| self.config.account_checks.contains(k)).count();
+        let total = crate::accounts::total();
+        let mut changed = false;
+        card(ui, None, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("🛡").size(24.0));
+                ui.label(RichText::new(tr!("accounts.card")).strong().size(17.0));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let color = if done == total { p.ok } else { p.weak };
+                    ui.label(RichText::new(tr!("accounts.progress", done = done, total = total)).color(color).strong());
+                });
+            });
+            weak(ui, tr!("accounts.desc"));
+            ui.add(egui::ProgressBar::new(done as f32 / total.max(1) as f32).desired_height(6.0));
+            ui.add_space(4.0);
+            let label = if self.accounts_open { format!("▾  {}", tr!("accounts.hide")) } else { format!("▸  {}", tr!("accounts.show")) };
+            if ui.button(label).clicked() {
+                self.accounts_open = !self.accounts_open;
+            }
+            if !self.accounts_open {
+                return;
+            }
+            for s in crate::accounts::SERVICES {
+                ui.add_space(8.0);
+                let n_done = s.items.iter().filter(|i| self.config.account_checks.contains(&crate::accounts::key(s.id, i))).count();
+                ui.horizontal(|ui| {
+                    let mark = if n_done == s.items.len() { RichText::new("✓").color(p.ok).strong() } else { RichText::new(format!("{n_done}/{}", s.items.len())).color(p.weak) };
+                    ui.label(mark);
+                    ui.label(RichText::new(s.name).strong().size(15.5));
+                    if let Some(url) = s.url {
+                        ui.hyperlink_to(format!("{}  ↗", tr!("accounts.open")), url);
+                    }
+                });
+                let hint = format!("accounts.{}.where", s.id);
+                let hint_text = tr!(hint.as_str());
+                if hint_text != hint {
+                    weak(ui, hint_text);
+                }
+                for item in s.items {
+                    let k = crate::accounts::key(s.id, item);
+                    let mut on = self.config.account_checks.contains(&k);
+                    let item_key = format!("accounts.item.{item}");
+                    if ui.checkbox(&mut on, tr!(item_key.as_str())).changed() {
+                        if on {
+                            self.config.account_checks.push(k);
+                        } else {
+                            self.config.account_checks.retain(|x| *x != k);
+                        }
+                        changed = true;
+                    }
+                }
+            }
+        });
+        if changed {
+            self.config.save();
+        }
     }
 
     // -----------------------------------------------------------------------
@@ -1995,6 +2142,7 @@ impl BoxSentryApp {
         }
         if clear {
             history::clear();
+            crate::inventory::clear();
             self.history.clear();
         }
         ui.add_space(12.0);

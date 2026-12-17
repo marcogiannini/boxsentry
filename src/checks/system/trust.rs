@@ -12,7 +12,13 @@ fn f(sev: Severity, title: String) -> Finding {
 }
 
 pub fn scan() -> Vec<Finding> {
-    [hosts(), proxy(), certificates()].into_iter().flatten().collect()
+    let mut out: Vec<Finding> = [hosts(), proxy()].into_iter().flatten().collect();
+    if let Some(added) = added_certificates() {
+        // Certificati radice aggiunti di recente: chi li installa può leggere il traffico cifrato.
+        out.extend(crate::inventory::finding("certs", &added, Category::System, Severity::Warning));
+        out.push(cert_verdict(&added, &[]));
+    }
+    out
 }
 
 // ---------------------------------------------------------------------------
@@ -286,7 +292,7 @@ pub(crate) fn subject_name(subject: &str) -> String {
 }
 
 #[cfg(target_os = "linux")]
-fn certificates() -> Option<Finding> {
+fn added_certificates() -> Option<Vec<String>> {
     let mut added = Vec::new();
     for d in ["/usr/local/share/ca-certificates", "/etc/pki/ca-trust/source/anchors", "/etc/ca-certificates/trust-source/anchors"] {
         let mut stack = vec![std::path::PathBuf::from(d)];
@@ -302,14 +308,14 @@ fn certificates() -> Option<Finding> {
         }
     }
     added.sort();
-    Some(cert_verdict(&added, &[]))
+    Some(added)
 }
 
 /// Su Windows i certificati radice non vengono elencati: per leggere i nomi servirebbe
 /// PowerShell, e scorrere gli archivi dei certificati è un comportamento che gli antivirus
 /// associano ai malware.
 #[cfg(windows)]
-fn certificates() -> Option<Finding> {
+fn added_certificates() -> Option<Vec<String>> {
     None
 }
 
@@ -320,16 +326,16 @@ pub(crate) fn parse_trust_settings(text: &str) -> Vec<String> {
 }
 
 #[cfg(target_os = "macos")]
-fn certificates() -> Option<Finding> {
+fn added_certificates() -> Option<Vec<String>> {
     let mut added = parse_trust_settings(&run("security", &["dump-trust-settings"]).unwrap_or_default());
     added.extend(parse_trust_settings(&run("security", &["dump-trust-settings", "-d"]).unwrap_or_default()));
     added.sort();
     added.dedup();
-    Some(cert_verdict(&added, &[]))
+    Some(added)
 }
 
 #[cfg(not(any(target_os = "linux", target_os = "macos", windows)))]
-fn certificates() -> Option<Finding> {
+fn added_certificates() -> Option<Vec<String>> {
     None
 }
 

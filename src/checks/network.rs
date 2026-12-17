@@ -33,6 +33,7 @@ pub fn scan() -> Vec<Finding> {
     out.extend(upnp_findings(&mappings, &cameras));
     out.extend(camera_findings(&cameras));
     out.extend(wifi());
+    out.extend(super::wifi::scan());
     // Dati della connessione per la scheda "La tua connessione" e controllo dei DNS.
     let (info, findings) = super::netinfo::collect(public_ip, router_wan);
     super::netinfo::store(info);

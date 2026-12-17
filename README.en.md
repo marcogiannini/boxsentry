@@ -58,6 +58,7 @@ Chrome, Chromium, Edge, Brave, Vivaldi, Firefox and LibreWolf (including Snap an
 - HTTPS-Only Mode (Firefox);
 - tracking protection: third-party cookies, secure DNS and an open source ad and tracker blocker (uBlock Origin, Privacy Badger…) and usage statistics sent to the browser maker;
 - extensions with access to every site or dangerous permissions.
+- **Hijacked browsers**: unknown search engine, home page leading to a fake search engine, and **policies** («Managed by your organization») that force extensions, search, home page or proxy in Chrome, Edge, Brave, Vivaldi and Firefox: the typical sign of adware.
 
 BoxSentry only reads configuration files: **it never accesses cookies or history**, and for saved passwords it only checks whether they are protected, without reading them.
 
@@ -80,6 +81,7 @@ BoxSentry only reads configuration files: **it never accesses cookies or history
 BoxSentry only analyses your public IP and the network the computer is connected to.
 - **Tampered DNS**: compares the answers of the DNS in use for names with fixed addresses (1.1.1.1, 8.8.8.8, 9.9.9.9) to detect a compromised router; also flags providers that redirect wrong addresses to advertising pages.
 - **Devices on the network**: who is connected (name, manufacturer, IP, MAC), with new devices highlighted. No port scanning: the ARP table is read and names are asked to the router and via mDNS.
+- **Saved Wi-Fi networks** (Windows and Linux): warning for open networks the computer joins on its own and for those with outdated security (WEP, WPA with TKIP). Only the name and security type are read, never the passwords.
 
 ### Leaks & identity
 - **Email** → [XposedOrNot](https://xposedornot.com) and the public [LeakCheck](https://leakcheck.io) API: the data breaches it appears in and which data was exposed.
@@ -90,6 +92,7 @@ BoxSentry only analyses your public IP and the network the computer is connected
 - **Suspicious email** → paste the sender of a message you received (name included, e.g. `PayPal <notice@pay-pal.xyz>`) and BoxSentry tells you whether it is probably a fake. On your computer it looks for imitations of banks, postal services, couriers, public bodies and well-known services: swapped letters (`paypa1.com`), characters from other alphabets, typos (`amazom.com`), a brand inside an unofficial domain (`paypal.com.secure-login.net`), a sender name that does not match the address, free mailboxes posing as companies and extensions favoured by scammers. Online, with free services that need no key, it checks whether the domain exists and receives email, whether it has SPF and DMARC (Cloudflare DNS-over-HTTPS), how long ago it was registered ([RDAP](https://rdap.org)), whether it is a disposable email service ([disposable-email-domains](https://github.com/disposable-email-domains/disposable-email-domains)) and whether the address is reported by [StopForumSpam](https://www.stopforumspam.com). The result does not count towards the security score.
 - **Your email domain** → SPF, DKIM (most common selectors), DMARC, MX and DNSSEC, to know whether someone can send email pretending to be your domain. Only public DNS records are read. The result doesn't count in the score.
 - **Two-step verification**: for services involved in a breach, a link to the guide to turn it on, from [2fa.directory](https://2fa.directory).
+- **Account security**: a checklist for Google, Microsoft, Apple, Facebook/Instagram, WhatsApp, Amazon, PayPal, SPID/CIE, bank and email (two-step verification, recovery details, connected devices…), with a link to each security page. The ticks stay on the computer.
 
 Email and password checks use free services that require no API key.
 
@@ -102,15 +105,18 @@ From the terminal (also on a server over SSH): `boxsentry --cli` (text report), 
 - **Check a link** received by email, text message or WhatsApp, without opening it: names of banks and services used by unofficial sites (PayPal, Amazon, Poste, Intesa, UniCredit…), near-identical names, deceptive characters, numeric addresses, short links (you see where they lead), domain age (RDAP) and public phishing lists (OpenPhish, Phishing Army).
 - **Check a downloaded file** (also by dragging it onto the window): only the file's fingerprint is looked up in Team Cymru's Malware Hash Registry and in CIRCL hashlookup, with a link to VirusTotal. The file never leaves the computer.
 - **Password and passphrase generator**, entirely local, with a strength estimate.
+- **Read a QR code** from a photo or screenshot (also by dragging it into the window): the link is read and passed to the link check, without opening it.
+- **Analyze an email**: paste the original message (headers and text) and BoxSentry shows which server sent it, the SPF, DKIM and DMARC results, whether replies go to another address, disguised links (the text shows one site, the link goes to another) and suspicious links. The text stays on the computer; only the sender is checked online, as in «Suspicious email».
 
 ### History and automatic scan
 - **Progress**: after every full check the Overview compares it with the previous one (score, problems solved and new) and shows a chart of the latest scores. The history (date, score and titles of the problems) stays on the computer and can be deleted in Settings.
 - **Automatic scan** every day or every week, from Settings: BoxSentry checks the computer without opening the window and sends a notification only if it finds new or serious problems. It uses a user systemd timer (Linux), a scheduled task (Windows) or a LaunchAgent (macOS), without administrator rights.
 - **Ignore a problem** you know about and accept («Ignore» button). It no longer counts in the score, the report or the automatic scan, and stays at the bottom of its section, where you can restore it.
 - **Watch** during the automatic scan: a notification when a chosen email appears in a new data leak or when a new device connects to the network.
+- **What changed**: startup programs, browser extensions, services reachable from the network, root certificates and saved Wi-Fi networks that appeared in the last 7 days are reported, also by the automatic scan. It's the easiest way to notice a program that installed itself.
 
 ### Updates, theme and transparency
-- **Automatic updates:** at startup BoxSentry checks GitHub for a new version and installs it with the «Update now» button, whatever the installation type (portable, installer, macOS app, AppImage, .deb/.rpm). Every file is verified against its published SHA-256 fingerprint; if it doesn't match, the update is refused. The check at startup can be turned off in Settings.
+- **Automatic updates:** at startup BoxSentry checks GitHub for a new version and installs it with the «Update now» button, whatever the installation type (portable, installer, macOS app, AppImage, .deb/.rpm). Every file is verified against its published SHA-256 fingerprint; if it doesn't match, the update is refused. The check at startup can be turned off in Settings. From version 0.9.1 every Release file is signed with [minisign](https://jedisct1.github.io/minisign/) and the update is installed only if the signature is valid.
 - **Light, dark or system theme**, from the button in the bottom-left corner or from Settings. Dark is the default.
 - **First-run notice** explaining what stays on the computer and what is sent, and to which services. It can be read again from «About» → «How the scan works».
 
@@ -160,6 +166,8 @@ Everything is automatic with GitHub Actions:
 
 GitHub builds the portable and installable versions for Windows, macOS and Linux, creates the `v0.2.0` tag and publishes the Release with all the files. Packages are built on every push anyway (downloadable from the Actions tab); a Release is created only when the version changes.
 
+To sign the files, the repository needs the `MINISIGN_SECRET_KEY` secret (Settings → Secrets and variables → Actions): from version 0.9.1 the Release isn't published without it. Every build also runs `cargo audit`, which blocks the Release if a dependency has a known vulnerability.
+
 ## Translations
 
 The texts are in the `locales/*.yml` files ([rust-i18n](https://github.com/longbridge/rust-i18n) format): every key contains all 5 languages. To fix a translation, just edit the YAML file; to add a language, add its code to every key and to `src/i18n.rs`.
@@ -170,14 +178,16 @@ The texts are in the `locales/*.yml` files ([rust-i18n](https://github.com/longb
 src/
 ├── main.rs              app start-up and --cli / --json / --report / --background-scan modes
 ├── app.rs               graphical interface (egui)
+├── accounts.rs          account security checklist
 ├── style.rs             colors, themes and UI components
 ├── i18n.rs              language selection
 ├── config.rs            saved settings (language, theme, LeakCheck key, automatic scan)
 ├── history.rs           scan history
+├── inventory.rs         what changed since the last scan
 ├── schedule.rs          automatic scan (systemd, Task Scheduler, launchd) and notifications
 ├── report.rs            HTML and text report
 ├── model.rs             results (Finding), severity, areas and score
-├── updater.rs           automatic update verified with SHA-256
+├── updater.rs           automatic update verified with SHA-256 and minisign signature
 ├── util.rs              system commands, HTTP client, version comparison
 └── checks/
     ├── system/          System: Windows, macOS, Linux, end of support (eol.rs), listening ports, Docker,
@@ -188,14 +198,18 @@ src/
     ├── access.rs        Access & data: screen lock, automatic login, backups, plain-text passwords and keys
     ├── mozpass.rs       protection of passwords saved in browsers
     ├── browser.rs       Browsers: versions, Safe Browsing, tracking, extensions
+    ├── hijack.rs        hijacked browsers: search engine, home page, policies
     ├── privacy.rs       Privacy: telemetry, Bluetooth, Flatpak permissions
     ├── photos.rs        photos with GPS location (search and removal)
     ├── network.rs       Network: Shodan InternetDB, UPnP, ONVIF cameras, Wi-Fi
+    ├── wifi.rs          saved Wi-Fi networks
     ├── netinfo.rs       connection details and DNS servers
     ├── speedtest.rs     speed test
     ├── leaks.rs         Leaks & identity: email, phone and password
     ├── sender.rs        suspicious senders
+    ├── headers.rs       email analysis (headers, SPF/DKIM/DMARC, links)
     ├── link.rs          check of a suspicious link
+    ├── qr.rs            QR code reading
     ├── filecheck.rs     check of a file by its fingerprint
     ├── passgen.rs       password and passphrase generator
     ├── lan.rs           devices on the network

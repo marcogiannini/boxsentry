@@ -73,6 +73,12 @@ pub fn reg_subkeys(path: &str) -> Vec<String> {
     reg_key(path).and_then(|k| k.keys().ok().map(|it| it.collect())).unwrap_or_default()
 }
 
+/// Nomi dei valori di una chiave del registro.
+#[cfg(windows)]
+pub fn reg_value_names(path: &str) -> Vec<String> {
+    reg_key(path).and_then(|k| k.values().ok().map(|it| it.map(|(n, _)| n).collect())).unwrap_or_default()
+}
+
 /// Esegue un comando PowerShell (solo Windows) e restituisce solo lo stdout.
 /// Gli errori vengono soppressi, così un messaggio d'errore non viene scambiato per un valore.
 #[cfg(windows)]

@@ -120,3 +120,15 @@ update.err.extract:
   fr: "impossible d'extraire l'archive téléchargée"
   de: "das heruntergeladene Archiv kann nicht entpackt werden"
   es: "no se puede extraer el archivo descargado"
+update.err.signature:
+  en: "The update's digital signature is not valid: the file was not installed. Download the new version from the BoxSentry page on GitHub."
+  it: "La firma digitale dell'aggiornamento non è valida: il file non è stato installato. Scarica la nuova versione dalla pagina di BoxSentry su GitHub."
+  fr: "La signature numérique de la mise à jour n'est pas valide : le fichier n'a pas été installé. Téléchargez la nouvelle version depuis la page de BoxSentry sur GitHub."
+  de: "Die digitale Signatur des Updates ist ungültig: Die Datei wurde nicht installiert. Laden Sie die neue Version von der BoxSentry-Seite auf GitHub herunter."
+  es: "La firma digital de la actualización no es válida: el archivo no se ha instalado. Descarga la nueva versión desde la página de BoxSentry en GitHub."
+update.err.nosignature:
+  en: "The update has no digital signature: the file was not installed. Download the new version from the BoxSentry page on GitHub."
+  it: "L'aggiornamento non ha la firma digitale: il file non è stato installato. Scarica la nuova versione dalla pagina di BoxSentry su GitHub."
+  fr: "La mise à jour n'a pas de signature numérique : le fichier n'a pas été installé. Téléchargez la nouvelle version depuis la page de BoxSentry sur GitHub."
+  de: "Das Update hat keine digitale Signatur: Die Datei wurde nicht installiert. Laden Sie die neue Version von der BoxSentry-Seite auf GitHub herunter."
+  es: "La actualización no tiene firma digital: el archivo no se ha instalado. Descarga la nueva versión desde la página de BoxSentry en GitHub."
