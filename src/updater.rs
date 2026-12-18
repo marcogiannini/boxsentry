@@ -43,6 +43,8 @@ pub struct Release {
     pub version: String,
     pub page: String,
     pub assets: Vec<Asset>,
+    /// Novità della versione (testo della Release, in Markdown).
+    pub notes: String,
 }
 
 pub fn current_version() -> &'static str {
@@ -84,7 +86,42 @@ pub fn check() -> Result<Option<Release>, String> {
                 .collect()
         })
         .unwrap_or_default();
-    Ok(Some(Release { version, page: v["html_url"].as_str().unwrap_or(RELEASES_URL).to_string(), assets }))
+    let notes = plain_notes(v["body"].as_str().unwrap_or(""));
+    Ok(Some(Release { version, page: v["html_url"].as_str().unwrap_or(RELEASES_URL).to_string(), assets, notes }))
+}
+
+/// Testo delle novità senza la sintassi Markdown più comune e senza la parte finale con le
+/// istruzioni di download (che nella finestra non serve).
+pub(crate) fn plain_notes(md: &str) -> String {
+    let mut out: Vec<String> = Vec::new();
+    for line in md.replace("\r\n", "\n").lines() {
+        let t = line.trim_end();
+        // Le Release finiscono con la tabella dei file da scaricare.
+        if t.starts_with("| ") || t.starts_with("|-") || t.starts_with("---") || t.trim_start_matches('#').trim().eq_ignore_ascii_case("download") {
+            break;
+        }
+        let indent = t.len() - t.trim_start().len();
+        let mut l = t.trim_start().to_string();
+        if let Some(h) = l.strip_prefix('#') {
+            l = h.trim_start_matches('#').trim().to_uppercase();
+        } else if let Some(b) = l.strip_prefix("- ").or_else(|| l.strip_prefix("* ")) {
+            l = format!("{}• {}", " ".repeat(indent), b);
+        }
+        l = l.replace("**", "").replace('`', "");
+        // [testo](link) → testo
+        while let (Some(a), Some(m)) = (l.find('['), l.find("](")) {
+            let Some(e) = l[m..].find(')').map(|e| m + e) else { break };
+            if a > m {
+                break;
+            }
+            l = format!("{}{}{}", &l[..a], &l[a + 1..m], &l[e + 1..]);
+        }
+        if l.is_empty() && out.last().is_some_and(|x: &String| x.is_empty()) {
+            continue;
+        }
+        out.push(l);
+    }
+    out.join("\n").trim().to_string()
 }
 
 // ---------------------------------------------------------------------------
@@ -204,21 +241,68 @@ fn check_signature(release: &Release, asset: &Asset, path: &Path) -> Result<(), 
 pub struct Progress {
     pub done: AtomicU64,
     pub total: AtomicU64,
+    /// Fase: 0 scaricamento, 1 verifica (impronta e firma), 2 installazione, 3 nuovo tentativo.
+    pub stage: std::sync::atomic::AtomicU8,
 }
 
 impl Progress {
+    pub fn stage(&self) -> u8 {
+        self.stage.load(Ordering::Relaxed)
+    }
+    fn set_stage(&self, s: u8) {
+        self.stage.store(s, Ordering::Relaxed);
+    }
     pub fn fraction(&self) -> f32 {
         let t = self.total.load(Ordering::Relaxed);
         if t == 0 { 0.0 } else { self.done.load(Ordering::Relaxed) as f32 / t as f32 }
     }
 }
 
+/// Tentativi di scaricamento se la connessione cade a metà.
+const DOWNLOAD_ATTEMPTS: u32 = 3;
+
 fn download(release: &Release, asset: &Asset, dir: &Path, progress: &Progress) -> Result<PathBuf, String> {
     let expected = expected_sha256(release, asset).ok_or_else(|| tr!("update.err.nochecksum"))?;
+    let path = dir.join(&asset.name);
+    let mut last_err = String::new();
+    let mut got = None;
+    for attempt in 1..=DOWNLOAD_ATTEMPTS {
+        if attempt > 1 {
+            progress.set_stage(3);
+            std::thread::sleep(std::time::Duration::from_secs(2 * u64::from(attempt)));
+            progress.set_stage(0);
+        }
+        progress.done.store(0, Ordering::Relaxed);
+        match fetch(asset, &path, progress) {
+            Ok(h) => {
+                got = Some(h);
+                break;
+            }
+            Err(e) => last_err = e,
+        }
+    }
+    let Some(got) = got else {
+        let _ = fs::remove_file(&path);
+        return Err(tr!("update.err.network", error = last_err));
+    };
+    progress.set_stage(1);
+    if got != expected {
+        let _ = fs::remove_file(&path);
+        return Err(tr!("update.err.checksum"));
+    }
+    if let Err(e) = check_signature(release, asset, &path) {
+        let _ = fs::remove_file(&path);
+        return Err(e);
+    }
+    progress.set_stage(2);
+    Ok(path)
+}
+
+/// Scarica il file calcolando intanto l'impronta SHA-256.
+fn fetch(asset: &Asset, path: &Path, progress: &Progress) -> Result<String, String> {
     let mut resp = http_download().get(&asset.url).send().and_then(|r| r.error_for_status()).map_err(|e| e.to_string())?;
     progress.total.store(resp.content_length().unwrap_or(asset.size), Ordering::Relaxed);
-    let path = dir.join(&asset.name);
-    let mut file = fs::File::create(&path).map_err(|e| e.to_string())?;
+    let mut file = fs::File::create(path).map_err(|e| e.to_string())?;
     let mut hasher = Sha256::new();
     let mut buf = vec![0u8; 64 * 1024];
     loop {
@@ -231,16 +315,7 @@ fn download(release: &Release, asset: &Asset, dir: &Path, progress: &Progress) -
         progress.done.fetch_add(n as u64, Ordering::Relaxed);
     }
     file.flush().map_err(|e| e.to_string())?;
-    let got = hex::encode(hasher.finalize());
-    if got != expected {
-        let _ = fs::remove_file(&path);
-        return Err(tr!("update.err.checksum"));
-    }
-    if let Err(e) = check_signature(release, asset, &path) {
-        let _ = fs::remove_file(&path);
-        return Err(e);
-    }
-    Ok(path)
+    Ok(hex::encode(hasher.finalize()))
 }
 
 // ---------------------------------------------------------------------------
@@ -455,6 +530,7 @@ mod tests {
         let release = Release {
             version: v["tag_name"].as_str().unwrap().trim_start_matches('v').to_string(),
             page: String::new(),
+            notes: String::new(),
             assets: v["assets"]
                 .as_array()
                 .unwrap()
@@ -525,6 +601,13 @@ mod tests {
         assert!(!new.exists());
         assert_eq!(old_exe_path(&exe), dir.join("boxsentry.old"));
     }
+    #[test]
+    fn novita_in_testo() {
+        let md = "## BoxSentry 0.9.1 — aggiornamenti\r\n\r\n### Novità\r\n- **Firma** verificata con [minisign](https://x.example)\r\n  - sotto `voce`\r\n\r\n\r\n---\r\n| File | Per |\r\n|---|---|";
+        let t = plain_notes(md);
+        assert_eq!(t, "BOXSENTRY 0.9.1 — AGGIORNAMENTI\n\nNOVITÀ\n• Firma verificata con minisign\n  • sotto voce");
+    }
+
     #[test]
     fn firma_minisign() {
         let sig = r#"untrusted comment: signature from minisign secret key

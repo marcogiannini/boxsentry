@@ -245,6 +245,9 @@ pub struct BoxSentryApp {
     disclaimer_ack: bool,
     update: UpdateState,
     update_banner: bool,
+    /// Il controllo in corso è stato chiesto dall'utente (non quello automatico all'avvio).
+    update_manual: bool,
+    update_notes_open: bool,
     update_tx: Sender<UpdateMsg>,
     update_rx: Receiver<UpdateMsg>,
     install_kind: InstallKind,
@@ -333,6 +336,8 @@ impl BoxSentryApp {
             disclaimer_ack: false,
             update: UpdateState::Idle,
             update_banner: true,
+            update_manual: false,
+            update_notes_open: false,
             update_tx,
             update_rx,
             install_kind: updater::install_kind(),
@@ -346,7 +351,7 @@ impl BoxSentryApp {
             photo_confirm: false,
         };
         if check_updates {
-            app.check_updates(&cc.egui_ctx);
+            app.check_updates(&cc.egui_ctx, false);
         }
         app
     }
@@ -355,12 +360,13 @@ impl BoxSentryApp {
     // Logica
     // -----------------------------------------------------------------------
 
-    fn check_updates(&mut self, ctx: &egui::Context) {
+    fn check_updates(&mut self, ctx: &egui::Context, manual: bool) {
         if matches!(self.update, UpdateState::Checking | UpdateState::Installing(..)) {
             return;
         }
         self.update = UpdateState::Checking;
         self.update_banner = true;
+        self.update_manual = manual;
         let tx = self.update_tx.clone();
         let ctx = ctx.clone();
         thread::spawn(move || {
@@ -686,9 +692,21 @@ impl eframe::App for BoxSentryApp {
         }
         while let Ok(msg) = self.update_rx.try_recv() {
             match msg {
-                UpdateMsg::Checked(Ok(Some(r))) => self.update = UpdateState::Available(r),
+                UpdateMsg::Checked(Ok(Some(r))) => {
+                    // Versione saltata: all'avvio non si propone più (dalle Impostazioni sì).
+                    if !self.update_manual && r.version == self.config.skipped_update {
+                        self.update_banner = false;
+                    }
+                    self.update = UpdateState::Available(r);
+                }
                 UpdateMsg::Checked(Ok(None)) => self.update = UpdateState::UpToDate,
-                UpdateMsg::Checked(Err(e)) => self.update = UpdateState::Failed(e),
+                UpdateMsg::Checked(Err(e)) => {
+                    // Senza connessione all'avvio non serve un avviso: si riproverà alla prossima apertura.
+                    if !self.update_manual {
+                        self.update_banner = false;
+                    }
+                    self.update = UpdateState::Failed(e);
+                }
                 UpdateMsg::Installed(Ok(restart)) => restart.run(),
                 UpdateMsg::Installed(Err(e)) => self.update = UpdateState::Failed(e),
             }
@@ -2064,7 +2082,7 @@ impl BoxSentryApp {
             weak(ui, tr!("update.how"));
         });
         if check {
-            self.check_updates(ctx);
+            self.check_updates(ctx, true);
         }
         if let Some(r) = install {
             self.install_update(r, ctx);
@@ -2301,6 +2319,8 @@ impl BoxSentryApp {
         };
         let mut action: Option<Release> = None;
         let mut hide = false;
+        let mut skip: Option<String> = None;
+        let mut notes_open = self.update_notes_open;
         let can = self.install_kind.can_self_update();
         match &self.update {
             UpdateState::Available(r) if self.update_banner => {
@@ -2312,17 +2332,40 @@ impl BoxSentryApp {
                             action = Some(r.clone());
                         }
                         if ui.button(tr!("update.notes")).clicked() {
-                            crate::util::open_path(&r.page);
+                            if r.notes.is_empty() {
+                                crate::util::open_path(&r.page);
+                            } else {
+                                notes_open = !notes_open;
+                            }
                         }
                         if ui.button(tr!("update.later")).clicked() {
                             hide = true;
                         }
+                        if ui.button(tr!("update.skip")).on_hover_text(tr!("update.skip.hint")).clicked() {
+                            skip = Some(r.version.clone());
+                        }
                     });
+                    if notes_open && !r.notes.is_empty() {
+                        ui.add_space(6.0);
+                        egui::ScrollArea::vertical().id_salt("update_notes").max_height(220.0).show(ui, |ui| {
+                            ui.label(RichText::new(&r.notes).size(13.0));
+                        });
+                        if ui.link(tr!("update.notes.page")).clicked() {
+                            crate::util::open_path(&r.page);
+                        }
+                    }
                 });
             }
             UpdateState::Installing(r, prog) => {
                 banner(ui, p.info, &mut |ui| {
                     ui.label(RichText::new(tr!("update.installing", new = r.version)).strong());
+                    let stage = match prog.stage() {
+                        1 => tr!("update.stage.verify"),
+                        2 => tr!("update.stage.install"),
+                        3 => tr!("update.stage.retry"),
+                        _ => tr!("update.stage.download"),
+                    };
+                    ui.label(RichText::new(stage).size(12.5));
                     ui.add(egui::ProgressBar::new(prog.fraction()).show_percentage().animate(true));
                 });
             }
@@ -2340,6 +2383,12 @@ impl BoxSentryApp {
                 });
             }
             _ => {}
+        }
+        self.update_notes_open = notes_open;
+        if let Some(v) = skip {
+            self.config.skipped_update = v;
+            self.config.save();
+            hide = true;
         }
         if hide {
             self.update_banner = false;

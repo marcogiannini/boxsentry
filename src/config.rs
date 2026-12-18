@@ -55,11 +55,13 @@ pub struct Config {
     pub watch_devices: bool,
     /// Voci della lista di controllo degli account già fatte ("google:2fa"…).
     pub account_checks: Vec<String>,
+    /// Versione per cui l'utente ha scelto «Salta questa versione».
+    pub skipped_update: String,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { language: None, leakcheck_key: String::new(), disclaimer_accepted: 0, theme: Theme::Dark, check_updates: true, auto_scan: "off".into(), ignored: vec![], watch_emails: vec![], watch_devices: false, account_checks: vec![] }
+        Self { language: None, leakcheck_key: String::new(), disclaimer_accepted: 0, theme: Theme::Dark, check_updates: true, auto_scan: "off".into(), ignored: vec![], watch_emails: vec![], watch_devices: false, account_checks: vec![], skipped_update: String::new() }
     }
 }
 
@@ -108,6 +110,7 @@ impl Config {
             watch_emails: strings(&v["watch_emails"]),
             watch_devices: v["watch_devices"].as_bool().unwrap_or(false),
             account_checks: strings(&v["account_checks"]),
+            skipped_update: v["skipped_update"].as_str().unwrap_or("").to_string(),
         }
     }
 
@@ -127,6 +130,7 @@ impl Config {
             "watch_emails": self.watch_emails,
             "watch_devices": self.watch_devices,
             "account_checks": self.account_checks,
+            "skipped_update": self.skipped_update,
         });
         if std::fs::write(&p, serde_json::to_string_pretty(&v).unwrap_or_default()).is_ok() {
             restrict_permissions(&p);
