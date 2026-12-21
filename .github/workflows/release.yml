@@ -203,6 +203,43 @@ jobs:
         if: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
         shell: pwsh
         run: Copy-Item signed-setup/*-setup.exe dist/ -Force
+      # Pacchetto MSIX per il Microsoft Store (lo firma Microsoft dopo l'approvazione).
+      # I dati dell'identità vengono dalle variabili del repository MSIX_IDENTITY_NAME,
+      # MSIX_PUBLISHER e MSIX_PUBLISHER_DISPLAY_NAME (Partner Center → Identità del prodotto);
+      # senza, si crea un pacchetto di prova con dati segnaposto, utile solo per controllare la build.
+      - name: Pacchetto per il Microsoft Store (.msix)
+        shell: pwsh
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: |
+          $ready = $env:MSIX_IDENTITY_NAME -and $env:MSIX_PUBLISHER -and $env:MSIX_PUBLISHER_DISPLAY_NAME
+          if (-not $ready) {
+            Write-Output "::warning::Variabili MSIX_* assenti: pacchetto di prova, non adatto allo Store."
+            $env:MSIX_IDENTITY_NAME = "MarcosBox.BoxSentry"
+            $env:MSIX_PUBLISHER = "CN=00000000-0000-0000-0000-000000000000"
+            $env:MSIX_PUBLISHER_DISPLAY_NAME = "Marco Giannini"
+          }
+          $stage = "msix-stage"
+          New-Item -ItemType Directory -Force $stage, store | Out-Null
+          Copy-Item -Recurse packaging/msix/Assets "$stage/Assets"
+          Copy-Item target/release/boxsentry.exe "$stage/BoxSentry.exe"
+          Copy-Item LICENSE "$stage/LICENSE.txt"
+          # Lo Store vuole quattro numeri con l'ultimo a zero (0.9.2 → 0.9.2.0).
+          $manifest = Get-Content packaging/msix/AppxManifest.xml -Raw
+          $manifest = $manifest.Replace("@VERSION@", "$env:VERSION.0").Replace("@IDENTITY_NAME@", $env:MSIX_IDENTITY_NAME).Replace("@PUBLISHER@", $env:MSIX_PUBLISHER).Replace("@PUBLISHER_DISPLAY_NAME@", [System.Security.SecurityElement]::Escape($env:MSIX_PUBLISHER_DISPLAY_NAME))
+          Set-Content -Path "$stage/AppxManifest.xml" -Value $manifest -Encoding UTF8
+          $makeappx = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin" -Recurse -Filter makeappx.exe | Where-Object { $_.FullName -match "\\x64\\" } | Sort-Object FullName -Descending | Select-Object -First 1
+          if (-not $makeappx) { throw "makeappx.exe non trovato" }
+          $suffix = if ($ready) { "store" } else { "store-prova" }
+          & $makeappx.FullName pack /d $stage /p "store/BoxSentry-$env:VERSION-$suffix.msix" /o
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem store
+      - uses: actions/upload-artifact@v4
+        with:
+          name: microsoft-store
+          path: store/*.msix
       - run: Get-ChildItem dist
         shell: pwsh
       - uses: actions/upload-artifact@v4
@@ -287,10 +324,19 @@ jobs:
       TAG: ${{ needs.version.outputs.tag }}
     steps:
       - uses: actions/checkout@v4
+      # Solo i file per gli utenti: il pacchetto per lo Store resta tra gli artefatti della build.
       - uses: actions/download-artifact@v4
         with:
+          name: linux
           path: dist
-          merge-multiple: true
+      - uses: actions/download-artifact@v4
+        with:
+          name: windows
+          path: dist
+      - uses: actions/download-artifact@v4
+        with:
+          name: macos
+          path: dist
       - name: Impronte SHA-256 (usate anche dall'aggiornamento automatico)
         run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
       - name: Firme minisign (verificate dall'aggiornamento automatico)

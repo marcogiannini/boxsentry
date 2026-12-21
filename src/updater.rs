@@ -139,6 +139,17 @@ pub enum InstallKind {
     Rpm,
     /// Versione compilata a mano: si apre solo la pagina della Release.
     Manual,
+    /// Installata dal Microsoft Store: gli aggiornamenti li fa lo Store.
+    MicrosoftStore,
+}
+
+/// BoxSentry gira come pacchetto MSIX (Microsoft Store)? I pacchetti stanno in
+/// `C:\Program Files\WindowsApps`.
+pub fn is_msix() -> bool {
+    cfg!(windows)
+        && std::env::current_exe()
+            .ok()
+            .is_some_and(|p| p.to_string_lossy().to_ascii_lowercase().contains("\\windowsapps\\"))
 }
 
 pub fn install_kind() -> InstallKind {
@@ -147,6 +158,9 @@ pub fn install_kind() -> InstallKind {
     }
     let exe = std::env::current_exe().ok().and_then(|p| p.canonicalize().ok()).unwrap_or_default();
     let portable = crate::config::portable_dir().is_some();
+    if is_msix() {
+        return InstallKind::MicrosoftStore;
+    }
     if cfg!(windows) {
         return if portable { InstallKind::WindowsPortable } else { InstallKind::WindowsInstalled };
     }
@@ -188,12 +202,12 @@ impl InstallKind {
             InstallKind::LinuxPortable => format!("BoxSentry-{v}-linux-x86_64.tar.gz"),
             InstallKind::Deb => format!("boxsentry_{v}-1_amd64.deb"),
             InstallKind::Rpm => format!("boxsentry-{v}-1.x86_64.rpm"),
-            InstallKind::Manual => return None,
+            InstallKind::Manual | InstallKind::MicrosoftStore => return None,
         })
     }
 
     pub fn can_self_update(&self) -> bool {
-        *self != InstallKind::Manual
+        !matches!(self, InstallKind::Manual | InstallKind::MicrosoftStore)
     }
 }
 
@@ -430,7 +444,7 @@ pub fn install(release: &Release, kind: &InstallKind, progress: Arc<Progress>) -
             let _ = fs::remove_dir_all(&staging);
             Ok(Restart::OpenMacApp(bundle.clone()))
         }
-        InstallKind::Manual => Err(tr!("update.err.manual")),
+        InstallKind::Manual | InstallKind::MicrosoftStore => Err(tr!("update.err.manual")),
     }
 }
 

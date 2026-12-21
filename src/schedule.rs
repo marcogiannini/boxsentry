@@ -55,6 +55,13 @@ fn exe() -> Result<PathBuf, String> {
     if let Some(app) = std::env::var_os("APPIMAGE") {
         return Ok(PathBuf::from(app));
     }
+    // Versione del Microsoft Store: l'eseguibile nel pacchetto non si può avviare direttamente,
+    // si usa l'alias "boxsentry.exe" che il pacchetto registra.
+    if crate::updater::is_msix()
+        && let Some(local) = dirs::data_local_dir()
+    {
+        return Ok(local.join("Microsoft").join("WindowsApps").join("boxsentry.exe"));
+    }
     std::env::current_exe().map_err(|e| e.to_string())
 }
 

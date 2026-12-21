@@ -180,3 +180,9 @@ update.err.network:
   fr: "le téléchargement a échoué trois fois (%{error}). Vérifiez la connexion et réessayez."
   de: "der Download ist dreimal fehlgeschlagen (%{error}). Prüfen Sie die Verbindung und versuchen Sie es erneut."
   es: "la descarga ha fallado tres veces (%{error}). Comprueba la conexión y vuelve a intentarlo."
+update.store:
+  en: "Installed from the Microsoft Store: updates arrive automatically from the Store."
+  it: "Installato dal Microsoft Store: gli aggiornamenti arrivano in automatico dallo Store."
+  fr: "Installé depuis le Microsoft Store : les mises à jour arrivent automatiquement depuis le Store."
+  de: "Aus dem Microsoft Store installiert: Updates kommen automatisch über den Store."
+  es: "Instalado desde Microsoft Store: las actualizaciones llegan automáticamente desde la tienda."

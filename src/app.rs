@@ -361,6 +361,10 @@ impl BoxSentryApp {
     // -----------------------------------------------------------------------
 
     fn check_updates(&mut self, ctx: &egui::Context, manual: bool) {
+        // Versione del Microsoft Store: gli aggiornamenti arrivano dallo Store.
+        if self.install_kind == InstallKind::MicrosoftStore {
+            return;
+        }
         if matches!(self.update, UpdateState::Checking | UpdateState::Installing(..)) {
             return;
         }
@@ -2052,6 +2056,10 @@ impl BoxSentryApp {
             ui.label(RichText::new(tr!("update.section")).strong().size(17.0));
             ui.add_space(4.0);
             ui.label(tr!("common.version", v = updater::current_version()));
+            if self.install_kind == InstallKind::MicrosoftStore {
+                weak(ui, tr!("update.store"));
+                return;
+            }
             if ui.checkbox(&mut self.config.check_updates, tr!("update.auto_check")).changed() {
                 self.config.save();
             }
