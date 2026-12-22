@@ -215,6 +215,15 @@ fn is_text(p: &Path) -> bool {
 
 fn folders() -> Vec<PathBuf> {
     let mut v: Vec<PathBuf> = [dirs::download_dir(), dirs::desktop_dir(), dirs::document_dir(), dirs::picture_dir()].into_iter().flatten().collect();
+    // Su Linux senza user-dirs.dirs le cartelle standard non sono configurate: si cercano per nome.
+    if let Some(home) = dirs::home_dir() {
+        for name in ["Downloads", "Desktop", "Documents", "Pictures", "Scaricati", "Scrivania", "Documenti", "Immagini", "Download"] {
+            let p = home.join(name);
+            if p.is_dir() {
+                v.push(p);
+            }
+        }
+    }
     v.sort();
     v.dedup();
     // Una cartella dentro l'altra (es. Desktop dentro Documenti) si guarda una volta sola.
