@@ -15,14 +15,17 @@ pub mod network;
 pub mod passgen;
 pub mod photos;
 pub mod privacy;
+pub mod pwaudit;
 pub mod qr;
 pub mod sender;
+pub mod sensitive;
 pub mod software;
 pub mod speedtest;
 pub mod startup;
 pub mod wifi;
 pub mod system;
 pub mod tools;
+pub mod vpntest;
 
 use crate::model::Finding;
 

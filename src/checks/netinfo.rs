@@ -171,6 +171,29 @@ pub(crate) fn parse_cymru_name(txt: &str) -> Option<String> {
     (!name.is_empty()).then(|| name.to_string())
 }
 
+/// Nome della zona inversa di un IPv6 (nibble al contrario): 2001:db8::1 → "1.0.0.…8.b.d.0.1.0.0.2".
+pub(crate) fn reversed_v6(ip: &str) -> Option<String> {
+    let a: std::net::Ipv6Addr = ip.parse().ok()?;
+    let hex: String = a.octets().iter().map(|b| format!("{b:02x}")).collect();
+    Some(hex.chars().rev().map(|c| c.to_string()).collect::<Vec<_>>().join("."))
+}
+
+/// "3269 | 79.0.0.0/10 | IT | ripencc | 2004-06-09" → "IT"
+pub(crate) fn parse_cymru_cc(txt: &str) -> Option<String> {
+    let cc = txt.split('|').nth(2)?.trim();
+    (cc.len() == 2).then(|| cc.to_uppercase())
+}
+
+/// Rete (numero e nome dell'AS) e paese di un indirizzo IPv4 o IPv6 (Team Cymru via DNS cifrato).
+pub(crate) fn network_of(ip: &str) -> Option<(u32, Option<String>, Option<String>)> {
+    let q = if ip.contains(':') { format!("{}.origin6.asn.cymru.com", reversed_v6(ip)?) } else { format!("{}.origin.asn.cymru.com", reversed_v4(ip)?) };
+    let txt = doh(&q, "TXT")?;
+    let asn = txt.iter().find_map(|t| parse_cymru_origin(t))?;
+    let cc = txt.iter().find_map(|t| parse_cymru_cc(t));
+    let name = doh(&format!("AS{asn}.asn.cymru.com"), "TXT").and_then(|v| v.iter().find_map(|t| parse_cymru_name(t)));
+    Some((asn, name, cc))
+}
+
 /// Numero e nome della rete (AS) a cui appartiene un IPv4.
 fn asn_of(ip: &str) -> Option<(u32, Option<String>)> {
     let rev = reversed_v4(ip)?;

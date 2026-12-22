@@ -107,6 +107,9 @@ From the terminal (also on a server over SSH): `boxsentry --cli` (text report), 
 - **Password and passphrase generator**, entirely local, with a strength estimate.
 - **Read a QR code** from a photo or screenshot (also by dragging it into the window): the link is read and passed to the link check, without opening it.
 - **Analyze an email**: paste the original message (headers and text) and BoxSentry shows which server sent it, the SPF, DKIM and DMARC results, whether replies go to another address, disguised links (the text shows one site, the link goes to another) and suspicious links. The text stays on the computer; only the sender is checked online, as in «Suspicious email».
+- **Check exported passwords**: choose the CSV file exported from Chrome, Edge, Brave, Firefox, Bitwarden, KeePass or 1Password and BoxSentry finds stolen passwords, passwords reused on several sites and weak ones. Passwords are never shown or saved (for stolen ones only the first 5 characters of the hash are sent) and at the end a button deletes the file.
+- **VPN test**: with the VPN on, checks whether IPv4, IPv6 and DNS requests all leave through the same network and reports leaks (IPv6 leak, DNS leak), with the country and network you appear to connect from.
+- **Forgotten sensitive documents**: looks in Downloads, Desktop, Documents and Pictures for ID scans, bank statements and payslips, files with IBANs, card numbers or tax codes, password exports and private keys in plain text. Everything stays on the computer and the data found is never shown.
 
 ### History and automatic scan
 - **Progress**: after every full check the Overview compares it with the previous one (score, problems solved and new) and shows a chart of the latest scores. The history (date, score and titles of the problems) stays on the computer and can be deleted in Settings.
@@ -194,6 +197,7 @@ src/
     │                    hosts, proxy and certificates (trust.rs)
     ├── software.rs      programs to update (winget, Homebrew) and known vulnerabilities (OSV.dev)
     ├── startup.rs       start-up programs and scheduled tasks
+    ├── vpntest.rs       VPN test (IPv4, IPv6, DNS)
     ├── tools.rs         ClamAV and Lynis
     ├── access.rs        Access & data: screen lock, automatic login, backups, plain-text passwords and keys
     ├── mozpass.rs       protection of passwords saved in browsers
@@ -207,8 +211,10 @@ src/
     ├── speedtest.rs     speed test
     ├── leaks.rs         Leaks & identity: email, phone and password
     ├── sender.rs        suspicious senders
+    ├── sensitive.rs     forgotten sensitive documents
     ├── headers.rs       email analysis (headers, SPF/DKIM/DMARC, links)
     ├── link.rs          check of a suspicious link
+    ├── pwaudit.rs       exported password check (CSV)
     ├── qr.rs            QR code reading
     ├── filecheck.rs     check of a file by its fingerprint
     ├── passgen.rs       password and passphrase generator

@@ -95,6 +95,12 @@ enum Job {
     Qr,
     /// Analisi di un'email sospetta (intestazioni e testo).
     Headers,
+    /// Password esportate dal browser o dal password manager (CSV).
+    PwAudit,
+    /// Test della VPN (IPv4, IPv6 e DNS escono dalla stessa rete?).
+    Vpn,
+    /// Documenti sensibili dimenticati in Download, Desktop, Documenti e Immagini.
+    Sensitive,
 }
 
 impl Job {
@@ -105,13 +111,13 @@ impl Job {
             Job::Browser => Category::Browser,
             Job::Privacy => Category::Privacy,
             Job::Network => Category::Network,
-            Job::Email | Job::Phone | Job::Password | Job::Sender | Job::Domain | Job::Link | Job::File | Job::Qr | Job::Headers => Category::Leaks,
+            Job::Email | Job::Phone | Job::Password | Job::Sender | Job::Domain | Job::Link | Job::File | Job::Qr | Job::Headers | Job::PwAudit | Job::Vpn | Job::Sensitive => Category::Leaks,
         }
     }
 
     /// Il risultato conta nel punteggio, nei contatori e nel report.
     fn scored(self) -> bool {
-        !matches!(self, Job::Sender | Job::Domain | Job::Link | Job::File | Job::Qr | Job::Headers)
+        !matches!(self, Job::Sender | Job::Domain | Job::Link | Job::File | Job::Qr | Job::Headers | Job::PwAudit | Job::Vpn | Job::Sensitive)
     }
 
     /// Scansione della sezione indicata (per le sezioni del computer).
@@ -225,6 +231,8 @@ pub struct BoxSentryApp {
     file: Option<PathBuf>,
     qr_file: Option<PathBuf>,
     headers: String,
+    pw_csv: Option<PathBuf>,
+    pw_csv_confirm: bool,
     accounts_open: bool,
     /// Generatore: passphrase (true) o password, lunghezza, simboli, parole, risultato.
     pg_phrase: bool,
@@ -317,6 +325,8 @@ impl BoxSentryApp {
             file: None,
             qr_file: None,
             headers: String::new(),
+            pw_csv: None,
+            pw_csv_confirm: false,
             accounts_open: false,
             pg_phrase: false,
             pg_len: 20,
@@ -415,6 +425,7 @@ impl BoxSentryApp {
         let file = self.file.as_ref().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
         let qr_file = self.qr_file.clone();
         let headers = self.headers.clone();
+        let pw_csv = self.pw_csv.as_ref().map(|f| f.to_string_lossy().to_string()).unwrap_or_default();
         let key = self.config.leakcheck_key.clone();
         // La password viene spostata (non copiata) nel thread e azzerata dopo il controllo.
         let password = if job == Job::Password { Zeroizing::new(std::mem::take(&mut *self.password)) } else { Zeroizing::new(String::new()) };
@@ -434,6 +445,9 @@ impl BoxSentryApp {
                 Job::File => checks::filecheck::check(&file),
                 Job::Qr => qr_job(qr_file.as_deref()),
                 Job::Headers => checks::headers::check(&headers),
+                Job::PwAudit => checks::pwaudit::check(&pw_csv),
+                Job::Vpn => checks::vpntest::check(),
+                Job::Sensitive => checks::sensitive::scan(),
             };
             let _ = tx.send((job, res));
             ctx.request_repaint();
@@ -809,7 +823,7 @@ impl BoxSentryApp {
         ui.add_space(8.0);
         ui.separator();
         ui.add_space(8.0);
-        if style::nav_item(ui, self.tab == Tab::Tools, "🧰", &tr!("nav.tools"), None, self.running.contains(&Job::Link) || self.running.contains(&Job::File) || self.running.contains(&Job::Qr) || self.running.contains(&Job::Headers)).clicked() {
+        if style::nav_item(ui, self.tab == Tab::Tools, "🧰", &tr!("nav.tools"), None, self.running.contains(&Job::Link) || self.running.contains(&Job::File) || self.running.contains(&Job::Qr) || self.running.contains(&Job::Headers) || self.running.contains(&Job::PwAudit) || self.running.contains(&Job::Vpn) || self.running.contains(&Job::Sensitive)).clicked() {
             self.tab = Tab::Tools;
         }
         let upd = matches!(self.update, UpdateState::Available(_)).then_some((1, p.info));
@@ -1280,6 +1294,100 @@ impl BoxSentryApp {
         });
         ui.add_space(8.0);
         self.tool_results(ui, Job::Headers);
+
+        // Password esportate (CSV).
+        card(ui, None, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("🔑").size(24.0));
+                ui.label(RichText::new(tr!("pwaudit.card")).strong().size(17.0));
+                info_tip(ui, "tool_pwaudit", tr!("pwaudit.how"));
+            });
+            info_tip_text(ui, "tool_pwaudit");
+            weak(ui, tr!("pwaudit.desc"));
+            ui.add_space(6.0);
+            ui.horizontal_wrapped(|ui| {
+                let busy = self.running.contains(&Job::PwAudit);
+                if ui.add_enabled(!busy, egui::Button::new(RichText::new(tr!("pwaudit.choose")).strong())).clicked()
+                    && let Some(f) = rfd::FileDialog::new().set_title(tr!("pwaudit.choose")).add_filter("CSV", &["csv", "txt"]).pick_file()
+                {
+                    self.pw_csv = Some(f);
+                    self.pw_csv_confirm = false;
+                    run = Some(Job::PwAudit);
+                }
+                if busy {
+                    ui.spinner();
+                }
+                if let Some(path) = self.pw_csv.clone()
+                    && path.exists()
+                    && self.results.contains_key(&Job::PwAudit)
+                {
+                    if !self.pw_csv_confirm {
+                        if ui.button(format!("🗑  {}", tr!("pwaudit.delete.button"))).clicked() {
+                            self.pw_csv_confirm = true;
+                        }
+                    } else {
+                        ui.label(RichText::new(tr!("pwaudit.delete.confirm")).color(p.warn));
+                        if ui.button(RichText::new(tr!("pwaudit.delete.yes")).color(p.crit).strong()).clicked() {
+                            self.status = Some(match std::fs::remove_file(&path) {
+                                Ok(()) => (true, tr!("pwaudit.delete.done")),
+                                Err(e) => (false, format!("{}: {e}", tr!("pwaudit.delete.failed"))),
+                            });
+                            self.pw_csv_confirm = false;
+                        }
+                        if ui.button(tr!("photos.cancel")).clicked() {
+                            self.pw_csv_confirm = false;
+                        }
+                    }
+                }
+            });
+            if let Some(path) = &self.pw_csv {
+                weak(ui, path.display().to_string());
+            }
+        });
+        ui.add_space(8.0);
+        self.tool_results(ui, Job::PwAudit);
+
+        // Test della VPN.
+        card(ui, None, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("🛰").size(24.0));
+                ui.label(RichText::new(tr!("vpn.card")).strong().size(17.0));
+            });
+            weak(ui, tr!("vpn.desc"));
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                let busy = self.running.contains(&Job::Vpn);
+                if ui.add_enabled(!busy, egui::Button::new(RichText::new(tr!("vpn.run")).strong())).clicked() {
+                    run = Some(Job::Vpn);
+                }
+                if busy {
+                    ui.spinner();
+                }
+            });
+        });
+        ui.add_space(8.0);
+        self.tool_results(ui, Job::Vpn);
+
+        // Documenti sensibili dimenticati.
+        card(ui, None, |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new("🗂").size(24.0));
+                ui.label(RichText::new(tr!("sensitive.card")).strong().size(17.0));
+            });
+            weak(ui, tr!("sensitive.desc"));
+            ui.add_space(6.0);
+            ui.horizontal(|ui| {
+                let busy = self.running.contains(&Job::Sensitive);
+                if ui.add_enabled(!busy, egui::Button::new(RichText::new(tr!("sensitive.run")).strong())).clicked() {
+                    run = Some(Job::Sensitive);
+                }
+                if busy {
+                    ui.spinner();
+                }
+            });
+        });
+        ui.add_space(8.0);
+        self.tool_results(ui, Job::Sensitive);
 
         // File scaricato.
         card(ui, None, |ui| {

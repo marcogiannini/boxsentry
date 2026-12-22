@@ -2,7 +2,7 @@
 
 *[Italiano più sotto](#informativa-sulla-privacy)*
 
-Last updated: 17 December 2026
+Last updated: 22 December 2026
 
 BoxSentry is a free, open-source security and privacy checker for Windows, macOS and Linux, developed by Marco Giannini (Marco's Box). This policy covers the desktop program published at https://github.com/marcogiannini/boxsentry.
 
@@ -27,6 +27,9 @@ BoxSentry contacts third-party services only to perform checks that you start, o
 | DNS hijack check | Google / Cloudflare DNS-over-HTTPS | fixed test names |
 | Speed test (on request) | Cloudflare (speed.cloudflare.com) | test traffic only |
 | Email analysis (on request) | same services as the sender check (DNS-over-HTTPS, rdap.org, StopForumSpam, disposable list) | only the sender's address and domain; the pasted message stays on the computer |
+| Exported password check (on request) | Have I Been Pwned (Pwned Passwords) | only the first 5 characters of each password's SHA-1 hash; the CSV file is read on the computer and never sent |
+| VPN test (on request) | ipify (IPv4 and IPv6), Akamai (`whoami.akamai.net`, to see which DNS server you use), Team Cymru via DNS-over-HTTPS | your public IP addresses and your DNS server's address |
+| Forgotten sensitive documents (on request) | none | file names and small text files in Downloads, Desktop, Documents and Pictures are read on the computer; nothing is sent |
 | QR code reading (on request) | none | the image is decoded on the computer; a link found in it goes to the link check |
 | Link check (on request) | OpenPhish, Phishing Army (list download), rdap.org, the link shortener (to read the destination) | the domain of the link; the site itself is never opened |
 | Domain email security (on request) | Google / Cloudflare DNS-over-HTTPS | the domain you type |
@@ -54,7 +57,7 @@ Questions about this policy: open an issue at https://github.com/marcogiannini/b
 
 # Informativa sulla privacy
 
-Ultimo aggiornamento: 17 dicembre 2026
+Ultimo aggiornamento: 22 dicembre 2026
 
 BoxSentry è un programma gratuito e open source per il controllo di sicurezza e privacy di Windows, macOS e Linux, sviluppato da Marco Giannini (Marco's Box).
 
@@ -63,6 +66,7 @@ BoxSentry è un programma gratuito e open source per il controllo di sicurezza e
 - I controlli del computer avvengono **in locale**; risultati, impostazioni e cronologia restano solo sul tuo computer.
 - BoxSentry **non modifica mai il sistema da solo**: legge le impostazioni e suggerisce cosa fare.
 - I servizi esterni vengono contattati solo per i controlli che avvii tu o per le funzioni che attivi, inviando solo i dati necessari: l'email da cercare (XposedOrNot, LeakCheck), i primi 5 caratteri dell'impronta SHA-1 della password (Have I Been Pwned), il tuo IP pubblico (ipify, Shodan InternetDB, Team Cymru), il dominio di un link (liste di phishing, rdap.org), l'impronta di un file (CIRCL, Team Cymru). L'elenco completo è nella tabella in inglese qui sopra.
+- Il controllo delle password esportate legge il file CSV sul computer e invia solo i primi 5 caratteri dell'impronta di ogni password; il test della VPN invia il tuo IP pubblico e quello del server DNS a ipify, Akamai e Team Cymru; la ricerca dei documenti sensibili resta sul computer.
 - L'analisi di un'email resta sul computer: online viene controllato solo l'indirizzo del mittente. I codici QR vengono letti sul computer.
 - L'elenco usato per scoprire cosa è cambiato (programmi all'avvio, estensioni, porte, certificati, nomi delle reti Wi-Fi salvate) e le spunte della lista degli account restano sul computer.
 - Il controllo degli aggiornamenti contatta GitHub e si può disattivare nelle Impostazioni. Gli aggiornamenti vengono installati solo se l'impronta SHA-256 e la firma minisign sono valide.

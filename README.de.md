@@ -107,6 +107,9 @@ Im Terminal (auch auf einem Server per SSH): `boxsentry --cli` (Textbericht), `b
 - **Passwort- und Passphrase-Generator**, komplett lokal, mit Stärkeeinschätzung.
 - **QR-Code lesen** aus einem Foto oder Screenshot (auch per Drag & Drop ins Fenster): Der Link wird gelesen und an die Link-Prüfung übergeben, ohne ihn zu öffnen.
 - **E-Mail analysieren**: Fügen Sie die Originalnachricht ein (Kopfzeilen und Text), und BoxSentry zeigt, von welchem Server sie kam, das Ergebnis von SPF, DKIM und DMARC, ob Antworten an eine andere Adresse gehen, getarnte Links (der Text zeigt eine Seite, der Link führt zu einer anderen) und verdächtige Links. Der Text bleibt auf dem Computer; online geprüft wird nur der Absender, wie bei „Verdächtige E-Mail“.
+- **Exportierte Passwörter prüfen**: Wählen Sie die aus Chrome, Edge, Brave, Firefox, Bitwarden, KeePass oder 1Password exportierte CSV-Datei, und BoxSentry findet gestohlene, mehrfach verwendete und schwache Passwörter. Passwörter werden nie angezeigt oder gespeichert (für gestohlene werden nur die ersten 5 Zeichen des Hashes gesendet), und am Ende löscht eine Schaltfläche die Datei.
+- **VPN-Test**: Prüft bei eingeschaltetem VPN, ob IPv4, IPv6 und DNS-Anfragen über dasselbe Netz gehen, und meldet Leaks (IPv6, DNS) mit dem Land und Netz, aus dem Sie scheinbar verbunden sind.
+- **Vergessene sensible Dokumente**: Sucht in Downloads, Desktop, Dokumenten und Bildern nach Ausweis-Scans, Kontoauszügen und Gehaltsabrechnungen, Dateien mit IBAN, Kartennummern oder Steuernummern, Passwort-Exporten und privaten Schlüsseln im Klartext. Alles bleibt auf dem Computer, gefundene Daten werden nie angezeigt.
 
 ### Verlauf und automatische Prüfung
 - **Verlauf**: Nach jeder vollständigen Prüfung vergleicht die Übersicht sie mit der vorherigen (Punktzahl, gelöste und neue Probleme) und zeigt ein Diagramm der letzten Punktzahlen. Der Verlauf (Datum, Punktzahl und Titel der Probleme) bleibt auf dem Computer und lässt sich in den Einstellungen löschen.
@@ -194,6 +197,7 @@ src/
     │                    hosts, Proxy und Zertifikate (trust.rs)
     ├── software.rs      zu aktualisierende Programme (winget, Homebrew) und bekannte Schwachstellen (OSV.dev)
     ├── startup.rs       Autostart-Programme und geplante Aufgaben
+    ├── vpntest.rs       VPN-Test (IPv4, IPv6, DNS)
     ├── tools.rs         ClamAV und Lynis
     ├── access.rs        Zugang & Daten: Bildschirmsperre, automatische Anmeldung, Backups, Klartext-Passwörter und -Schlüssel
     ├── mozpass.rs       Schutz der im Browser gespeicherten Passwörter
@@ -207,8 +211,10 @@ src/
     ├── speedtest.rs     Geschwindigkeitstest
     ├── leaks.rs         Datenlecks & Identität: E-Mail, Telefon und Passwort
     ├── sender.rs        verdächtige Absender
+    ├── sensitive.rs     vergessene sensible Dokumente
     ├── headers.rs       E-Mail-Analyse (Kopfzeilen, SPF/DKIM/DMARC, Links)
     ├── link.rs          Prüfung eines verdächtigen Links
+    ├── pwaudit.rs       Prüfung exportierter Passwörter (CSV)
     ├── qr.rs            QR-Codes lesen
     ├── filecheck.rs     Prüfung einer Datei über ihren Fingerabdruck
     ├── passgen.rs       Passwort- und Passphrase-Generator

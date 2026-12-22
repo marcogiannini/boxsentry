@@ -107,6 +107,9 @@ Depuis le terminal (aussi sur un serveur via SSH) : `boxsentry --cli` (rapport t
 - **Générateur de mots de passe et de phrases de passe**, entièrement local, avec une estimation de la robustesse.
 - **Lire un code QR** depuis une photo ou une capture d'écran (aussi en la glissant dans la fenêtre) : le lien est lu et transmis à la vérification des liens, sans l'ouvrir.
 - **Analyser un e-mail** : collez le message original (en-têtes et texte) et BoxSentry montre de quel serveur il est parti, le résultat de SPF, DKIM et DMARC, si les réponses partent vers une autre adresse, les liens déguisés (le texte affiche un site, le lien mène à un autre) et les liens suspects. Le texte reste sur l'ordinateur ; seul l'expéditeur est vérifié en ligne, comme dans « E-mail suspect ».
+- **Vérifier les mots de passe exportés** : choisissez le fichier CSV exporté depuis Chrome, Edge, Brave, Firefox, Bitwarden, KeePass ou 1Password et BoxSentry trouve les mots de passe volés, réutilisés sur plusieurs sites et faibles. Les mots de passe ne sont jamais affichés ni enregistrés (pour les vols, seuls les 5 premiers caractères de l'empreinte sont envoyés) et à la fin un bouton supprime le fichier.
+- **Test du VPN** : VPN activé, vérifie si l'IPv4, l'IPv6 et les requêtes DNS sortent tous par le même réseau et signale les fuites (IPv6, DNS), avec le pays et le réseau depuis lesquels vous semblez connecté.
+- **Documents sensibles oubliés** : recherche dans Téléchargements, Bureau, Documents et Images les scans de pièces d'identité, relevés bancaires et bulletins de paie, fichiers avec IBAN, numéros de carte ou codes fiscaux, exports de mots de passe et clés privées en clair. Tout reste sur l'ordinateur et les données trouvées ne sont jamais affichées.
 
 ### Historique et analyse automatique
 - **Évolution** : après chaque contrôle complet, la Vue d'ensemble le compare au précédent (score, problèmes résolus et nouveaux) et affiche le graphique des derniers scores. L'historique (date, score et titres des problèmes) reste sur l'ordinateur et s'efface dans les Paramètres.
@@ -194,6 +197,7 @@ src/
     │                    hosts, proxy et certificats (trust.rs)
     ├── software.rs      programmes à mettre à jour (winget, Homebrew) et vulnérabilités connues (OSV.dev)
     ├── startup.rs       programmes au démarrage et tâches planifiées
+    ├── vpntest.rs       test du VPN (IPv4, IPv6, DNS)
     ├── tools.rs         ClamAV et Lynis
     ├── access.rs        Accès et données : verrouillage, connexion automatique, sauvegardes, mots de passe et clés en clair
     ├── mozpass.rs       protection des mots de passe des navigateurs
@@ -207,8 +211,10 @@ src/
     ├── speedtest.rs     test de vitesse
     ├── leaks.rs         Fuites et identité : e-mail, téléphone et mot de passe
     ├── sender.rs        expéditeurs suspects
+    ├── sensitive.rs     documents sensibles oubliés
     ├── headers.rs       analyse d'un e-mail (en-têtes, SPF/DKIM/DMARC, liens)
     ├── link.rs          vérification d'un lien suspect
+    ├── pwaudit.rs       vérification des mots de passe exportés (CSV)
     ├── qr.rs            lecture des codes QR
     ├── filecheck.rs     vérification d'un fichier par son empreinte
     ├── passgen.rs       générateur de mots de passe et de phrases de passe
