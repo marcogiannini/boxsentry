@@ -5,7 +5,7 @@
 <p align="center"><a href="README.md">Italiano</a> · <a href="README.en.md">English</a> · <a href="README.es.md">Español</a> · <b>Français</b> · <a href="README.de.md">Deutsch</a></p>
 
 **Contrôle de sécurité et de confidentialité pour Windows, macOS et Linux**, avec une interface graphique écrite en Rust ([egui](https://github.com/emilk/egui)).
-Un projet de [Marco's Box](https://www.marcosbox.com).
+Un projet de [Marco's Box](https://www.marcosbox.com). · Site : [marcogiannini.github.io/boxsentry](https://marcogiannini.github.io/boxsentry/)
 
 BoxSentry vérifie votre ordinateur dans six domaines : **Système**, **Accès et données**, **Navigateurs**, **Vie privée**, **Réseau** et **Fuites et identité**. Pour chaque problème détecté, il explique **comment le corriger**, étape par étape, et ne modifie jamais rien tout seul.
 
@@ -114,6 +114,9 @@ Depuis le terminal (aussi sur un serveur via SSH) : `boxsentry --cli` (rapport t
 ### Historique et analyse automatique
 - **Évolution** : après chaque contrôle complet, la Vue d'ensemble le compare au précédent (score, problèmes résolus et nouveaux) et affiche le graphique des derniers scores. L'historique (date, score et titres des problèmes) reste sur l'ordinateur et s'efface dans les Paramètres.
 - **Analyse automatique** chaque jour ou chaque semaine, depuis les Paramètres : BoxSentry vérifie l'ordinateur sans ouvrir la fenêtre et envoie une notification seulement s'il trouve des problèmes nouveaux ou graves. Il utilise un minuteur systemd de l'utilisateur (Linux), une tâche planifiée (Windows) ou un LaunchAgent (macOS), sans droits d'administrateur.
+- **Premier lancement guidé** : la première fois, la Vue d'ensemble affiche trois étapes (lancer la vérification, corriger les problèmes graves, activer la vérification hebdomadaire), chacune cochée une fois faite.
+- **Les points les plus importants à corriger** : juste sous le score apparaissent les trois problèmes les plus graves, avec un bouton pour ouvrir leur section.
+- **« Erreur ? »** : si un avertissement est une fausse alerte, le bouton ouvre sur GitHub un signalement prérempli avec le nom de la vérification, la version et le système. Aucune donnée personnelle : vous pouvez le lire avant de l'envoyer.
 - **Ignorer un problème** connu et accepté (bouton «Ignorer»). Il ne compte plus dans le score, le rapport ni l'analyse automatique, et reste en bas de sa section, d'où on peut le rétablir.
 - **Surveillance** pendant l'analyse automatique : notification quand un e-mail choisi apparaît dans une nouvelle fuite ou quand un nouvel appareil se connecte au réseau.
 - **Ce qui a changé** : programmes au démarrage, extensions des navigateurs, services accessibles depuis le réseau, certificats racine et réseaux Wi-Fi enregistrés apparus au cours des 7 derniers jours sont signalés, aussi par l'analyse automatique. C'est le moyen le plus simple de remarquer un programme qui s'est installé tout seul.
@@ -180,7 +183,16 @@ Les textes se trouvent dans les fichiers `locales/*.yml` (format [rust-i18n](htt
 ```
 src/
 ├── main.rs              démarrage de l'app et modes --cli / --json / --report / --background-scan
-├── app.rs               interface graphique (egui)
+├── app/                 interface graphique (egui)
+│   ├── mod.rs           état de l'app, analyses et fiches des problèmes
+│   ├── home.rs          Vue d'ensemble, guide du premier lancement et priorités
+│   ├── sections.rs      pages des six domaines
+│   ├── tools.rs         Outils
+│   ├── leaks.rs         Fuites et identité
+│   ├── cards.rs         historique, photos et données de connexion
+│   ├── settings.rs      Paramètres et À propos
+│   ├── sidebar.rs       barre latérale
+│   └── dialogs.rs       fenêtres de confirmation et de mise à jour
 ├── accounts.rs          liste de contrôle de la sécurité des comptes
 ├── style.rs             couleurs, thèmes et composants graphiques
 ├── i18n.rs              choix de la langue
@@ -222,6 +234,10 @@ src/
     └── domain.rs        SPF, DKIM, DMARC d'un domaine
 locales/                 traductions (IT, EN, FR, DE, ES)
 ```
+
+## Tests sur Windows et macOS
+
+La liste des tests à faire sur de vrais ordinateurs avant une version se trouve dans [TESTING.md](TESTING.md).
 
 ## Limites
 

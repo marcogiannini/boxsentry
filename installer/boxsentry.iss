@@ -58,3 +58,7 @@ Name: "{autodesktop}\BoxSentry"; Filename: "{app}\BoxSentry.exe"; Tasks: desktop
 
 [Run]
 Filename: "{app}\BoxSentry.exe"; Description: "{cm:LaunchProgram,BoxSentry}"; Flags: nowait postinstall
+
+[UninstallRun]
+; Toglie l'operazione pianificata della scansione automatica, se era attiva.
+Filename: "{sys}\schtasks.exe"; Parameters: "/Delete /TN ""BoxSentry\Scansione automatica"" /F"; Flags: runhidden; RunOnceId: "RimuoviScansione"

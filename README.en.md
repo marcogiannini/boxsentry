@@ -5,7 +5,7 @@
 <p align="center"><a href="README.md">Italiano</a> · <b>English</b> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a></p>
 
 **Security and privacy check for Windows, macOS and Linux**, with a graphical interface written in Rust ([egui](https://github.com/emilk/egui)).
-A [Marco's Box](https://www.marcosbox.com) project.
+A [Marco's Box](https://www.marcosbox.com) project. · Website: [marcogiannini.github.io/boxsentry](https://marcogiannini.github.io/boxsentry/)
 
 BoxSentry checks your computer in six areas: **System**, **Access & data**, **Browsers**, **Privacy**, **Network** and **Leaks & identity**. For every issue it finds, it explains **how to fix it**, step by step, and it never changes anything by itself.
 
@@ -114,6 +114,9 @@ From the terminal (also on a server over SSH): `boxsentry --cli` (text report), 
 ### History and automatic scan
 - **Progress**: after every full check the Overview compares it with the previous one (score, problems solved and new) and shows a chart of the latest scores. The history (date, score and titles of the problems) stays on the computer and can be deleted in Settings.
 - **Automatic scan** every day or every week, from Settings: BoxSentry checks the computer without opening the window and sends a notification only if it finds new or serious problems. It uses a user systemd timer (Linux), a scheduled task (Windows) or a LaunchAgent (macOS), without administrator rights.
+- **Guided first run**: the first time, the Overview shows three steps (run the check, fix the serious problems, turn on the weekly check), each ticked when done.
+- **The most important things to fix**: right under the score you see the three most serious problems, with a button to open their section.
+- **«Wrong?»**: if a warning is a false alarm, the button opens a pre-filled report on GitHub with the check name, version and operating system. No personal data: you can read it before sending it.
 - **Ignore a problem** you know about and accept («Ignore» button). It no longer counts in the score, the report or the automatic scan, and stays at the bottom of its section, where you can restore it.
 - **Watch** during the automatic scan: a notification when a chosen email appears in a new data leak or when a new device connects to the network.
 - **What changed**: startup programs, browser extensions, services reachable from the network, root certificates and saved Wi-Fi networks that appeared in the last 7 days are reported, also by the automatic scan. It's the easiest way to notice a program that installed itself.
@@ -180,7 +183,16 @@ The texts are in the `locales/*.yml` files ([rust-i18n](https://github.com/longb
 ```
 src/
 ├── main.rs              app start-up and --cli / --json / --report / --background-scan modes
-├── app.rs               graphical interface (egui)
+├── app/                 graphical interface (egui)
+│   ├── mod.rs           app state, scans and finding cards
+│   ├── home.rs          Overview, first-run guide and priorities
+│   ├── sections.rs      pages of the six areas
+│   ├── tools.rs         Tools
+│   ├── leaks.rs         Leaks & identity
+│   ├── cards.rs         history, photos and connection details
+│   ├── settings.rs      Settings and About
+│   ├── sidebar.rs       sidebar
+│   └── dialogs.rs       confirmation and update windows
 ├── accounts.rs          account security checklist
 ├── style.rs             colors, themes and UI components
 ├── i18n.rs              language selection
@@ -222,6 +234,10 @@ src/
     └── domain.rs        SPF, DKIM, DMARC of a domain
 locales/                 translations (IT, EN, FR, DE, ES)
 ```
+
+## Testing on Windows and macOS
+
+The list of tests to run on real computers before a release is in [TESTING.md](TESTING.md).
 
 ## Limitations
 

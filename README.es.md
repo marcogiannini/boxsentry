@@ -5,7 +5,7 @@
 <p align="center"><a href="README.md">Italiano</a> · <a href="README.en.md">English</a> · <b>Español</b> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a></p>
 
 **Control de seguridad y privacidad para Windows, macOS y Linux**, con interfaz gráfica escrita en Rust ([egui](https://github.com/emilk/egui)).
-Un proyecto de [Marco's Box](https://www.marcosbox.com).
+Un proyecto de [Marco's Box](https://www.marcosbox.com). · Web: [marcogiannini.github.io/boxsentry](https://marcogiannini.github.io/boxsentry/)
 
 BoxSentry revisa tu equipo en seis áreas: **Sistema**, **Acceso y datos**, **Navegadores**, **Privacidad**, **Red** y **Filtraciones e identidad**. Para cada problema que encuentra explica **cómo solucionarlo**, paso a paso, y nunca cambia nada por su cuenta.
 
@@ -114,6 +114,9 @@ Desde el terminal (también en un servidor por SSH): `boxsentry --cli` (informe 
 ### Historial y análisis automático
 - **Evolución**: tras cada revisión completa, el Resumen la compara con la anterior (puntuación, problemas resueltos y nuevos) y muestra el gráfico de las últimas puntuaciones. El historial (fecha, puntuación y títulos de los problemas) se queda en el equipo y se borra en Ajustes.
 - **Análisis automático** cada día o cada semana, desde Ajustes: BoxSentry revisa el equipo sin abrir la ventana y avisa con una notificación solo si encuentra problemas nuevos o graves. Usa un temporizador systemd del usuario (Linux), una tarea programada (Windows) o un LaunchAgent (macOS), sin permisos de administrador.
+- **Primer inicio guiado**: la primera vez, el Resumen muestra tres pasos (iniciar la comprobación, corregir los problemas graves, activar la comprobación semanal), cada uno con una marca cuando está hecho.
+- **Lo más importante que corregir**: justo debajo de la puntuación aparecen los tres problemas más graves, con un botón para abrir su sección.
+- **«¿Error?»**: si un aviso es una falsa alarma, el botón abre en GitHub un informe ya rellenado con el nombre de la comprobación, la versión y el sistema operativo. Sin datos personales: puedes leerlo antes de enviarlo.
 - **Ignorar un problema** que conoces y aceptas (botón «Ignorar»). Deja de contar en la puntuación, el informe y el análisis automático, y queda al final de su sección, desde donde se puede restaurar.
 - **Vigilancia** durante el análisis automático: notificación cuando un correo elegido aparece en una filtración nueva o cuando un dispositivo nuevo se conecta a la red.
 - **Qué ha cambiado**: programas al inicio, extensiones de los navegadores, servicios accesibles desde la red, certificados raíz y redes Wi-Fi guardadas aparecidos en los últimos 7 días se señalan, también en el análisis automático. Es la forma más sencilla de notar un programa que se ha instalado solo.
@@ -180,7 +183,16 @@ Los textos están en los archivos `locales/*.yml` (formato [rust-i18n](https://g
 ```
 src/
 ├── main.rs              inicio de la app y modos --cli / --json / --report / --background-scan
-├── app.rs               interfaz gráfica (egui)
+├── app/                 interfaz gráfica (egui)
+│   ├── mod.rs           estado de la app, análisis y fichas de problemas
+│   ├── home.rs          Resumen, guía del primer inicio y prioridades
+│   ├── sections.rs      páginas de las seis áreas
+│   ├── tools.rs         Herramientas
+│   ├── leaks.rs         Filtraciones e identidad
+│   ├── cards.rs         historial, fotos y datos de la conexión
+│   ├── settings.rs      Ajustes e Información
+│   ├── sidebar.rs       barra lateral
+│   └── dialogs.rs       ventanas de confirmación y de actualización
 ├── accounts.rs          lista de control de la seguridad de las cuentas
 ├── style.rs             colores, temas y componentes gráficos
 ├── i18n.rs              elección del idioma
@@ -222,6 +234,10 @@ src/
     └── domain.rs        SPF, DKIM, DMARC de un dominio
 locales/                 traducciones (IT, EN, FR, DE, ES)
 ```
+
+## Pruebas en Windows y macOS
+
+La lista de pruebas que hacer en ordenadores reales antes de publicar una versión está en [TESTING.md](TESTING.md).
 
 ## Limitaciones
 

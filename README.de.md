@@ -5,7 +5,7 @@
 <p align="center"><a href="README.md">Italiano</a> · <a href="README.en.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <b>Deutsch</b></p>
 
 **Sicherheits- und Datenschutz-Check für Windows, macOS und Linux**, mit grafischer Oberfläche in Rust ([egui](https://github.com/emilk/egui)).
-Ein Projekt von [Marco's Box](https://www.marcosbox.com).
+Ein Projekt von [Marco's Box](https://www.marcosbox.com). · Website: [marcogiannini.github.io/boxsentry](https://marcogiannini.github.io/boxsentry/)
 
 BoxSentry prüft Ihren Computer in sechs Bereichen: **System**, **Zugang & Daten**, **Browser**, **Privatsphäre**, **Netzwerk** und **Datenlecks & Identität**. Für jedes gefundene Problem erklärt es **Schritt für Schritt, wie Sie es beheben**, und ändert nie selbst etwas.
 
@@ -114,6 +114,9 @@ Im Terminal (auch auf einem Server per SSH): `boxsentry --cli` (Textbericht), `b
 ### Verlauf und automatische Prüfung
 - **Verlauf**: Nach jeder vollständigen Prüfung vergleicht die Übersicht sie mit der vorherigen (Punktzahl, gelöste und neue Probleme) und zeigt ein Diagramm der letzten Punktzahlen. Der Verlauf (Datum, Punktzahl und Titel der Probleme) bleibt auf dem Computer und lässt sich in den Einstellungen löschen.
 - **Automatische Prüfung** täglich oder wöchentlich, in den Einstellungen: BoxSentry prüft den Computer ohne Fenster und benachrichtigt nur bei neuen oder schweren Problemen. Es nutzt einen systemd-Timer des Benutzers (Linux), eine geplante Aufgabe (Windows) oder einen LaunchAgent (macOS), ohne Administratorrechte.
+- **Geführter erster Start**: Beim ersten Mal zeigt die Übersicht drei Schritte (Prüfung starten, ernste Probleme beheben, wöchentliche Prüfung einschalten), jeweils mit Haken, sobald erledigt.
+- **Das Wichtigste zuerst beheben**: Direkt unter der Punktzahl stehen die drei schwerwiegendsten Probleme, mit einer Schaltfläche zum Öffnen ihres Bereichs.
+- **„Falsch?“**: Ist eine Warnung ein Fehlalarm, öffnet die Schaltfläche auf GitHub eine vorausgefüllte Meldung mit Name der Prüfung, Version und Betriebssystem. Keine persönlichen Daten: Sie können sie vor dem Absenden lesen.
 - **Problem ignorieren**, das Sie kennen und akzeptieren (Schaltfläche «Ignorieren»). Es zählt nicht mehr zur Punktzahl, im Bericht oder bei der automatischen Prüfung und bleibt unten in seinem Bereich, wo es sich wiederherstellen lässt.
 - **Überwachung** bei der automatischen Prüfung: Benachrichtigung, wenn eine gewählte E-Mail in einem neuen Datenleck auftaucht oder sich ein neues Gerät mit dem Netzwerk verbindet.
 - **Was sich geändert hat**: Autostart-Programme, Browser-Erweiterungen, aus dem Netzwerk erreichbare Dienste, Stammzertifikate und gespeicherte WLANs, die in den letzten 7 Tagen hinzugekommen sind, werden gemeldet, auch beim automatischen Scan. So bemerken Sie am einfachsten ein Programm, das sich selbst installiert hat.
@@ -180,7 +183,16 @@ Die Texte stehen in den Dateien `locales/*.yml` (Format [rust-i18n](https://gith
 ```
 src/
 ├── main.rs              Start der App und Modi --cli / --json / --report / --background-scan
-├── app.rs               grafische Oberfläche (egui)
+├── app/                 grafische Oberfläche (egui)
+│   ├── mod.rs           App-Zustand, Prüfungen und Problemkarten
+│   ├── home.rs          Übersicht, Anleitung beim ersten Start und Prioritäten
+│   ├── sections.rs      Seiten der sechs Bereiche
+│   ├── tools.rs         Werkzeuge
+│   ├── leaks.rs         Datenlecks & Identität
+│   ├── cards.rs         Verlauf, Fotos und Verbindungsdaten
+│   ├── settings.rs      Einstellungen und Info
+│   ├── sidebar.rs       Seitenleiste
+│   └── dialogs.rs       Bestätigungs- und Update-Fenster
 ├── accounts.rs          Checkliste zur Kontosicherheit
 ├── style.rs             Farben, Designs und Oberflächen-Komponenten
 ├── i18n.rs              Sprachauswahl
@@ -222,6 +234,10 @@ src/
     └── domain.rs        SPF, DKIM, DMARC einer Domain
 locales/                 Übersetzungen (IT, EN, FR, DE, ES)
 ```
+
+## Tests unter Windows und macOS
+
+Die Liste der Tests, die vor einer Veröffentlichung auf echten Computern durchzuführen sind, steht in [TESTING.md](TESTING.md).
 
 ## Grenzen
 

@@ -5,7 +5,7 @@
 <p align="center"><b>Italiano</b> · <a href="README.en.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <a href="README.de.md">Deutsch</a></p>
 
 **Controllo di sicurezza e privacy per Windows, macOS e Linux**, con interfaccia grafica in Rust ([egui](https://github.com/emilk/egui)).
-Un progetto di [Marco's Box](https://www.marcosbox.com).
+Un progetto di [Marco's Box](https://www.marcosbox.com). · Sito: [marcogiannini.github.io/boxsentry](https://marcogiannini.github.io/boxsentry/)
 
 BoxSentry controlla il computer in sei aree: **Sistema**, **Accesso e dati**, **Browser**, **Privacy**, **Rete** e **Leak e identità**. Per ogni problema trovato spiega **come risolverlo**, passo per passo, e non modifica mai nulla da solo.
 
@@ -114,6 +114,9 @@ Dal terminale (anche su un server via SSH): `boxsentry --cli` (rapporto testuale
 ### Storico e scansione automatica
 - **Andamento**: dopo ogni controllo completo la Panoramica mostra il confronto con il precedente (punteggio, problemi risolti e nuovi) e il grafico degli ultimi punteggi. Lo storico (data, punteggio e titoli dei problemi) resta sul computer e si cancella dalle Impostazioni.
 - **Scansione automatica** ogni giorno o ogni settimana, dalle Impostazioni: BoxSentry controlla il computer senza aprire la finestra e manda una notifica solo se trova problemi nuovi o gravi. Usa un timer systemd dell'utente (Linux), un'operazione pianificata (Windows) o un LaunchAgent (macOS), senza permessi di amministratore.
+- **Prima apertura guidata**: la prima volta la Panoramica mostra tre passi (avvia il controllo, sistema i problemi gravi, attiva il controllo settimanale), ognuno con la spunta quando è fatto.
+- **Le cose più importanti da sistemare**: subito sotto il punteggio compaiono i tre problemi più gravi, con il pulsante per aprire la loro sezione.
+- **«Sbagliato?»**: se un avviso è un falso allarme, il pulsante apre su GitHub una segnalazione già compilata con il nome del controllo, la versione e il sistema operativo. Nessun dato personale: la puoi leggere prima di inviarla.
 - **Ignora un problema**: per i problemi che conosci e accetti (pulsante «Ignora»). Non contano più nel punteggio, nel report e nella scansione automatica e restano in fondo alla loro sezione, da cui si ripristinano.
 - **Sorveglianza** durante la scansione automatica: notifica quando un'email scelta compare in un nuovo furto di dati o quando un dispositivo nuovo si collega alla rete.
 - **Cosa è cambiato**: programmi all'avvio, estensioni dei browser, servizi raggiungibili dalla rete, certificati radice e reti Wi-Fi salvate comparsi negli ultimi 7 giorni vengono segnalati, anche dalla scansione automatica. È il modo più semplice per accorgersi di un programma che si è installato da solo.
@@ -180,7 +183,16 @@ I testi sono nei file `locales/*.yml` (formato [rust-i18n](https://github.com/lo
 ```
 src/
 ├── main.rs              avvio dell'app e modalità --cli / --json / --report / --background-scan
-├── app.rs               interfaccia grafica (egui)
+├── app/                 interfaccia grafica (egui)
+│   ├── mod.rs           stato dell'app, scansioni e schede dei problemi
+│   ├── home.rs          Panoramica, guida della prima apertura e priorità
+│   ├── sections.rs      pagine delle sei aree
+│   ├── tools.rs         Strumenti
+│   ├── leaks.rs         Leak e identità
+│   ├── cards.rs         andamento, foto e dati della connessione
+│   ├── settings.rs      Impostazioni e Informazioni
+│   ├── sidebar.rs       barra laterale
+│   └── dialogs.rs       finestre di conferma e di aggiornamento
 ├── accounts.rs          lista di controllo della sicurezza degli account
 ├── style.rs             colori, temi e componenti grafici
 ├── i18n.rs              scelta della lingua
@@ -222,6 +234,10 @@ src/
     └── domain.rs        SPF, DKIM, DMARC di un dominio
 locales/                 traduzioni (IT, EN, FR, DE, ES)
 ```
+
+## Prove su Windows e macOS
+
+La lista delle prove da fare su computer veri prima di un rilascio è in [TESTING.md](TESTING.md).
 
 ## Limiti
 

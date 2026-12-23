@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>BoxSentry — controllo di sicurezza e privacy per Windows, macOS e Linux</title>
+<meta name="description" content="BoxSentry controlla la sicurezza e la privacy del computer e spiega come risolvere ogni problema, passo per passo. Gratuito e open source, per Windows, macOS e Linux.">
+<link rel="icon" href="favicon.png">
+<meta property="og:title" content="BoxSentry">
+<meta property="og:description" content="Controllo di sicurezza e privacy per Windows, macOS e Linux. Gratuito e open source.">
+<meta property="og:image" content="https://marcogiannini.github.io/boxsentry/img/panoramica.png">
+<style>
+  :root {
+    --bg: #131519; --side: #0d0f12; --card: #1c1f25; --border: #2c3139;
+    --text: #eceef1; --weak: #a9b0b9; --accent: #ff8a1f; --accent-dark: #c2410c;
+    --ok: #3ccf6e;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body {
+    margin: 0; background: var(--bg); color: var(--text);
+    font: 17px/1.6 "Ubuntu", "Segoe UI", system-ui, -apple-system, sans-serif;
+  }
+  a { color: var(--accent); }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 24px; }
+  header { border-bottom: 1px solid var(--border); background: var(--side); }
+  header .wrap { display: flex; align-items: center; gap: 14px; height: 64px; }
+  header img { width: 36px; height: 36px; }
+  header b { font-size: 20px; font-weight: 500; }
+  header nav { margin-left: auto; display: flex; gap: 20px; align-items: center; }
+  header nav a { color: var(--weak); text-decoration: none; font-size: 15px; }
+  header nav a:hover { color: var(--text); }
+  .lang button {
+    background: none; border: 1px solid var(--border); color: var(--weak);
+    border-radius: 6px; padding: 3px 9px; font: inherit; font-size: 13px; cursor: pointer;
+  }
+  .lang button.on { color: var(--text); border-color: var(--accent); }
+
+  .hero { padding: 72px 0 48px; text-align: center; }
+  .hero img.icon { width: 112px; height: 112px; }
+  .hero h1 { font-size: 44px; font-weight: 500; margin: 12px 0 8px; letter-spacing: -0.5px; }
+  .hero p.lead { font-size: 21px; color: var(--weak); max-width: 720px; margin: 0 auto 32px; }
+  .btn {
+    display: inline-block; background: var(--accent-dark); color: #fff; text-decoration: none;
+    padding: 13px 26px; border-radius: 10px; font-weight: 500; margin: 4px;
+  }
+  .btn:hover { background: #d94e10; }
+  .btn.ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn.ghost:hover { border-color: var(--accent); }
+  .small { color: var(--weak); font-size: 14px; margin-top: 14px; }
+
+  .shot { margin: 24px auto 0; max-width: 980px; }
+  .shot img { width: 100%; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 20px 60px rgba(0,0,0,.45); display: block; }
+
+  section { padding: 64px 0; }
+  section h2 { font-size: 30px; font-weight: 500; margin: 0 0 8px; }
+  section p.sub { color: var(--weak); margin: 0 0 32px; max-width: 760px; }
+
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; }
+  .card {
+    background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--accent);
+    border-radius: 12px; padding: 20px 22px;
+  }
+  .card h3 { margin: 0 0 6px; font-size: 19px; font-weight: 500; }
+  .card p { margin: 0; color: var(--weak); font-size: 15.5px; }
+
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: center; }
+  .two img { width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+  @media (max-width: 820px) { .two { grid-template-columns: 1fr; } header nav a.hide { display: none; } .hero h1 { font-size: 34px; } }
+
+  ul.check { list-style: none; padding: 0; margin: 0; }
+  ul.check li { padding-left: 30px; position: relative; margin: 10px 0; }
+  ul.check li::before { content: "✓"; position: absolute; left: 4px; color: var(--ok); font-weight: bold; }
+
+  .dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+  .dl .card { border-left-color: var(--border); }
+  .dl .card h3 { display: flex; gap: 10px; align-items: center; }
+  .dl .card ul { margin: 10px 0 0; padding-left: 18px; color: var(--weak); font-size: 15px; }
+  code { background: #0d0f12; border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-size: 14px; }
+
+  footer { border-top: 1px solid var(--border); padding: 32px 0; color: var(--weak); font-size: 14px; }
+  footer .wrap { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
+  footer img { height: 34px; }
+
+  [data-en] { display: none; }
+  html[lang="en"] [data-it] { display: none; }
+  html[lang="en"] [data-en] { display: revert; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="wrap">
+    <img src="img/icona.png" alt="">
+    <b>BoxSentry</b>
+    <nav>
+      <a class="hide" href="#controlli"><span data-it>Cosa controlla</span><span data-en>What it checks</span></a>
+      <a class="hide" href="#privacy">Privacy</a>
+      <a href="#scarica"><span data-it>Scarica</span><span data-en>Download</span></a>
+      <a href="https://github.com/marcogiannini/boxsentry">GitHub</a>
+      <span class="lang"><button id="b-it" onclick="setLang('it')">IT</button> <button id="b-en" onclick="setLang('en')">EN</button></span>
+    </nav>
+  </div>
+</header>
+
+<div class="hero wrap">
+  <img class="icon" src="img/icona.png" alt="BoxSentry">
+  <h1 data-it>Il tuo computer è al sicuro?</h1>
+  <h1 data-en>Is your computer safe?</h1>
+  <p class="lead" data-it>BoxSentry controlla in un minuto la sicurezza e la privacy di Windows, macOS e Linux e ti spiega come risolvere ogni problema, passo per passo. Non modifica mai nulla da solo.</p>
+  <p class="lead" data-en>BoxSentry checks the security and privacy of Windows, macOS and Linux in about a minute and explains how to fix each problem, step by step. It never changes anything on its own.</p>
+  <a class="btn" href="#scarica"><span data-it>Scarica gratis</span><span data-en>Free download</span></a>
+  <a class="btn ghost" href="https://github.com/marcogiannini/boxsentry"><span data-it>Codice sorgente</span><span data-en>Source code</span></a>
+  <p class="small" data-it>Gratuito e open source (licenza MIT) · Italiano, English, Français, Deutsch, Español</p>
+  <p class="small" data-en>Free and open source (MIT licence) · Italiano, English, Français, Deutsch, Español</p>
+  <div class="shot"><img src="img/panoramica.png" alt="Panoramica di BoxSentry" loading="lazy"></div>
+</div>
+
+<section id="controlli">
+  <div class="wrap">
+    <h2 data-it>Sei aree, un solo controllo</h2>
+    <h2 data-en>Six areas, one check</h2>
+    <p class="sub" data-it>Per ogni problema trovato BoxSentry dice perché è importante e cosa fare, con i comandi pronti da copiare.</p>
+    <p class="sub" data-en>For each problem it finds, BoxSentry says why it matters and what to do, with commands ready to copy.</p>
+    <div class="grid">
+      <div class="card">
+        <h3 data-it>💻 Sistema</h3><h3 data-en>💻 System</h3>
+        <p data-it>Aggiornamenti di sistema e dei programmi, vulnerabilità note, firewall, antivirus, cifratura del disco, Secure Boot, programmi all'avvio, fine del supporto.</p>
+        <p data-en>System and app updates, known vulnerabilities, firewall, antivirus, disk encryption, Secure Boot, startup programs, end of support.</p>
+      </div>
+      <div class="card">
+        <h3 data-it>🔐 Accesso e dati</h3><h3 data-en>🔐 Access &amp; data</h3>
+        <p data-it>Blocco schermo, accesso automatico, backup, password e chiavi lasciate in chiaro, documenti sensibili dimenticati nelle cartelle.</p>
+        <p data-en>Screen lock, automatic login, backups, passwords and keys left in plain text, sensitive documents forgotten in your folders.</p>
+      </div>
+      <div class="card">
+        <h3 data-it>🌐 Browser</h3><h3 data-en>🌐 Browsers</h3>
+        <p data-it>Versioni di Chrome, Firefox, Edge, Brave, Vivaldi e altri, Navigazione sicura, estensioni, motore di ricerca o pagina iniziale dirottati.</p>
+        <p data-en>Versions of Chrome, Firefox, Edge, Brave, Vivaldi and others, Safe Browsing, extensions, hijacked search engine or home page.</p>
+      </div>
+      <div class="card">
+        <h3 data-it>👁 Privacy</h3><h3 data-en>👁 Privacy</h3>
+        <p data-it>Telemetria, ID pubblicità, permessi di fotocamera e microfono, Bluetooth, foto con la posizione GPS (che puoi rimuovere).</p>
+        <p data-en>Telemetry, advertising ID, camera and microphone permissions, Bluetooth, photos with GPS location (which you can remove).</p>
+      </div>
+      <div class="card">
+        <h3 data-it>📡 Rete</h3><h3 data-en>📡 Network</h3>
+        <p data-it>Servizi esposti su Internet, UPnP, telecamere raggiungibili, reti Wi-Fi salvate, dispositivi collegati alla rete di casa, test della VPN.</p>
+        <p data-en>Services exposed to the Internet, UPnP, reachable cameras, saved Wi-Fi networks, devices on your home network, VPN test.</p>
+      </div>
+      <div class="card">
+        <h3 data-it>🔑 Leak e identità</h3><h3 data-en>🔑 Leaks &amp; identity</h3>
+        <p data-it>Email, telefono e password comparsi in furti di dati, controllo delle password esportate dal browser, protezione del tuo dominio email.</p>
+        <p data-en>Email, phone and passwords found in data breaches, audit of passwords exported from the browser, protection of your email domain.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section style="background: var(--side);">
+  <div class="wrap two">
+    <div>
+      <h2 data-it>Strumenti per i dubbi di tutti i giorni</h2>
+      <h2 data-en>Tools for everyday doubts</h2>
+      <ul class="check" data-it>
+        <li>Controlla un link ricevuto su WhatsApp o per SMS senza aprirlo</li>
+        <li>Leggi un codice QR e scopri dove porta</li>
+        <li>Analizza un'email sospetta: da dove è partita davvero, SPF, DKIM e DMARC</li>
+        <li>Controlla un file scaricato tramite la sua impronta</li>
+        <li>Crea password e passphrase robuste</li>
+        <li>Misura la velocità della connessione</li>
+      </ul>
+      <ul class="check" data-en>
+        <li>Check a link received on WhatsApp or by text without opening it</li>
+        <li>Read a QR code and see where it leads</li>
+        <li>Analyse a suspicious email: where it really came from, SPF, DKIM and DMARC</li>
+        <li>Check a downloaded file by its hash</li>
+        <li>Create strong passwords and passphrases</li>
+        <li>Measure your connection speed</li>
+      </ul>
+    </div>
+    <img src="img/strumenti.png" alt="Strumenti di BoxSentry" loading="lazy">
+  </div>
+</section>
+
+<section>
+  <div class="wrap two">
+    <img src="img/benvenuto.png" alt="Guida della prima apertura" loading="lazy">
+    <div>
+      <h2 data-it>Pensato per chi non è un esperto</h2>
+      <h2 data-en>Made for non-experts</h2>
+      <ul class="check" data-it>
+        <li>Una guida in tre passi alla prima apertura</li>
+        <li>Un punteggio da 0 a 100 e le tre cose più importanti da sistemare</li>
+        <li>Controllo automatico ogni settimana, con notifica solo se c'è qualcosa di nuovo</li>
+        <li>Ti avvisa quando compare un programma all'avvio, un'estensione o un certificato nuovo</li>
+        <li>Report da stampare o mandare a chi ti aiuta con il computer</li>
+        <li>Tema chiaro e scuro</li>
+      </ul>
+      <ul class="check" data-en>
+        <li>A three-step guide on first run</li>
+        <li>A score from 0 to 100 and the three most important things to fix</li>
+        <li>Automatic weekly check, notifying you only when something new shows up</li>
+        <li>Alerts you when a new startup program, extension or certificate appears</li>
+        <li>A report to print or send to whoever helps you with your computer</li>
+        <li>Light and dark theme</li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="privacy" style="background: var(--side);">
+  <div class="wrap">
+    <h2 data-it>La tua privacy prima di tutto</h2>
+    <h2 data-en>Your privacy comes first</h2>
+    <div class="grid" style="margin-top: 24px; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));">
+      <div class="card"><h3 data-it>Nessun account</h3><h3 data-en>No account</h3>
+        <p data-it>Niente registrazione, niente pubblicità, niente statistiche d'uso.</p>
+        <p data-en>No sign-up, no ads, no usage statistics.</p></div>
+      <div class="card"><h3 data-it>Tutto resta sul computer</h3><h3 data-en>Everything stays on your computer</h3>
+        <p data-it>I risultati e lo storico non lasciano mai il computer. Le password non vengono mai mostrate né salvate.</p>
+        <p data-en>Results and history never leave your computer. Passwords are never shown or stored.</p></div>
+      <div class="card"><h3 data-it>Sai cosa viene inviato</h3><h3 data-en>You know what is sent</h3>
+        <p data-it>Al primo avvio BoxSentry dice quali dati invia e a quali servizi. Per le password si usa il k-anonimato: escono solo 5 caratteri dell'impronta.</p>
+        <p data-en>On first run BoxSentry tells you what it sends and to which services. Passwords use k-anonymity: only 5 characters of the hash leave your computer.</p></div>
+      <div class="card"><h3 data-it>Aggiornamenti firmati</h3><h3 data-en>Signed updates</h3>
+        <p data-it>Ogni aggiornamento è verificato con SHA-256 e con la firma minisign prima di essere installato.</p>
+        <p data-en>Every update is verified with SHA-256 and a minisign signature before it is installed.</p></div>
+    </div>
+    <p class="small" style="margin-top: 20px;"><a href="https://github.com/marcogiannini/boxsentry/blob/main/PRIVACY.md" data-it>Leggi l'informativa sulla privacy</a><a href="https://github.com/marcogiannini/boxsentry/blob/main/PRIVACY.md" data-en>Read the privacy policy</a></p>
+  </div>
+</section>
+
+<section id="scarica">
+  <div class="wrap">
+    <h2 data-it>Scarica BoxSentry</h2>
+    <h2 data-en>Download BoxSentry</h2>
+    <p class="sub" data-it>L'ultima versione è sempre nella pagina delle <a href="https://github.com/marcogiannini/boxsentry/releases/latest">Release su GitHub</a>. BoxSentry si aggiorna poi da solo.</p>
+    <p class="sub" data-en>The latest version is always on the <a href="https://github.com/marcogiannini/boxsentry/releases/latest">GitHub Releases page</a>. BoxSentry then updates itself.</p>
+    <div class="dl">
+      <div class="card"><h3>🪟 Windows</h3>
+        <ul data-it><li>Installer: <code>…-windows-x64-setup.exe</code></li><li>Portabile: <code>…-windows-x64-portable.zip</code></li><li>Windows 10 e 11, 64 bit</li></ul>
+        <ul data-en><li>Installer: <code>…-windows-x64-setup.exe</code></li><li>Portable: <code>…-windows-x64-portable.zip</code></li><li>Windows 10 and 11, 64-bit</li></ul></div>
+      <div class="card"><h3>🍎 macOS</h3>
+        <ul data-it><li><code>…-macos-universal.dmg</code></li><li>Apple Silicon e Intel</li><li>Al primo avvio: Privacy e sicurezza → «Apri comunque»</li></ul>
+        <ul data-en><li><code>…-macos-universal.dmg</code></li><li>Apple Silicon and Intel</li><li>First run: Privacy &amp; Security → “Open Anyway”</li></ul></div>
+      <div class="card"><h3>🐧 Linux</h3>
+        <ul data-it><li>AppImage, <code>.deb</code> (Ubuntu, Debian, Mint) e <code>.rpm</code> (Fedora, openSUSE)</li><li>x86-64</li></ul>
+        <ul data-en><li>AppImage, <code>.deb</code> (Ubuntu, Debian, Mint) and <code>.rpm</code> (Fedora, openSUSE)</li><li>x86-64</li></ul></div>
+    </div>
+    <p style="text-align:center; margin-top: 32px;"><a class="btn" href="https://github.com/marcogiannini/boxsentry/releases/latest"><span data-it>Vai ai download</span><span data-en>Go to downloads</span></a></p>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <a href="https://www.marcosbox.com"><img src="img/marcosbox.png" alt="Marco's Box"></a>
+    <span data-it>BoxSentry è un progetto di <a href="https://www.marcosbox.com">Marco's Box</a>. Non è un antivirus: controlla lo stato di sicurezza del computer.</span>
+    <span data-en>BoxSentry is a <a href="https://www.marcosbox.com">Marco's Box</a> project. It is not an antivirus: it checks your computer's security posture.</span>
+    <span style="margin-left:auto"><a href="https://github.com/marcogiannini/boxsentry/issues" data-it>Segnala un problema</a><a href="https://github.com/marcogiannini/boxsentry/issues" data-en>Report a problem</a></span>
+  </div>
+</footer>
+
+<script>
+  function setLang(l) {
+    document.documentElement.lang = l;
+    document.getElementById('b-it').classList.toggle('on', l === 'it');
+    document.getElementById('b-en').classList.toggle('on', l === 'en');
+    try { localStorage.setItem('lang', l); } catch (e) {}
+  }
+  var saved = null;
+  try { saved = localStorage.getItem('lang'); } catch (e) {}
+  setLang(saved || ((navigator.language || 'it').slice(0, 2) === 'it' ? 'it' : 'en'));
+</script>
+</body>
+</html>
