@@ -1,0 +1,33 @@
+_version: 2
+
+# --- Donazioni (Ko-fi) -------------------------------------------------------------
+support.button:
+  en: "Support BoxSentry"
+  it: "Sostieni BoxSentry"
+  fr: "Soutenir BoxSentry"
+  de: "BoxSentry unterstützen"
+  es: "Apoya BoxSentry"
+support.hover:
+  en: "Make a donation on Ko-fi (opens the browser)"
+  it: "Fai una donazione su Ko-fi (si apre il browser)"
+  fr: "Faire un don sur Ko-fi (ouvre le navigateur)"
+  de: "Auf Ko-fi spenden (öffnet den Browser)"
+  es: "Haz una donación en Ko-fi (se abre el navegador)"
+support.title:
+  en: "Support BoxSentry"
+  it: "Sostieni BoxSentry"
+  fr: "Soutenir BoxSentry"
+  de: "BoxSentry unterstützen"
+  es: "Apoya BoxSentry"
+support.desc:
+  en: "BoxSentry is free, open source, without ads and without tracking, and it will stay that way. If it is useful to you, you can support its development with a donation on Ko-fi: even a coffee helps."
+  it: "BoxSentry è gratuito, open source, senza pubblicità e senza tracciamento, e resterà così. Se ti è utile, puoi sostenerne lo sviluppo con una donazione su Ko-fi: anche un caffè aiuta."
+  fr: "BoxSentry est gratuit, open source, sans publicité et sans pistage, et le restera. S'il vous est utile, vous pouvez soutenir son développement par un don sur Ko-fi : même un café aide."
+  de: "BoxSentry ist kostenlos, quelloffen, ohne Werbung und ohne Tracking, und das bleibt so. Wenn es Ihnen nützt, können Sie die Entwicklung mit einer Spende auf Ko-fi unterstützen: Schon ein Kaffee hilft."
+  es: "BoxSentry es gratuito, de código abierto, sin publicidad y sin rastreo, y seguirá así. Si te resulta útil, puedes apoyar su desarrollo con una donación en Ko-fi: hasta un café ayuda."
+support.cta:
+  en: "Buy me a coffee on Ko-fi"
+  it: "Offrimi un caffè su Ko-fi"
+  fr: "Offrez-moi un café sur Ko-fi"
+  de: "Spendier mir einen Kaffee auf Ko-fi"
+  es: "Invítame a un café en Ko-fi"

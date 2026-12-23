@@ -241,6 +241,16 @@ impl BoxSentryApp {
             });
         });
         ui.add_space(12.0);
+        card(ui, Some(p.accent), |ui| {
+            ui.label(RichText::new(format!("♥  {}", tr!("support.title"))).strong().size(17.0));
+            ui.add_space(4.0);
+            ui.label(tr!("support.desc"));
+            ui.add_space(8.0);
+            if style::primary_button(ui, &format!("☕  {}", tr!("support.cta")), true).clicked() {
+                crate::util::open_path(KOFI_URL);
+            }
+        });
+        ui.add_space(12.0);
         card(ui, None, |ui| {
             ui.label(RichText::new(tr!("ui.about.services")).strong().size(17.0));
             ui.add_space(4.0);

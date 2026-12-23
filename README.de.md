@@ -4,6 +4,8 @@
 
 <p align="center"><a href="README.md">Italiano</a> · <a href="README.en.md">English</a> · <a href="README.es.md">Español</a> · <a href="README.fr.md">Français</a> · <b>Deutsch</b></p>
 
+<p align="center"><a href="https://ko-fi.com/marcosbox"><img src="https://img.shields.io/badge/Ko--fi-BoxSentry_unterst%C3%BCtzen-FF5E5B?logo=ko-fi&logoColor=white" alt="Ko-fi"></a></p>
+
 **Sicherheits- und Datenschutz-Check für Windows, macOS und Linux**, mit grafischer Oberfläche in Rust ([egui](https://github.com/emilk/egui)).
 Ein Projekt von [Marco's Box](https://www.marcosbox.com). · Website: [marcogiannini.github.io/boxsentry](https://marcogiannini.github.io/boxsentry/)
 
@@ -252,6 +254,10 @@ Die Windows-Versionen werden kostenlos von [SignPath.io](https://about.signpath.
 - Signiert werden nur Dateien, die GitHub Actions aus diesem Repository für veröffentlichte Releases erstellt.
 - Autor und Freigabe der Signaturen: Marco Giannini ([@marcogiannini](https://github.com/marcogiannini)).
 - Datenschutz: BoxSentry überträgt keine Daten außer den im Hinweis «So funktioniert die Prüfung» und in der [Datenschutzerklärung](PRIVACY.md) beschriebenen.
+
+## Das Projekt unterstützen
+
+BoxSentry ist kostenlos, quelloffen, ohne Werbung und ohne Tracking, und das bleibt so. Wenn es Ihnen nützt, können Sie die Entwicklung mit einer Spende auf **[Ko-fi](https://ko-fi.com/marcosbox)** unterstützen: Schon ein Kaffee hilft. Derselbe Link steht im Programm, in der Seitenleiste („BoxSentry unterstützen“) und unter „Über“.
 
 ## Lizenz
 

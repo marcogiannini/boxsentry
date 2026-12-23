@@ -78,6 +78,12 @@
   .dl .card ul { margin: 10px 0 0; padding-left: 18px; color: var(--weak); font-size: 15px; }
   code { background: #0d0f12; border: 1px solid var(--border); border-radius: 5px; padding: 1px 6px; font-size: 14px; }
 
+  .kofi-nav { color: #ff8a80 !important; }
+  .btn.kofi { background: #FF5E5B; }
+  .btn.kofi:hover { background: #e94b48; }
+  .support { text-align: center; }
+  .support p.sub { margin: 0 auto 24px; }
+
   footer { border-top: 1px solid var(--border); padding: 32px 0; color: var(--weak); font-size: 14px; }
   footer .wrap { display: flex; gap: 20px; align-items: center; flex-wrap: wrap; }
   footer img { height: 34px; }
@@ -98,6 +104,7 @@
       <a class="hide" href="#privacy">Privacy</a>
       <a href="#scarica"><span data-it>Scarica</span><span data-en>Download</span></a>
       <a href="https://github.com/marcogiannini/boxsentry">GitHub</a>
+      <a class="kofi-nav" href="https://ko-fi.com/marcosbox">♥ <span data-it>Sostieni</span><span data-en>Support</span></a>
       <span class="lang"><button id="b-it" onclick="setLang('it')">IT</button> <button id="b-en" onclick="setLang('en')">EN</button></span>
     </nav>
   </div>
@@ -249,6 +256,16 @@
         <ul data-en><li>AppImage, <code>.deb</code> (Ubuntu, Debian, Mint) and <code>.rpm</code> (Fedora, openSUSE)</li><li>x86-64</li></ul></div>
     </div>
     <p style="text-align:center; margin-top: 32px;"><a class="btn" href="https://github.com/marcogiannini/boxsentry/releases/latest"><span data-it>Vai ai download</span><span data-en>Go to downloads</span></a></p>
+  </div>
+</section>
+
+<section id="sostieni" class="support" style="background: var(--side);">
+  <div class="wrap">
+    <h2 data-it>Sostieni BoxSentry</h2>
+    <h2 data-en>Support BoxSentry</h2>
+    <p class="sub" data-it>BoxSentry è gratuito, open source, senza pubblicità e senza tracciamento, e resterà così. Se ti è utile, puoi sostenerne lo sviluppo con una donazione: anche un caffè aiuta.</p>
+    <p class="sub" data-en>BoxSentry is free, open source, without ads and without tracking, and it will stay that way. If it is useful to you, you can support its development with a donation: even a coffee helps.</p>
+    <a class="btn kofi" href="https://ko-fi.com/marcosbox">☕ <span data-it>Offrimi un caffè su Ko-fi</span><span data-en>Buy me a coffee on Ko-fi</span></a>
   </div>
 </section>
 

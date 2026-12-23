@@ -67,6 +67,12 @@ impl BoxSentryApp {
             if ui.add(egui::Button::new(RichText::new(format!("{icon}  {tip}")).size(13.5)).min_size(Vec2::new(ui.available_width(), 30.0))).clicked() {
                 self.set_theme(next, ctx);
             }
+            ui.add_space(4.0);
+            let support = egui::Button::new(RichText::new(format!("♥  {}", tr!("support.button"))).size(13.5).color(p.accent))
+                .min_size(Vec2::new(ui.available_width(), 30.0));
+            if ui.add(support).on_hover_text(tr!("support.hover")).clicked() {
+                crate::util::open_path(KOFI_URL);
+            }
         });
     }
 }

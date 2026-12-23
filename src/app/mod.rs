@@ -226,6 +226,9 @@ fn command_in(text: &str) -> Option<String> {
     Some(cmd.trim().trim_end_matches('.').to_string())
 }
 
+/// Pagina Ko-fi di Marco's Box per le donazioni.
+pub(crate) const KOFI_URL: &str = "https://ko-fi.com/marcosbox";
+
 pub struct BoxSentryApp {
     tab: Tab,
     config: Config,
