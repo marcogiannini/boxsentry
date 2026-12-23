@@ -220,8 +220,19 @@ fn osv_linux() -> Option<Finding> {
 fn osv_for_release(rel: &str, scan: impl FnOnce(&str) -> Option<Finding>) -> Option<Finding> {
     match osv_ecosystem(rel) {
         Some(eco) => scan(&eco),
-        None => Some(f(Severity::Info, tr!("soft.osv.skipped_distro"))),
+        // L'avviso serve solo alle derivate di Debian e Ubuntu (KDE neon, Linux Mint, Zorin…),
+        // dove ci si aspetterebbe il controllo; su Fedora, Arch & co. OSV non è previsto.
+        None if debian_family(rel) => Some(f(Severity::Info, tr!("soft.osv.skipped_distro")).detail(tr!("soft.osv.skipped_distro.detail"))),
+        None => None,
     }
+}
+
+/// La distribuzione deriva da Debian o Ubuntu (ID o ID_LIKE)?
+#[cfg(target_os = "linux")]
+fn debian_family(rel: &str) -> bool {
+    rel.lines()
+        .filter_map(|l| l.strip_prefix("ID=").or_else(|| l.strip_prefix("ID_LIKE=")))
+        .any(|v| v.trim_matches('"').split_whitespace().any(|w| w == "debian" || w == "ubuntu"))
 }
 
 #[cfg(target_os = "linux")]
@@ -348,6 +359,14 @@ Mozilla Firefox (x64 it)      Mozilla.Firefox            161.0.1      162.0     
         assert_eq!(crate::model::score(&[&finding]), 100);
         assert!(crate::report::html(&[&finding]).contains(&finding.title));
         assert!(crate::report::text(&[&finding]).contains(&finding.title));
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn fedora_e_arch_senza_avviso() {
+        assert!(osv_for_release("ID=fedora\nVERSION_ID=44\n", |_| panic!("OSV non previsto")).is_none());
+        assert!(osv_for_release("ID=arch\n", |_| panic!("OSV non previsto")).is_none());
+        assert!(osv_for_release("ID=linuxmint\nID_LIKE=\"ubuntu debian\"\nVERSION_ID=\"22\"\n", |_| None).is_some());
     }
 
     #[cfg(target_os = "linux")]

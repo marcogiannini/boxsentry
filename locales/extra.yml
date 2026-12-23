@@ -37,6 +37,12 @@ soft.osv.skipped_distro:
   fr: "Contrôle des vulnérabilités des paquets non effectué : distribution non prise en charge"
   de: "Paket-Schwachstellenprüfung nicht ausgeführt: Distribution nicht unterstützt"
   es: "Comprobación de vulnerabilidades de paquetes no realizada: distribución no compatible"
+soft.osv.skipped_distro.detail:
+  en: "The vulnerability database (OSV) covers Debian, Ubuntu and Alpine packages, but not this derivative distribution: the packages it adds or modifies can't be checked. Keep the system up to date with its own update tool."
+  it: "L'archivio delle vulnerabilità (OSV) copre i pacchetti di Debian, Ubuntu e Alpine, ma non questa distribuzione derivata: i pacchetti che aggiunge o modifica non si possono controllare. Tieni il sistema aggiornato con il suo strumento di aggiornamento."
+  fr: "La base des vulnérabilités (OSV) couvre les paquets de Debian, Ubuntu et Alpine, mais pas cette distribution dérivée : les paquets qu'elle ajoute ou modifie ne peuvent pas être vérifiés. Gardez le système à jour avec son propre outil de mise à jour."
+  de: "Die Schwachstellendatenbank (OSV) deckt Pakete von Debian, Ubuntu und Alpine ab, aber nicht diese abgeleitete Distribution: Die von ihr hinzugefügten oder geänderten Pakete können nicht geprüft werden. Halten Sie das System mit seinem eigenen Update-Werkzeug aktuell."
+  es: "La base de vulnerabilidades (OSV) cubre los paquetes de Debian, Ubuntu y Alpine, pero no esta distribución derivada: los paquetes que añade o modifica no se pueden comprobar. Mantén el sistema actualizado con su propia herramienta de actualización."
 soft.osv.title:
   en: "Pending updates fix %{n} known vulnerabilities in %{p} packages"
   it: "Gli aggiornamenti in sospeso correggono %{n} vulnerabilità note in %{p} pacchetti"
