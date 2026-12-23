@@ -97,8 +97,11 @@ fn flatpak_updates() -> Option<Finding> {
     }
     let s = run("flatpak", &["remote-ls", "--updates", "--columns=application"])?;
     let count = count_flatpak(&s);
+    // Qualche aggiornamento in attesa è normale (arrivano spesso): si segnala come problema
+    // solo quando se ne accumulano parecchi.
+    let sev = if count >= 5 { Severity::Warning } else { Severity::Info };
     (count > 0).then(|| {
-        f(Severity::Warning, tr!("linux.flatpak.title"))
+        f(sev, tr!("linux.flatpak.title"))
             .detail(tr!("linux.flatpak.detail", count = count))
             .advice(tr!("linux.flatpak.a1"))
     })
@@ -111,8 +114,9 @@ fn snap_updates() -> Option<Finding> {
     }
     let s = run("snap", &["refresh", "--list"])?;
     let count = count_snap(&s);
+    // Gli snap si aggiornano da soli entro poche ore: è solo un'informazione.
     (count > 0).then(|| {
-        f(Severity::Warning, tr!("linux.snap.title"))
+        f(Severity::Info, tr!("linux.snap.title"))
             .detail(tr!("linux.snap.detail", count = count))
             .advice(tr!("linux.snap.a1"))
     })

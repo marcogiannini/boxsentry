@@ -96,7 +96,7 @@ fn bluetooth_linux() -> Option<Finding> {
     let show = run("bluetoothctl", &["--timeout", "2", "show"])?;
     let (powered, discoverable) = parse_bluetooth(&show)?;
     if discoverable {
-        return Some(f(Severity::Warning, tr!("priv.bt.visible.title")).detail(tr!("priv.bt.visible.detail")).advice(tr!("priv.bt.visible.a1")));
+        return Some(f(Severity::Info, tr!("priv.bt.visible.title")).detail(tr!("priv.bt.visible.detail")).advice(tr!("priv.bt.visible.a1")));
     }
     if !powered {
         return Some(f(Severity::Ok, tr!("priv.bt.off")));

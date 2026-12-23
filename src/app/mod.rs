@@ -370,6 +370,11 @@ impl BoxSentryApp {
             photo_folder: checks::photos::default_folder(),
             photo_confirm: false,
         };
+        // Chi ha già fatto delle scansioni conosce il programma: niente guida iniziale.
+        if !app.config.welcome_done && !app.history.is_empty() {
+            app.config.welcome_done = true;
+            app.config.save();
+        }
         if check_updates {
             app.check_updates(&cc.egui_ctx, false);
         }
@@ -642,6 +647,11 @@ fn finding_card(ui: &mut egui::Ui, f: &Finding, with_category: bool, status: &mu
                     if ui.small_button(format!("🙈 {}", tr!("ignore.button"))).on_hover_text(tr!("ignore.hint")).clicked() {
                         *ignore = Some(f.ignore_key());
                     }
+                    // Falsi allarmi: apre su GitHub una segnalazione già compilata, che l'utente
+                    // rilegge e invia lui (BoxSentry non invia nulla da solo).
+                    if f.severity >= Severity::Warning && ui.small_button(format!("⚑ {}", tr!("report.wrong.button"))).on_hover_text(tr!("report.wrong.hint")).clicked() {
+                        crate::util::open_path(&false_alarm_url(f));
+                    }
                 });
             }
         });
@@ -668,6 +678,26 @@ fn finding_card(ui: &mut egui::Ui, f: &Finding, with_category: bool, status: &mu
         }
     });
     ui.add_space(10.0);
+}
+
+/// Indirizzo di una nuova issue su GitHub per segnalare un falso allarme: titolo, gravità, area,
+/// codice del controllo, versione e sistema. Il dettaglio non c'è, perché può contenere dati
+/// personali (percorsi, indirizzi email).
+fn false_alarm_url(f: &Finding) -> String {
+    let title = format!("Falso allarme: {}", f.title);
+    let body = format!(
+        "**Controllo:** {}\n**Codice:** `{}`\n**Gravità:** {:?}\n**Area:** {}\n**Versione:** {}\n**Sistema:** {} {}\n\n**Perché è sbagliato** (spiega la tua situazione):\n\n",
+        f.title,
+        f.ignore_key(),
+        f.severity,
+        f.category.label(),
+        updater::current_version(),
+        std::env::consts::OS,
+        std::env::consts::ARCH,
+    );
+    let mut u = reqwest::Url::parse("https://github.com/marcogiannini/boxsentry/issues/new").expect("indirizzo valido");
+    u.query_pairs_mut().append_pair("title", &title).append_pair("body", &body).append_pair("labels", "falso allarme");
+    u.to_string()
 }
 
 /// Elenco dei risultati di una sezione: prima i problemi, poi i suggerimenti, poi i controlli superati (raggruppati).
@@ -842,6 +872,15 @@ fn info_tip_text(ui: &mut egui::Ui, key: &str) {
 #[cfg(test)]
 mod tests {
     use super::command_in;
+
+    #[test]
+    fn segnalazione_falso_allarme() {
+        let f = crate::model::Finding::new(crate::model::Category::System, crate::model::Severity::Warning, "Firewall & spento?").detail("/home/marco/segreto");
+        let u = super::false_alarm_url(&f);
+        assert!(u.starts_with("https://github.com/marcogiannini/boxsentry/issues/new?title=Falso+allarme"));
+        assert!(u.contains("Firewall+%26+spento%3F"));
+        assert!(!u.contains("segreto"));
+    }
 
     #[test]
     fn commands() {

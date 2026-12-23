@@ -92,6 +92,17 @@ impl BoxSentryApp {
         }
         ui.add_space(14.0);
 
+        if !self.config.welcome_done {
+            self.welcome_card(ui, ctx, scanned && !busy, &all);
+            ui.add_space(14.0);
+        }
+
+        // Le cose più importanti da sistemare, subito sotto il punteggio.
+        let mut top = self.top_priorities(ui, &all);
+        if let Some(c) = top.take() {
+            self.tab = Tab::Section(c);
+        }
+
         // Le quattro aree controllate.
         let mut go: Option<Category> = None;
         let cats: Vec<(Category, String, Color32)> = Category::ALL
@@ -150,26 +161,101 @@ impl BoxSentryApp {
             self.history_card(ui);
         }
 
-        // Priorità.
-        let problems: Vec<&Finding> = all.iter().filter(|f| f.severity >= Severity::Warning).take(5).collect();
-        if !problems.is_empty() {
-            ui.add_space(8.0);
-            ui.label(RichText::new(tr!("report.todo")).size(19.0).strong());
-            ui.add_space(6.0);
-            let mut status = self.status.take();
-            let mut ignore = None;
-            for f in problems {
-                finding_card(ui, f, true, &mut status, Some(&mut ignore));
-            }
-            self.status = status;
-            if let Some(key) = ignore {
-                self.set_ignored(key, true);
-            }
-        } else if scanned && !busy {
+        if scanned && !busy && !all.iter().any(|f| f.severity >= Severity::Warning) {
             ui.add_space(8.0);
             card(ui, Some(p.ok), |ui| {
                 ui.label(RichText::new(tr!("report.nothing")).strong().size(16.0).color(p.ok));
             });
+        }
+    }
+
+    /// Le tre cose più importanti da sistemare (le più gravi), con il pulsante per aprire la
+    /// sezione. Restituisce la sezione da aprire.
+    fn top_priorities(&mut self, ui: &mut egui::Ui, all: &[Finding]) -> Option<Category> {
+        let problems: Vec<&Finding> = all.iter().filter(|f| f.severity >= Severity::Warning).take(3).collect();
+        if problems.is_empty() || self.scan_busy() {
+            return None;
+        }
+        let rest = all.iter().filter(|f| f.severity >= Severity::Warning).count() - problems.len();
+        ui.label(RichText::new(tr!("home.priorities")).size(19.0).strong());
+        weak(ui, tr!("home.priorities.desc"));
+        ui.add_space(6.0);
+        let mut status = self.status.take();
+        let mut ignore = None;
+        let mut go = None;
+        for f in problems {
+            finding_card(ui, f, true, &mut status, Some(&mut ignore));
+            ui.add_space(-6.0);
+            if ui.small_button(format!("{}  {} ›", cat_icon(f.category), tr!("home.priorities.open", area = f.category.label()))).clicked() {
+                go = Some(f.category);
+            }
+            ui.add_space(10.0);
+        }
+        if rest > 0 {
+            weak(ui, tr!(crate::i18n::plural("home.priorities.more", rest), n = rest));
+        }
+        ui.add_space(14.0);
+        self.status = status;
+        if let Some(key) = ignore {
+            self.set_ignored(key, true);
+        }
+        go
+    }
+
+    /// Guida della prima apertura: tre passi, ognuno con la spunta quando è fatto.
+    fn welcome_card(&mut self, ui: &mut egui::Ui, ctx: &egui::Context, scanned: bool, all: &[Finding]) {
+        let p = pal(ui);
+        let auto_on = Freq::parse(&self.config.auto_scan) != Freq::Off;
+        let serious = all.iter().filter(|f| f.severity == Severity::Critical).count();
+        let steps = [
+            (scanned, tr!("welcome.step1"), tr!("welcome.step1.desc")),
+            (scanned && serious == 0, tr!("welcome.step2"), tr!("welcome.step2.desc")),
+            (auto_on, tr!("welcome.step3"), tr!("welcome.step3.desc")),
+        ];
+        let mut scan = false;
+        let mut auto = false;
+        let mut close = false;
+        card(ui, Some(p.accent), |ui| {
+            ui.horizontal(|ui| {
+                ui.label(RichText::new(tr!("welcome.title")).strong().size(18.0));
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if ui.small_button(tr!("welcome.close")).clicked() {
+                        close = true;
+                    }
+                });
+            });
+            weak(ui, tr!("welcome.desc"));
+            ui.add_space(8.0);
+            for (i, (done, title, desc)) in steps.iter().enumerate() {
+                ui.horizontal(|ui| {
+                    let mark = if *done { RichText::new("✓").strong().color(p.ok).size(18.0) } else { RichText::new(format!("{}", i + 1)).strong().color(p.accent).size(18.0) };
+                    ui.add_sized([20.0, 22.0], egui::Label::new(mark));
+                    ui.vertical(|ui| {
+                        ui.label(RichText::new(title).strong());
+                        weak(ui, desc.clone());
+                        if !*done && i == 0 && !self.scan_busy() && ui.button(format!("▶  {}", tr!("home.start"))).clicked() {
+                            scan = true;
+                        }
+                        if !*done && i == 2 && ui.button(tr!("welcome.step3.button")).clicked() {
+                            auto = true;
+                        }
+                    });
+                });
+                ui.add_space(6.0);
+            }
+            if steps.iter().all(|(d, _, _)| *d) {
+                ui.label(RichText::new(tr!("welcome.done")).strong().color(p.ok));
+            }
+        });
+        if scan {
+            self.start_full_scan(ctx);
+        }
+        if auto {
+            self.set_auto_scan(Freq::Weekly);
+        }
+        if close {
+            self.config.welcome_done = true;
+            self.config.save();
         }
     }
 }

@@ -57,11 +57,13 @@ pub struct Config {
     pub account_checks: Vec<String>,
     /// Versione per cui l'utente ha scelto «Salta questa versione».
     pub skipped_update: String,
+    /// La guida della prima apertura è stata chiusa.
+    pub welcome_done: bool,
 }
 
 impl Default for Config {
     fn default() -> Self {
-        Self { language: None, leakcheck_key: String::new(), disclaimer_accepted: 0, theme: Theme::Dark, check_updates: true, auto_scan: "off".into(), ignored: vec![], watch_emails: vec![], watch_devices: false, account_checks: vec![], skipped_update: String::new() }
+        Self { language: None, leakcheck_key: String::new(), disclaimer_accepted: 0, theme: Theme::Dark, check_updates: true, auto_scan: "off".into(), ignored: vec![], watch_emails: vec![], watch_devices: false, account_checks: vec![], skipped_update: String::new(), welcome_done: false }
     }
 }
 
@@ -111,6 +113,7 @@ impl Config {
             watch_devices: v["watch_devices"].as_bool().unwrap_or(false),
             account_checks: strings(&v["account_checks"]),
             skipped_update: v["skipped_update"].as_str().unwrap_or("").to_string(),
+            welcome_done: v["welcome_done"].as_bool().unwrap_or(false),
         }
     }
 
@@ -131,6 +134,7 @@ impl Config {
             "watch_devices": self.watch_devices,
             "account_checks": self.account_checks,
             "skipped_update": self.skipped_update,
+            "welcome_done": self.welcome_done,
         });
         if std::fs::write(&p, serde_json::to_string_pretty(&v).unwrap_or_default()).is_ok() {
             restrict_permissions(&p);
