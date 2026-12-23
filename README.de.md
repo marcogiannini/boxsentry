@@ -30,6 +30,7 @@ Alle Prüfungen funktionieren **ohne Administratorrechte**.
 Außerdem:
 - **Installierte Programme mit verfügbaren Updates** über [winget](https://github.com/microsoft/winget-cli) (Windows) und [Homebrew](https://brew.sh) (macOS).
 - **Bekannte Sicherheitslücken, die ausstehende Updates schließen** (Debian, Ubuntu, Pop!_OS, Alpine), über [OSV.dev](https://osv.dev): Gemeldet werden nur Lücken, die das verfügbare Update tatsächlich behebt.
+- **Laufende Programme mit verdächtigen Namen** (Windows): Namen bekannter Viren und Angriffswerkzeuge (Mimikatz, njRAT, XMRig…), gefälschte Windows-Prozesse außerhalb des Systemordners (svchost.exe in AppData), Namen, die sie nachahmen (scvhost.exe, svch0st.exe), doppelte Dateiendungen (rechnung.pdf.exe) und unsignierte Programme aus temporären Ordnern, Downloads oder dem Papierkorb. BoxSentry beendet und löscht nichts.
 - **Autostart-Programme** (Run-Schlüssel und Autostart-Ordner, LaunchAgents, autostart, systemd-Benutzerdienste und crontab), mit Warnung bei verdächtigen Speicherorten.
 - **Firmware-Updates** (BIOS/UEFI, SSDs, Docks …) mit [fwupd](https://fwupd.org) unter Linux.
 - **Dienste, die andere Geräte im Netzwerk erreichen**, mit dem Namen des Dienstes, wenn bekannt, und **Docker-Container-Ports**, die für das ganze Netzwerk offen sind (auch solche, die ufw/firewalld umgehen).
@@ -208,6 +209,7 @@ src/
     ├── system/          System: Windows, macOS, Linux, Supportende (eol.rs), offene Ports, Docker,
     │                    hosts, Proxy und Zertifikate (trust.rs)
     ├── software.rs      zu aktualisierende Programme (winget, Homebrew) und bekannte Schwachstellen (OSV.dev)
+    ├── processes.rs     laufende Programme mit verdächtigen Namen (Windows)
     ├── startup.rs       Autostart-Programme und geplante Aufgaben
     ├── vpntest.rs       VPN-Test (IPv4, IPv6, DNS)
     ├── tools.rs         ClamAV und Lynis

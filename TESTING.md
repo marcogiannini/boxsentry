@@ -51,6 +51,9 @@ Controlla che questi risultati siano **giusti** rispetto al computer:
 - [ ] Smart App Control / SmartScreen: stato corretto.
 - [ ] Programmi all'avvio: uguali a Gestione attività → App di avvio.
 - [ ] Telemetria e ID pubblicità: corrispondono a Impostazioni → Privacy.
+- [ ] Programmi in esecuzione: su un PC pulito compare «Nessun programma in esecuzione con un nome sospetto».
+- [ ] Copia `C:\Windows\System32\notepad.exe` in Download due volte, con i nomi `fattura.pdf.exe` e `svchost.exe`, e avvia entrambe le copie. Riesegui il controllo.
+  → Compaiono due problemi gravi: doppia estensione e finto programma di Windows, con PID e percorso. Chiudi i due Blocco note e cancella le copie.
 
 **macOS**
 - [ ] FileVault, Firewall, Gatekeeper e SIP: stato corretto.

@@ -30,6 +30,7 @@ Toutes les vérifications fonctionnent **sans droits d'administrateur**.
 En plus :
 - **Programmes installés à mettre à jour** avec [winget](https://github.com/microsoft/winget-cli) (Windows) et [Homebrew](https://brew.sh) (macOS).
 - **Vulnérabilités connues corrigées par les mises à jour en attente** (Debian, Ubuntu, Pop!_OS, Alpine) avec [OSV.dev](https://osv.dev) : seules les failles réellement corrigées par la mise à jour disponible sont signalées.
+- **Programmes en cours d'exécution aux noms suspects** (Windows) : noms de virus et d'outils d'attaque connus (Mimikatz, njRAT, XMRig…), faux processus Windows hors du dossier système (svchost.exe dans AppData), noms qui les imitent (scvhost.exe, svch0st.exe), doubles extensions (facture.pdf.exe) et programmes non signés lancés depuis des dossiers temporaires, Téléchargements ou la Corbeille. BoxSentry n'arrête et ne supprime rien.
 - **Programmes lancés au démarrage** (clés Run et dossier Démarrage, LaunchAgents, autostart, services systemd de l'utilisateur et crontab), avec un avertissement pour ceux placés à des endroits suspects.
 - **Mises à jour du micrologiciel** (BIOS/UEFI, SSD, stations d'accueil…) avec [fwupd](https://fwupd.org) sous Linux.
 - **Services accessibles par les autres appareils du réseau**, avec le nom du service quand il est connu, et **ports des conteneurs Docker** ouverts à tout le réseau (y compris ceux qui contournent ufw/firewalld).
@@ -208,6 +209,7 @@ src/
     ├── system/          Système : Windows, macOS, Linux, fin de support (eol.rs), ports à l'écoute, Docker,
     │                    hosts, proxy et certificats (trust.rs)
     ├── software.rs      programmes à mettre à jour (winget, Homebrew) et vulnérabilités connues (OSV.dev)
+    ├── processes.rs     programmes en cours d'exécution aux noms suspects (Windows)
     ├── startup.rs       programmes au démarrage et tâches planifiées
     ├── vpntest.rs       test du VPN (IPv4, IPv6, DNS)
     ├── tools.rs         ClamAV et Lynis

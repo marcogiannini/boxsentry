@@ -17,15 +17,17 @@ use crate::util::run;
 
 pub fn scan() -> Vec<Finding> {
     // I controlli più lenti (programmi installati, ClamAV, Lynis) girano in parallelo.
-    let (software, startup, tools) = std::thread::scope(|s| {
+    let (software, startup, tools, procs) = std::thread::scope(|s| {
         let a = s.spawn(super::software::scan);
         let b = s.spawn(super::startup::scan);
         let c = s.spawn(super::tools::scan);
+        let d = s.spawn(super::processes::scan);
         let mut out = base();
         out.extend(a.join().unwrap_or_default());
-        (out, b.join().unwrap_or_default(), c.join().unwrap_or_default())
+        (out, b.join().unwrap_or_default(), c.join().unwrap_or_default(), d.join().unwrap_or_default())
     });
     let mut out = software;
+    out.extend(procs);
     out.extend(startup);
     out.extend(tools);
     out

@@ -30,6 +30,7 @@ All checks work **without administrator rights**.
 Also:
 - **Installed programs that need updating** via [winget](https://github.com/microsoft/winget-cli) (Windows) and [Homebrew](https://brew.sh) (macOS).
 - **Known vulnerabilities fixed by pending updates** (Debian, Ubuntu, Pop!_OS, Alpine) via [OSV.dev](https://osv.dev): only flaws that the available update actually fixes are reported.
+- **Running programs with suspicious names** (Windows): names of known viruses and attack tools (Mimikatz, njRAT, XMRig…), fake Windows processes outside the system folder (svchost.exe in AppData), names imitating them (scvhost.exe, svch0st.exe), double extensions (invoice.pdf.exe) and unsigned programs started from temporary folders, Downloads or the Recycle Bin. BoxSentry does not end or delete anything.
 - **Programs that start automatically** (Run keys and Startup folder, LaunchAgents, autostart, user systemd services and crontab), with a warning for those in suspicious locations.
 - **Firmware updates** (BIOS/UEFI, SSDs, docks…) with [fwupd](https://fwupd.org) on Linux.
 - **Services reachable by other devices on the network**, with the service name when known, and **Docker container ports** open to the whole network (including those that bypass ufw/firewalld).
@@ -208,6 +209,7 @@ src/
     ├── system/          System: Windows, macOS, Linux, end of support (eol.rs), listening ports, Docker,
     │                    hosts, proxy and certificates (trust.rs)
     ├── software.rs      programs to update (winget, Homebrew) and known vulnerabilities (OSV.dev)
+    ├── processes.rs     running programs with suspicious names (Windows)
     ├── startup.rs       start-up programs and scheduled tasks
     ├── vpntest.rs       VPN test (IPv4, IPv6, DNS)
     ├── tools.rs         ClamAV and Lynis

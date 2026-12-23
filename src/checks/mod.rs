@@ -15,6 +15,7 @@ pub mod network;
 pub mod passgen;
 pub mod photos;
 pub mod privacy;
+pub mod processes;
 pub mod pwaudit;
 pub mod qr;
 pub mod sender;
