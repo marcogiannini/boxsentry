@@ -135,7 +135,7 @@ fn iban_ok(iban: &str) -> bool {
 pub(crate) fn has_card(text: &str) -> bool {
     let mut digits = String::new();
     let flush = |d: &str| -> bool {
-        (13..=19).contains(&d.len()) && matches!(d.as_bytes()[0], b'3' | b'4' | b'5' | b'6') && luhn(d) && !d.chars().all(|c| c == d.as_bytes()[0] as char)
+        (13..=19).contains(&d.len()) && matches!(d.as_bytes()[0], b'3'..=b'6') && luhn(d) && !d.chars().all(|c| c == d.as_bytes()[0] as char)
     };
     for c in text.chars().chain(std::iter::once('x')) {
         if c.is_ascii_digit() {

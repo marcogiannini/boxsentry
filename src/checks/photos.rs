@@ -97,7 +97,7 @@ pub(crate) fn gps_coords(tiff: &[u8]) -> Option<(f64, f64)> {
                 let off = t.u32(e + 8)? as usize;
                 let rat = |k: usize| -> Option<f64> {
                     let (num, den) = (t.u32(off + k * 8)?, t.u32(off + k * 8 + 4)?);
-                    (den != 0).then(|| num as f64 / den as f64)
+                    (den != 0).then_some(num as f64 / den as f64)
                 };
                 let deg = rat(0)? + rat(1).unwrap_or(0.0) / 60.0 + rat(2).unwrap_or(0.0) / 3600.0;
                 if tag == 2 { lat = Some(deg) } else { lon = Some(deg) }
