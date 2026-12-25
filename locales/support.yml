@@ -31,3 +31,9 @@ support.cta:
   fr: "Offrez-moi un café sur Ko-fi"
   de: "Spendier mir einen Kaffee auf Ko-fi"
   es: "Invítame a un café en Ko-fi"
+ui.about.by:
+  en: "Created by"
+  it: "Creato da"
+  fr: "Créé par"
+  de: "Erstellt von"
+  es: "Creado por"

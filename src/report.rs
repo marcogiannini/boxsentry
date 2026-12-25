@@ -140,7 +140,7 @@ pub fn html(findings: &[&Finding]) -> String {
   <div class="card"><div class="n ok">{o}</div><div>{lo}</div></div>
 </section>
 {body}
-<footer>{footer} · BoxSentry {version} · <a href="https://github.com/marcogiannini/boxsentry">github.com/marcogiannini/boxsentry</a> · <a href="https://www.marcosbox.com">www.marcosbox.com</a></footer>
+<footer>{footer} · BoxSentry {version} · <a href="https://github.com/marcogiannini/boxsentry">github.com/marcogiannini/boxsentry</a> · <a href="https://www.marcosbox.com">www.marcosbox.com</a> · <a href="mailto:info@marcosbox.com">info@marcosbox.com</a></footer>
 </body>
 </html>
 "##,

@@ -228,6 +228,9 @@ fn command_in(text: &str) -> Option<String> {
 
 /// Pagina Ko-fi di Marco's Box per le donazioni.
 pub(crate) const KOFI_URL: &str = "https://ko-fi.com/marcosbox";
+/// Chi ha creato BoxSentry e come contattarlo.
+pub(crate) const AUTHOR: &str = "Marco Giannini";
+pub(crate) const CONTACT_EMAIL: &str = "info@marcosbox.com";
 
 pub struct BoxSentryApp {
     tab: Tab,

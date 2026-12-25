@@ -7,7 +7,7 @@
 <p align="center"><a href="https://ko-fi.com/marcosbox"><img src="https://img.shields.io/badge/Ko--fi-Soutenir_BoxSentry-FF5E5B?logo=ko-fi&logoColor=white" alt="Ko-fi"></a></p>
 
 **Contrôle de sécurité et de confidentialité pour Windows, macOS et Linux**, avec une interface graphique écrite en Rust ([egui](https://github.com/emilk/egui)).
-Un projet de [Marco's Box](https://www.marcosbox.com). · Site : [marcogiannini.github.io/boxsentry](https://marcogiannini.github.io/boxsentry/)
+Créé par **Marco Giannini** – [Marco's Box](https://www.marcosbox.com) · Contact : [info@marcosbox.com](mailto:info@marcosbox.com) · Site : [marcogiannini.github.io/boxsentry](https://marcogiannini.github.io/boxsentry/)
 
 BoxSentry vérifie votre ordinateur dans six domaines : **Système**, **Accès et données**, **Navigateurs**, **Vie privée**, **Réseau** et **Fuites et identité**. Pour chaque problème détecté, il explique **comment le corriger**, étape par étape, et ne modifie jamais rien tout seul.
 

@@ -51,7 +51,7 @@ Every release file is signed with minisign (public key `RWTJHwI6/aqZ7vapFOitxpCv
 
 ## Contact
 
-Questions about this policy: open an issue at https://github.com/marcogiannini/boxsentry/issues or write through https://www.marcosbox.com.
+Questions about this policy: open an issue at https://github.com/marcogiannini/boxsentry/issues or write to info@marcosbox.com (https://www.marcosbox.com).
 
 ---
 
@@ -71,4 +71,4 @@ BoxSentry è un programma gratuito e open source per il controllo di sicurezza e
 - L'elenco usato per scoprire cosa è cambiato (programmi all'avvio, estensioni, porte, certificati, nomi delle reti Wi-Fi salvate) e le spunte della lista degli account restano sul computer.
 - Il controllo degli aggiornamenti contatta GitHub e si può disattivare nelle Impostazioni. Gli aggiornamenti vengono installati solo se l'impronta SHA-256 e la firma minisign sono valide.
 
-Per domande: https://github.com/marcogiannini/boxsentry/issues oppure https://www.marcosbox.com.
+Per domande: https://github.com/marcogiannini/boxsentry/issues oppure scrivi a info@marcosbox.com (https://www.marcosbox.com).

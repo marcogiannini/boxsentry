@@ -234,8 +234,17 @@ impl BoxSentryApp {
             ui.label(tr!("ui.about.desc"));
             ui.add_space(10.0);
             image(ui, &logo, 300.0);
+            ui.add_space(4.0);
             ui.horizontal_wrapped(|ui| {
-                ui.hyperlink_to("www.marcosbox.com", "https://www.marcosbox.com");
+                ui.spacing_mut().item_spacing.x = 0.0;
+                ui.label(format!("{} ", tr!("ui.about.by")));
+                ui.label(RichText::new(AUTHOR).strong());
+                ui.label(" · Marco's Box");
+            });
+            ui.horizontal_wrapped(|ui| {
+                ui.hyperlink_to(format!("✉ {CONTACT_EMAIL}"), format!("mailto:{CONTACT_EMAIL}"));
+                ui.label("·");
+                ui.hyperlink_to("🌐 www.marcosbox.com", "https://www.marcosbox.com");
                 ui.label("·");
                 ui.hyperlink_to("GitHub", "https://github.com/marcogiannini/boxsentry");
             });
