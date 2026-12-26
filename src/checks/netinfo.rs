@@ -96,6 +96,7 @@ const KNOWN_DNS: &[(&str, &[&str])] = &[
     ("Mullvad DNS", &["194.242.2.", "2a07:e340::"]),
     ("CleanBrowsing", &["185.228.168.", "185.228.169.", "2a0d:2a00:"]),
     ("DNS4EU", &["86.54.11.", "2a13:1001::"]),
+    ("HaGeZi DNS", &["188.34.161.210", "159.69.155.94", "2a01:4f8:c17:1c66::1", "2a01:4f8:1c1c:d363::1"]),
     ("Control D", &["76.76.2.", "76.76.10.", "2606:1a40:"]),
     ("dns0.eu", &["193.110.81.0", "185.253.5.0", "193.110.81.1", "185.253.5.1", "2a0f:fc80::", "2a0f:fc81::"]),
     ("Comodo Secure DNS", &["8.26.56.26", "8.20.247.20"]),
@@ -535,6 +536,12 @@ fn resolve_v4(name: &str) -> Option<Vec<String>> {
 /// Valutazione: `answers` = risposte del DNS di sistema per FIXED_NAMES (None = nessuna
 /// risposta), `nx` = indirizzi restituiti per un nome inesistente.
 pub(crate) fn dns_integrity_verdict(answers: &[Option<Vec<String>>], nx: &[String]) -> Option<Finding> {
+    // Un DNS che filtra (HaGeZi, AdGuard, NextDNS…) può bloccare i nomi di altri servizi DNS
+    // rispondendo 0.0.0.0 o 127.x: è un blocco voluto, non una risposta falsificata.
+    let answers: Vec<Option<Vec<String>>> = answers.iter().map(|a| a.clone().filter(|a| !a.iter().all(|ip| is_sinkhole(ip)))).collect();
+    let answers = answers.as_slice();
+    let nx: Vec<String> = nx.iter().filter(|ip| !is_sinkhole(ip)).cloned().collect();
+    let nx = nx.as_slice();
     let checked: Vec<(&str, &Vec<String>)> = FIXED_NAMES.iter().zip(answers).filter_map(|((n, _), a)| a.as_ref().filter(|a| !a.is_empty()).map(|a| (*n, a))).collect();
     let wrong: Vec<String> = FIXED_NAMES
         .iter()
@@ -558,6 +565,11 @@ pub(crate) fn dns_integrity_verdict(answers: &[Option<Vec<String>>], nx: &[Strin
         );
     }
     (!checked.is_empty()).then(|| Finding::new(Category::Network, Severity::Ok, tr!("netinfo.hijack.ok")))
+}
+
+/// Indirizzi con cui i DNS filtranti rispondono per un nome bloccato.
+pub(crate) fn is_sinkhole(ip: &str) -> bool {
+    ip == "0.0.0.0" || ip == "::" || ip.starts_with("127.") || ip == "::1"
 }
 
 fn dns_integrity() -> Option<Finding> {
@@ -613,6 +625,9 @@ mod tests {
         assert_eq!(dns_integrity_verdict(&[ok(&["6.6.6.6"]), ok(&["6.6.6.6"]), ok(&["9.9.9.9"])], &[]).unwrap().severity, Severity::Critical);
         assert_eq!(dns_integrity_verdict(&[ok(&["1.1.1.1"]), ok(&["8.8.8.8"]), ok(&["9.9.9.9"])], &["92.242.132.24".into()]).unwrap().severity, Severity::Info);
         assert!(dns_integrity_verdict(&[None, None, None], &[]).is_none());
+        // DNS filtrante che blocca gli altri servizi DNS con 0.0.0.0: non è un dirottamento.
+        assert_eq!(dns_integrity_verdict(&[ok(&["0.0.0.0"]), ok(&["0.0.0.0"]), ok(&["9.9.9.9"])], &[]).unwrap().severity, Severity::Ok);
+        assert!(dns_integrity_verdict(&[ok(&["0.0.0.0"]), ok(&["0.0.0.0"]), ok(&["0.0.0.0"])], &["0.0.0.0".into()]).is_none());
     }
 
     use super::*;
@@ -623,6 +638,8 @@ mod tests {
         assert_eq!(known_dns("2606:4700:4700::1111"), Some("Cloudflare"));
         assert_eq!(known_dns("94.140.14.14"), Some("AdGuard DNS"));
         assert_eq!(known_dns("1.1.1.10"), None);
+        assert_eq!(known_dns("188.34.161.210"), Some("HaGeZi DNS"));
+        assert_eq!(known_dns("2a01:4f8:1c1c:d363::1"), Some("HaGeZi DNS"));
         assert!(is_local("192.168.1.1"));
         assert!(is_local("fe80::1%3"));
         assert!(is_local("100.72.1.1"));
