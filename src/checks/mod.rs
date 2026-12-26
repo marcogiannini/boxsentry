@@ -1,5 +1,6 @@
 pub mod access;
 pub mod browser;
+pub mod dnstest;
 pub mod domain;
 pub mod filecheck;
 pub mod headers;

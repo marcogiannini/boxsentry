@@ -202,6 +202,24 @@ fn phishing_lists() -> Option<(Vec<String>, Vec<String>)> {
     Some((u, d))
 }
 
+/// Piattaforme condivise: i loro sottodomini di phishing non sono adatti alla prova del DNS.
+const SHARED: &[&str] = &[
+    "google.com", "googleapis.com", "appspot.com", "firebaseapp.com", "web.app", "github.io", "weebly.com", "wixsite.com",
+    "blogspot.com", "vercel.app", "netlify.app", "pages.dev", "workers.dev", "glitch.me", "000webhostapp.com", "webflow.io",
+    "framer.app", "godaddysites.com", "square.site", "ipfs.io", "r2.dev",
+];
+
+/// Domini di phishing (Phishing Army e OpenPhish) per la prova pratica del DNS.
+pub(crate) fn phish_domains() -> Option<Vec<String>> {
+    let (urls, domains) = phishing_lists()?;
+    let mut all: Vec<String> = domains;
+    all.extend(urls.iter().filter_map(|u| reqwest::Url::parse(u).ok().and_then(|p| p.host_str().map(str::to_lowercase))));
+    all.sort();
+    all.dedup();
+    all.retain(|h| h.contains('.') && !h.starts_with(|c: char| c.is_ascii_digit()) && !SHARED.iter().any(|s| h == s || h.ends_with(&format!(".{s}"))));
+    Some(all)
+}
+
 pub(crate) fn listed(url: &str, host: &str, urls: &[String], domains: &[String]) -> bool {
     let u = url.to_lowercase();
     let u = u.trim_end_matches('/');

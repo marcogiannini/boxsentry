@@ -32,6 +32,7 @@ BoxSentry contacts third-party services only to perform checks that you start, o
 | Forgotten sensitive documents (on request) | none | file names and small text files in Downloads, Desktop, Documents and Pictures are read on the computer; nothing is sent |
 | QR code reading (on request) | none | the image is decoded on the computer; a link found in it goes to the link check |
 | Link check (on request) | OpenPhish, Phishing Army (list download), rdap.org, the link shortener (to read the destination) | the domain of the link; the site itself is never opened |
+| DNS test (full scan) | OpenPhish, Phishing Army (list download), Cloudflare and Google DNS over HTTPS | names of public phishing sites only, nothing about you; the sites are never opened |
 | Domain email security (on request) | Google / Cloudflare DNS-over-HTTPS | the domain you type |
 | File check (on request) | CIRCL hashlookup, Team Cymru | only the file's hash, never the file |
 | Browser and system version checks | Mozilla, Google, Vivaldi, endoflife.date | nothing personal (public version lists) |
@@ -65,7 +66,7 @@ BoxSentry è un programma gratuito e open source per il controllo di sicurezza e
 - L'autore **non raccoglie, non riceve e non conserva alcun dato** su di te o sul tuo computer. Non esiste un server di BoxSentry.
 - I controlli del computer avvengono **in locale**; risultati, impostazioni e cronologia restano solo sul tuo computer.
 - BoxSentry **non modifica mai il sistema da solo**: legge le impostazioni e suggerisce cosa fare.
-- I servizi esterni vengono contattati solo per i controlli che avvii tu o per le funzioni che attivi, inviando solo i dati necessari: l'email da cercare (XposedOrNot, LeakCheck), i primi 5 caratteri dell'impronta SHA-1 della password (Have I Been Pwned), il tuo IP pubblico (ipify, Shodan InternetDB, Team Cymru), il dominio di un link (liste di phishing, rdap.org), l'impronta di un file (CIRCL, Team Cymru). L'elenco completo è nella tabella in inglese qui sopra.
+- I servizi esterni vengono contattati solo per i controlli che avvii tu o per le funzioni che attivi, inviando solo i dati necessari: l'email da cercare (XposedOrNot, LeakCheck), i primi 5 caratteri dell'impronta SHA-1 della password (Have I Been Pwned), il tuo IP pubblico (ipify, Shodan InternetDB, Team Cymru), il dominio di un link (liste di phishing, rdap.org), per la prova del DNS solo nomi di siti di phishing pubblici (DNS su HTTPS di Cloudflare e Google), l'impronta di un file (CIRCL, Team Cymru). L'elenco completo è nella tabella in inglese qui sopra.
 - Il controllo delle password esportate legge il file CSV sul computer e invia solo i primi 5 caratteri dell'impronta di ogni password; il test della VPN invia il tuo IP pubblico e quello del server DNS a ipify, Akamai e Team Cymru; la ricerca dei documenti sensibili resta sul computer.
 - L'analisi di un'email resta sul computer: online viene controllato solo l'indirizzo del mittente. I codici QR vengono letti sul computer.
 - L'elenco usato per scoprire cosa è cambiato (programmi all'avvio, estensioni, porte, certificati, nomi delle reti Wi-Fi salvate) e le spunte della lista degli account restano sul computer.

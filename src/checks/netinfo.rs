@@ -506,8 +506,22 @@ pub fn collect(public_v4: Option<String>, router_wan: Option<String>) -> (NetInf
     }
 
     let mut out = Vec::new();
-    out.extend(dns_finding(&info.dns));
+    // Prova pratica: dice se il DNS blocca davvero i siti truffa, qualunque sia il server
+    // (anche un Pi-hole o AdGuard Home di casa, che dal solo indirizzo non si riconosce).
+    let test = super::dnstest::run();
+    let mut dns_f = dns_finding(&info.dns);
+    // Un server DNS sconosciuto che blocca i siti truffa è quasi sempre un DNS filtrante scelto
+    // dall'utente: niente avviso, solo un'informazione.
+    if let (Some(f), Some(t)) = (dns_f.as_mut(), test)
+        && t.verdict == super::dnstest::Verdict::Filters
+        && f.severity == Severity::Warning
+    {
+        f.severity = Severity::Info;
+        f.detail = format!("{}\n\n{}", tr!("dnstest.unknown_ok"), f.detail);
+    }
+    out.extend(dns_f);
     out.extend(dns_integrity());
+    out.extend(super::dnstest::finding(test));
     if info.cgnat == Some(true) {
         out.push(
             Finding::new(Category::Network, Severity::Info, tr!("netinfo.cgnat.title"))
