@@ -35,12 +35,12 @@ pub fn scan() -> Vec<Finding> {
 // ---------------------------------------------------------------------------
 
 /// Data delle firme da `clamscan --version`: "ClamAV 1.4.1/27480/Mon Dec  8 09:22:02 2026".
-pub(crate) fn clam_db_date(version: &str) -> Option<chrono::NaiveDate> {
+pub(crate) fn clam_db_date(version: &str) -> Option<crate::date::Date> {
     let date = version.trim().splitn(3, '/').nth(2)?;
     let date: Vec<&str> = date.split_whitespace().collect();
     // [giorno settimana, mese, giorno, ora, anno]
     let s = format!("{} {} {}", date.get(2)?, date.get(1)?, date.get(4)?);
-    chrono::NaiveDate::parse_from_str(&s, "%d %b %Y").ok()
+    crate::date::parse(&s, "%d %b %Y")
 }
 
 /// File infetti dall'output di clamscan: "percorso: Firma FOUND".
@@ -57,12 +57,12 @@ fn clamav() -> Vec<Finding> {
     let mut out = Vec::new();
     let version = crate::util::run(&clamscan.to_string_lossy(), &["--version"]).unwrap_or_default();
     match clam_db_date(&version) {
-        Some(d) if (chrono::Local::now().date_naive() - d).num_days() > 7 => out.push(
+        Some(d) if crate::date::days(d, crate::date::today()) > 7 => out.push(
             f(Severity::Warning, tr!("clam.old.title"))
-                .detail(tr!("clam.old.detail", date = d.format("%d/%m/%Y").to_string()))
+                .detail(tr!("clam.old.detail", date = crate::date::dmy(d)))
                 .advice(tr!(if cfg!(windows) { "clam.old.a_win" } else { "clam.old.a_unix" })),
         ),
-        Some(d) => out.push(f(Severity::Ok, tr!("clam.ok")).detail(tr!("clam.ok.detail", date = d.format("%d/%m/%Y").to_string()))),
+        Some(d) => out.push(f(Severity::Ok, tr!("clam.ok")).detail(tr!("clam.ok.detail", date = crate::date::dmy(d)))),
         None => {}
     }
 
@@ -159,7 +159,7 @@ mod tests {
     use super::*;
     #[test]
     fn clamav_output() {
-        assert_eq!(clam_db_date("ClamAV 1.4.1/27480/Mon Dec  8 09:22:02 2026\n"), chrono::NaiveDate::from_ymd_opt(2026, 12, 8));
+        assert_eq!(clam_db_date("ClamAV 1.4.1/27480/Mon Dec  8 09:22:02 2026\n"), crate::date::from_ymd(2026, 12, 8));
         assert_eq!(clam_db_date("ClamAV 1.4.1"), None);
         let out = "/home/m/Downloads/eicar.com: Win.Test.EICAR_HDB-1 FOUND\n";
         assert_eq!(clam_found(out), vec!["/home/m/Downloads/eicar.com: Win.Test.EICAR_HDB-1".to_string()]);

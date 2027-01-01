@@ -235,7 +235,7 @@ pub(crate) fn camera_mic() -> Option<Finding> {
             }
         }
     }
-    let now = chrono::Utc::now().timestamp();
+    let now = crate::date::unix_now();
     let uses = super::capability_usage(&items, now, 30);
     if uses.is_empty() {
         return None;
@@ -251,7 +251,7 @@ pub(crate) fn camera_mic() -> Option<Finding> {
             let when = if u.active {
                 tr!("win.cam.now")
             } else {
-                chrono::DateTime::from_timestamp(u.last, 0).map(|d| d.with_timezone(&chrono::Local).format("%d/%m/%Y %H:%M").to_string()).unwrap_or_default()
+                crate::date::unix_local(u.last, "%d/%m/%Y %H:%M").unwrap_or_default()
             };
             format!("• {} ({}) — {}", u.app, u.caps.iter().map(|c| cap_name(c)).collect::<Vec<_>>().join(", "), when)
         })

@@ -8,6 +8,7 @@ mod accounts;
 mod app;
 mod checks;
 mod config;
+mod date;
 mod history;
 mod inventory;
 mod i18n;

@@ -31,7 +31,7 @@ impl Entry {
         problems.sort();
         problems.dedup();
         Self {
-            date: chrono::Local::now().format("%Y-%m-%d %H:%M").to_string(),
+            date: crate::date::now("%Y-%m-%d %H:%M"),
             score: score(findings),
             counts: [n(Severity::Critical), n(Severity::Warning), n(Severity::Info), n(Severity::Ok)],
             problems,
@@ -58,7 +58,7 @@ impl Entry {
 
     /// Data in formato "GG/MM/AAAA HH:MM".
     pub fn date_local(&self) -> String {
-        chrono::NaiveDateTime::parse_from_str(&self.date, "%Y-%m-%d %H:%M").map(|d| d.format("%d/%m/%Y %H:%M").to_string()).unwrap_or_else(|_| self.date.clone())
+        crate::date::reformat(&self.date, "%Y-%m-%d %H:%M", "%d/%m/%Y %H:%M").unwrap_or_else(|| self.date.clone())
     }
 }
 

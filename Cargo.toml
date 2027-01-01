@@ -10,7 +10,7 @@ repository = "https://github.com/marcogiannini/boxsentry"
 readme = "README.md"
 
 [dependencies]
-chrono = { version = "0.4.45", default-features = false, features = ["clock", "std"] }
+jiff = "1.2"
 dirs = "7.0.0"
 eff-wordlist = "1.0.3"
 eframe = { version = "0.38", default-features = false, features = ["accesskit", "clipboard", "default_fonts", "glow", "links", "system_fonts", "wayland", "x11"] }

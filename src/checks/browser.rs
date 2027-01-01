@@ -315,8 +315,8 @@ impl LatestVersions {
         let tb = get_json("https://product-details.mozilla.org/1.0/thunderbird_versions.json");
         let get = |j: &Option<Value>, k: &str| j.as_ref().and_then(|v| v[k].as_str().map(String::from));
         let mozilla_fresh = get(&ff, "LAST_RELEASE_DATE")
-            .and_then(|d| chrono::NaiveDate::parse_from_str(&d, "%Y-%m-%d").ok())
-            .is_some_and(|d| chrono::Utc::now().date_naive() - d < chrono::Duration::days(GRACE_DAYS));
+            .and_then(|d| crate::date::ymd(&d))
+            .is_some_and(|d| crate::date::days(d, crate::date::today_utc()) < GRACE_DAYS);
         Self {
             chrome,
             edge,
@@ -355,7 +355,7 @@ fn edge_stable(v: &Value) -> Option<String> {
         "x64"
     };
     let stable = v.as_array()?.iter().find(|p| p["Product"] == "Stable")?;
-    let cutoff = chrono::Utc::now().naive_utc() - chrono::Duration::days(GRACE_DAYS);
+    let cutoff = crate::date::utc_days_ago(GRACE_DAYS);
     let mut best: Option<(&str, bool)> = None; // (versione, abbastanza vecchia)
     let mut best_old: Option<&str> = None;
     for r in stable["Releases"].as_array()? {
@@ -365,7 +365,7 @@ fn edge_stable(v: &Value) -> Option<String> {
         let Some(ver) = r["ProductVersion"].as_str() else { continue };
         let old_enough = r["PublishedTime"]
             .as_str()
-            .and_then(|t| chrono::NaiveDateTime::parse_from_str(t, "%Y-%m-%dT%H:%M:%S").ok())
+            .and_then(|t| crate::date::parse_datetime(t, "%Y-%m-%dT%H:%M:%S"))
             .is_some_and(|t| t <= cutoff);
         if best.is_none_or(|(b, _)| version_lt(b, ver)) {
             best = Some((ver, old_enough));
@@ -380,10 +380,10 @@ fn edge_stable(v: &Value) -> Option<String> {
 
 /// Sceglie la versione più recente già pubblicata da almeno `GRACE_DAYS` giorni; se non ce
 /// n'è nessuna, la più recente in assoluto. `items` = (versione, data di pubblicazione).
-fn newest_settled(items: impl Iterator<Item = (String, Option<chrono::NaiveDate>)>) -> Option<String> {
+fn newest_settled(items: impl Iterator<Item = (String, Option<crate::date::Date>)>) -> Option<String> {
     // Brave e Vivaldi distribuiscono gli aggiornamenti a scaglioni senza dire a quanti utenti:
     // si aspetta una settimana prima di considerare "uscita" una nuova versione.
-    let cutoff = chrono::Utc::now().date_naive() - chrono::Duration::days(SETTLE_DAYS);
+    let cutoff = crate::date::utc_days_ago(SETTLE_DAYS).date();
     let mut best: Option<String> = None;
     let mut best_old: Option<String> = None;
     for (v, date) in items {
@@ -405,7 +405,7 @@ fn brave_stable(v: &Value) -> Option<String> {
             return None;
         }
         let ver = r["tag_name"].as_str()?.trim_start_matches('v').to_string();
-        let date = r["published_at"].as_str().and_then(|d| chrono::NaiveDate::parse_from_str(d.get(..10)?, "%Y-%m-%d").ok());
+        let date = r["published_at"].as_str().and_then(|d| crate::date::ymd(d.get(..10)?));
         Some((ver, date))
     }))
 }
@@ -420,8 +420,7 @@ fn vivaldi_stable(xml: &str) -> Option<String> {
     newest_settled(xml.split("<item>").skip(1).filter_map(|item| {
         let ver = tag(item, "sparkle:version")?;
         let date = tag(item, "pubDate")
-            .and_then(|d| chrono::DateTime::parse_from_rfc2822(&d).ok())
-            .map(|d| d.date_naive());
+            .and_then(|d| crate::date::rfc2822(&d));
         Some((ver, date))
     }))
 }

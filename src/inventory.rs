@@ -28,7 +28,7 @@ pub fn track(kind: &str, current: &[String]) -> Vec<String> {
     let _guard = LOCK.lock().unwrap_or_else(|e| e.into_inner());
     let Some(p) = path() else { return vec![] };
     let mut v: Value = std::fs::read_to_string(&p).ok().and_then(|t| serde_json::from_str(&t).ok()).unwrap_or_else(|| json!({}));
-    let fresh = track_in(&mut v, kind, current, chrono::Utc::now().timestamp());
+    let fresh = track_in(&mut v, kind, current, crate::date::unix_now());
     if let Some(d) = p.parent() {
         let _ = std::fs::create_dir_all(d);
     }

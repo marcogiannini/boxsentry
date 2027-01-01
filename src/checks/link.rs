@@ -228,10 +228,10 @@ pub(crate) fn listed(url: &str, host: &str, urls: &[String], domains: &[String])
 }
 
 /// Data di registrazione del dominio da RDAP.
-fn registered(domain: &str) -> Option<chrono::NaiveDate> {
+fn registered(domain: &str) -> Option<crate::date::Date> {
     let v: serde_json::Value = http().get(format!("https://rdap.org/domain/{domain}")).timeout(Duration::from_secs(15)).send().ok()?.json().ok()?;
     let date = v["events"].as_array()?.iter().find(|e| e["eventAction"].as_str() == Some("registration"))?["eventDate"].as_str()?.get(..10)?.to_string();
-    chrono::NaiveDate::parse_from_str(&date, "%Y-%m-%d").ok()
+    crate::date::ymd(&date)
 }
 
 /// Pagine di uscita che contengono la destinazione in un parametro (es. google.com/url?q=…):
@@ -380,11 +380,11 @@ pub fn check(input: &str) -> Vec<Finding> {
         out.push(f(Severity::Warning, tr!("link.userinfo.title")).detail(tr!("link.userinfo.detail", host = a.host)).advice(tr!("link.a_dont")));
     }
     if let Some(date) = reg {
-        let days = (chrono::Local::now().date_naive() - date).num_days();
+        let days = crate::date::days(date, crate::date::today());
         if days < 30 {
-            out.push(f(Severity::Warning, tr!("link.young.title", days = days.max(0))).detail(tr!("link.young.detail", domain = a.domain, date = date.format("%d/%m/%Y"))).advice(tr!("link.a_dont")));
+            out.push(f(Severity::Warning, tr!("link.young.title", days = days.max(0))).detail(tr!("link.young.detail", domain = a.domain, date = crate::date::dmy(date))).advice(tr!("link.a_dont")));
         } else if days < 180 {
-            out.push(f(Severity::Info, tr!("link.recent.title", date = date.format("%d/%m/%Y"))).detail(tr!("link.recent.detail")));
+            out.push(f(Severity::Info, tr!("link.recent.title", date = crate::date::dmy(date))).detail(tr!("link.recent.detail")));
         }
     }
     if a.http {

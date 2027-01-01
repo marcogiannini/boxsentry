@@ -294,41 +294,41 @@ fn login() -> Vec<Finding> {
 pub(crate) struct Backup {
     pub name: String,
     /// Data dell'ultimo backup, se si riesce a leggerla.
-    pub last: Option<chrono::NaiveDate>,
+    pub last: Option<crate::date::Date>,
     /// Copia solo i file di sistema (istantanee), non i documenti.
     pub system_only: bool,
 }
 
 #[cfg_attr(not(any(target_os = "linux", target_os = "macos", windows)), allow(dead_code))]
-fn backup_tool(name: &str, last: Option<chrono::NaiveDate>) -> Backup {
+fn backup_tool(name: &str, last: Option<crate::date::Date>) -> Backup {
     Backup { name: name.to_string(), last, system_only: false }
 }
 
 /// Prima data "AAAA-MM-GG" presente in un testo.
 #[cfg_attr(not(any(target_os = "linux", target_os = "macos")), allow(dead_code))]
-pub(crate) fn first_date(text: &str) -> Option<chrono::NaiveDate> {
+pub(crate) fn first_date(text: &str) -> Option<crate::date::Date> {
     let b = text.as_bytes();
     (0..b.len().saturating_sub(9)).find_map(|i| {
         let s = text.get(i..i + 10)?;
         let ok = s.chars().enumerate().all(|(j, c)| if j == 4 || j == 7 { c == '-' } else { c.is_ascii_digit() });
-        if ok { chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").ok() } else { None }
+        if ok { crate::date::ymd(s) } else { None }
     })
 }
 
 #[allow(dead_code)]
-fn mtime_date(p: &Path) -> Option<chrono::NaiveDate> {
+fn mtime_date(p: &Path) -> Option<crate::date::Date> {
     let t = std::fs::metadata(p).and_then(|m| m.modified()).ok()?;
-    Some(chrono::DateTime::<chrono::Local>::from(t).date_naive())
+    crate::date::from_system_time(t)
 }
 
 /// Data di modifica più recente tra i file di una cartella.
 #[allow(dead_code)]
-fn newest_in(dir: &Path) -> Option<chrono::NaiveDate> {
+fn newest_in(dir: &Path) -> Option<crate::date::Date> {
     std::fs::read_dir(dir).ok()?.flatten().filter_map(|e| mtime_date(&e.path())).max()
 }
 
 /// Valutazione comune dei backup trovati.
-pub(crate) fn backup_verdict(found: &[Backup], today: chrono::NaiveDate, advice: &str) -> Finding {
+pub(crate) fn backup_verdict(found: &[Backup], today: crate::date::Date, advice: &str) -> Finding {
     let full: Vec<&Backup> = found.iter().filter(|b| !b.system_only).collect();
     if full.is_empty() {
         if let Some(b) = found.first() {
@@ -342,14 +342,14 @@ pub(crate) fn backup_verdict(found: &[Backup], today: chrono::NaiveDate, advice:
     let names = full.iter().map(|b| b.name.clone()).collect::<Vec<_>>().join(", ");
     match full.iter().filter_map(|b| b.last).max() {
         Some(last) => {
-            let days = (today - last).num_days().max(0);
+            let days = crate::date::days(last, today).max(0);
             if days > 30 {
                 f(Severity::Warning, tr!("backup.old.title", days = days))
-                    .detail(tr!("backup.old.detail", tool = names, date = last.format("%d/%m/%Y")))
+                    .detail(tr!("backup.old.detail", tool = names, date = crate::date::dmy(last)))
                     .advice(tr!("backup.old.a1"))
                     .advice(tr!("backup.a_321"))
             } else {
-                f(Severity::Ok, tr!("backup.ok.title")).detail(tr!("backup.ok.detail", tool = names, date = last.format("%d/%m/%Y")))
+                f(Severity::Ok, tr!("backup.ok.title")).detail(tr!("backup.ok.detail", tool = names, date = crate::date::dmy(last)))
             }
         }
         None => f(Severity::Ok, tr!("backup.found.title")).detail(tr!("backup.found.detail", tool = names)),
@@ -462,7 +462,7 @@ fn found_backups() -> Vec<Backup> {
 
 /// Data nel nome di un backup di Time Machine ("…/2026-12-01-101010.backup").
 #[cfg_attr(not(target_os = "macos"), allow(dead_code))]
-pub(crate) fn time_machine_date(path: &str) -> Option<chrono::NaiveDate> {
+pub(crate) fn time_machine_date(path: &str) -> Option<crate::date::Date> {
     path.rsplit('/').find_map(first_date)
 }
 
@@ -497,7 +497,7 @@ fn backup() -> Vec<Finding> {
     } else {
         "backup.a_linux"
     };
-    vec![backup_verdict(&found_backups(), chrono::Local::now().date_naive(), advice)]
+    vec![backup_verdict(&found_backups(), crate::date::today(), advice)]
 }
 
 // ---------------------------------------------------------------------------
@@ -758,8 +758,8 @@ mod tests {
 
     #[test]
     fn backup() {
-        let today = chrono::NaiveDate::from_ymd_opt(2026, 12, 12).unwrap();
-        let d = |s: &str| chrono::NaiveDate::parse_from_str(s, "%Y-%m-%d").ok();
+        let today = crate::date::from_ymd(2026, 12, 12).unwrap();
+        let d = |s: &str| crate::date::ymd(s);
         assert_eq!(backup_verdict(&[], today, "backup.a_linux").severity, Severity::Warning);
         let snap = Backup { name: "Timeshift".into(), last: None, system_only: true };
         assert_eq!(backup_verdict(std::slice::from_ref(&snap), today, "backup.a_linux").severity, Severity::Warning);

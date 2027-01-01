@@ -748,7 +748,7 @@ impl eframe::App for BoxSentryApp {
             self.results.insert(job, res);
         }
         if was_busy && !self.scan_busy() {
-            self.last_scan = Some(chrono::Local::now().format("%H:%M").to_string());
+            self.last_scan = Some(crate::date::now("%H:%M"));
             if self.full_pending {
                 self.full_pending = false;
                 self.save_history();

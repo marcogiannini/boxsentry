@@ -36,15 +36,15 @@ pub fn hashes(path: &Path) -> std::io::Result<(String, String)> {
 }
 
 /// Risposta del Malware Hash Registry: "1221154281 53" → (data, percentuale di rilevamento).
-pub(crate) fn parse_mhr(txt: &str) -> Option<(chrono::NaiveDate, u32)> {
+pub(crate) fn parse_mhr(txt: &str) -> Option<(crate::date::Date, u32)> {
     let mut it = txt.trim_matches('"').split_whitespace();
     let ts: i64 = it.next()?.parse().ok()?;
     let pct: u32 = it.next()?.parse().ok()?;
-    Some((chrono::DateTime::from_timestamp(ts, 0)?.date_naive(), pct))
+    Some((crate::date::from_unix(ts)?, pct))
 }
 
 /// `Some(Some(..))` = malware noto, `Some(None)` = non presente, `None` = servizio non raggiungibile.
-fn mhr(sha1: &str) -> Option<Option<(chrono::NaiveDate, u32)>> {
+fn mhr(sha1: &str) -> Option<Option<(crate::date::Date, u32)>> {
     for base in ["https://cloudflare-dns.com/dns-query", "https://dns.google/resolve"] {
         let Ok(resp) = http().get(format!("{base}?name={sha1}.malware.hash.cymru.com&type=TXT")).header("Accept", "application/dns-json").send() else { continue };
         let Ok(v) = resp.json::<serde_json::Value>() else { continue };
@@ -88,7 +88,7 @@ pub fn check(path_str: &str) -> Vec<Finding> {
     match bad {
         Some(Some((date, pct))) => vec![
             f(Severity::Critical, tr!("file.malware.title", pct = pct))
-                .detail(format!("{}\n\n{}", tr!("file.malware.detail", date = date.format("%d/%m/%Y")), ids))
+                .detail(format!("{}\n\n{}", tr!("file.malware.detail", date = crate::date::dmy(date)), ids))
                 .advice(tr!("file.malware.a1"))
                 .advice(tr!("file.malware.a2"))
                 .advice(vt),
@@ -110,7 +110,7 @@ mod tests {
         assert_eq!(s256, "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad");
         assert_eq!(s1, "a9993e364706816aba3e25717850c26c9cd0d89d");
         let (d, pct) = parse_mhr("\"1221154281 53\"").unwrap();
-        assert_eq!((d.format("%Y").to_string(), pct), ("2008".to_string(), 53));
+        assert_eq!((d.strftime("%Y").to_string(), pct), ("2008".to_string(), 53));
         assert!(parse_mhr("").is_none());
     }
 }

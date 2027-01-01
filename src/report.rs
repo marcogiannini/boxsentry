@@ -26,11 +26,11 @@ fn mask(s: &str) -> String {
 }
 
 pub fn file_name() -> String {
-    format!("boxsentry-report-{}.html", chrono::Local::now().format("%Y-%m-%d"))
+    format!("boxsentry-report-{}.html", crate::date::now("%Y-%m-%d"))
 }
 
 pub fn html(findings: &[&Finding]) -> String {
-    let now = chrono::Local::now().format("%Y-%m-%d %H:%M").to_string();
+    let now = crate::date::now("%Y-%m-%d %H:%M");
     let host = crate::util::run("hostname", &[]).map(|s| s.trim().to_string()).unwrap_or_default();
     let sc = score(findings);
     let grade_class = if sc >= 85 { "ok" } else if sc >= 60 { "warning" } else { "critical" };

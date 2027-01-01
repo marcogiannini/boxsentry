@@ -238,7 +238,7 @@ fn fingerprint(ip: &str) -> String {
 /// Confronta l'IP con quello visto nei controlli precedenti. Sul disco resta solo
 /// un'impronta dell'indirizzo con la data, così l'IP non viene mai salvato.
 fn ip_history(ip: &str) -> IpKind {
-    let today = chrono::Local::now().date_naive();
+    let today = crate::date::today();
     let Some(path) = history_path() else { return IpKind::Unknown };
     let prev: Value = std::fs::read_to_string(&path).ok().and_then(|s| serde_json::from_str(&s).ok()).unwrap_or(Value::Null);
     let fp = fingerprint(ip);
@@ -254,13 +254,13 @@ fn ip_history(ip: &str) -> IpKind {
     kind
 }
 
-pub(crate) fn history_kind(prev: &Value, fp: &str, today: chrono::NaiveDate) -> IpKind {
+pub(crate) fn history_kind(prev: &Value, fp: &str, today: crate::date::Date) -> IpKind {
     let Some(old) = prev["fp"].as_str() else { return IpKind::Unknown };
     if old != fp {
         return IpKind::Changed;
     }
-    let since = prev["since"].as_str().and_then(|d| chrono::NaiveDate::parse_from_str(d, "%Y-%m-%d").ok());
-    match since.map(|s| (today - s).num_days()) {
+    let since = prev["since"].as_str().and_then(crate::date::ymd);
+    match since.map(|s| crate::date::days(s, today)) {
         Some(d) if d >= 7 => IpKind::SameSince(d),
         _ => IpKind::Unknown,
     }
@@ -676,7 +676,7 @@ mod tests {
 
     #[test]
     fn storico_ip() {
-        let today = chrono::NaiveDate::from_ymd_opt(2026, 12, 11).unwrap();
+        let today = crate::date::from_ymd(2026, 12, 11).unwrap();
         let prev = serde_json::json!({"fp": "abc", "since": "2026-11-01"});
         assert_eq!(history_kind(&prev, "abc", today), IpKind::SameSince(40));
         assert_eq!(history_kind(&prev, "xyz", today), IpKind::Changed);

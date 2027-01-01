@@ -214,7 +214,7 @@ pub fn remember(devices: &[Device]) {
         .and_then(|t| serde_json::from_str::<Value>(&t).ok())
         .and_then(|v| v["devices"].as_array().cloned())
         .unwrap_or_default();
-    let today = chrono::Local::now().format("%Y-%m-%d").to_string();
+    let today = crate::date::now("%Y-%m-%d");
     for d in devices {
         if !list.iter().any(|x| x["mac"].as_str() == Some(&d.mac)) {
             list.push(json!({ "mac": d.mac, "name": d.name, "vendor": d.vendor, "first_seen": today }));

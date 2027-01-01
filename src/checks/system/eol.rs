@@ -1,7 +1,7 @@
 //! Fine del supporto di macOS e delle distribuzioni Linux, secondo endoflife.date.
 //! Le date sono quelle ufficiali dei produttori, raccolte in un unico elenco pubblico.
 
-use chrono::NaiveDate;
+use crate::date::Date as NaiveDate;
 use serde_json::Value;
 
 use crate::model::{Category, Finding, Severity};
@@ -90,11 +90,11 @@ pub fn check(os: &Os) -> Option<Finding> {
         .ok()?
         .json()
         .ok()?;
-    evaluate(os, &list, chrono::Local::now().date_naive())
+    evaluate(os, &list, crate::date::today())
 }
 
 fn date(v: &Value) -> Option<NaiveDate> {
-    v.as_str().and_then(|s| NaiveDate::parse_from_str(s, "%Y-%m-%d").ok())
+    v.as_str().and_then(crate::date::ymd)
 }
 
 /// Logica separata dalla rete, per poterla verificare nei test.
@@ -110,7 +110,7 @@ pub fn evaluate(os: &Os, list: &Value, today: NaiveDate) -> Option<Finding> {
         _ => eol.is_some_and(|d| d <= today),
     };
     let newest = all.first().and_then(|e| e["cycle"].as_str()).unwrap_or("");
-    let fmt = |d: NaiveDate| d.format("%d/%m/%Y").to_string();
+    let fmt = |d: NaiveDate| crate::date::dmy(d);
 
     let upgrade_advice = |finding: Finding| -> Finding {
         let finding = match &os.how {
@@ -138,7 +138,7 @@ pub fn evaluate(os: &Os, list: &Value, today: NaiveDate) -> Option<Finding> {
         return Some(upgrade_advice(f(Severity::Critical, tr!("os.eol.past.title", os = os.label)).detail(detail)));
     }
     match eol {
-        Some(d) if (d - today).num_days() <= SOON_DAYS => Some(upgrade_advice(
+        Some(d) if crate::date::days(today, d) <= SOON_DAYS => Some(upgrade_advice(
             f(Severity::Warning, tr!("os.eol.soon.title", os = os.label, date = fmt(d))).detail(tr!("os.eol.soon.detail")),
         )),
         Some(d) => Some(f(Severity::Ok, tr!("os.eol.until", os = os.label, date = fmt(d)))),
@@ -152,7 +152,7 @@ mod tests {
     use serde_json::json;
 
     fn day(s: &str) -> NaiveDate {
-        NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap()
+        crate::date::ymd(s).unwrap()
     }
 
     #[test]

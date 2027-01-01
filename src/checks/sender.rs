@@ -508,10 +508,10 @@ fn dns_signals(domain: &str, reg: &str, out: &mut Vec<Signal>) -> bool {
 }
 
 /// Data di registrazione da una risposta RDAP.
-pub(crate) fn rdap_registration(v: &Value) -> Option<chrono::NaiveDate> {
+pub(crate) fn rdap_registration(v: &Value) -> Option<crate::date::Date> {
     let ev = v["events"].as_array()?.iter().find(|e| e["eventAction"].as_str() == Some("registration"))?;
     let date = ev["eventDate"].as_str()?;
-    chrono::NaiveDate::parse_from_str(date.get(..10)?, "%Y-%m-%d").ok()
+    crate::date::ymd(date.get(..10)?)
 }
 
 fn age_signal(reg: &str, out: &mut Vec<Signal>) -> bool {
@@ -525,8 +525,8 @@ fn age_signal(reg: &str, out: &mut Vec<Signal>) -> bool {
     let Some(created) = resp.json::<Value>().ok().as_ref().and_then(rdap_registration) else {
         return false;
     };
-    let days = (chrono::Local::now().date_naive() - created).num_days();
-    let date = created.format("%d/%m/%Y").to_string();
+    let days = crate::date::days(created, crate::date::today());
+    let date = crate::date::dmy(created);
     out.push(match days {
         d if d < 30 => sig(Severity::Critical, tr!("sender.sig.new_domain", domain = reg, date = date, days = d.max(0))),
         d if d < 180 => sig(Severity::Warning, tr!("sender.sig.young_domain", domain = reg, date = date)),
@@ -727,7 +727,7 @@ mod tests {
     #[test]
     fn risposte_dei_servizi() {
         let rdap = serde_json::json!({"events": [{"eventAction": "expiration", "eventDate": "2030-01-01T00:00:00Z"}, {"eventAction": "registration", "eventDate": "2024-05-17T10:00:00Z"}]});
-        assert_eq!(rdap_registration(&rdap), chrono::NaiveDate::from_ymd_opt(2024, 5, 17));
+        assert_eq!(rdap_registration(&rdap), crate::date::from_ymd(2024, 5, 17));
         let sfs = serde_json::json!({"success": 1, "email": {"value": "x@y.com", "appears": 1, "frequency": 12, "lastseen": "2026-11-30 08:00:00", "confidence": 93.2}});
         assert_eq!(sfs_parse(&sfs), Some((12, "2026-11-30".to_string(), 93.2)));
         let clean = serde_json::json!({"success": 1, "email": {"value": "x@y.com", "appears": 0, "frequency": 0}});
