@@ -663,7 +663,7 @@ fn firefox_tracking(browser: &str, label: &str, profile: &Path, prefs: &str) -> 
     if !(trr == 2 || trr == 3) {
         items.push((tr!("browser.track.doh"), tr!("browser.track.doh.a_firefox")));
     }
-    if browser != "LibreWolf" {
+    if !is_librewolf(browser) {
         let addons = read_json(&profile.join("extensions.json")).unwrap_or(Value::Null);
         let has_blocker = addons["addons"].as_array().is_some_and(|a| {
             a.iter().any(|x| x["active"].as_bool() == Some(true) && x["id"].as_str().is_some_and(|id| FIREFOX_BLOCKERS.contains(&id)))
@@ -805,6 +805,24 @@ pub(crate) fn application_ini_version(text: &str) -> Option<String> {
     None
 }
 
+/// LibreWolf in qualunque forma: «LibreWolf», «LibreWolf (Flatpak)»…
+fn is_librewolf(name: &str) -> bool {
+    name.starts_with("LibreWolf")
+}
+
+/// Versione di un browser Mozilla da `flatpak info` (in qualunque lingua): la riga con un
+/// numero di versione plausibile («Version: 146.0.1-1»). La revisione del pacchetto («-1»)
+/// viene tolta.
+fn flatpak_app_version(info: &str) -> Option<String> {
+    info.lines().filter_map(|l| l.split_once(':').map(|x| x.1.trim())).find_map(|v| {
+        let v = v.split_once('-').map_or(v, |(a, b)| if b.chars().all(|c| c.is_ascii_digit()) && !b.is_empty() { a } else { v });
+        let plausible = v.split('.').next().is_some_and(|m| m.parse::<u32>().is_ok_and(|n| n >= 60))
+            && v.contains('.')
+            && v.chars().all(|c| c.is_ascii_digit() || c == '.' || c.is_ascii_alphabetic());
+        plausible.then(|| v.to_string())
+    })
+}
+
 /// Versione del programma installato (Firefox, LibreWolf o Thunderbird), letta da
 /// application.ini o dal gestore dei pacchetti. `None` se non si trova.
 fn mozilla_installed_version(name: &str) -> Option<String> {
@@ -820,10 +838,7 @@ fn mozilla_installed_version(name: &str) -> Option<String> {
                 "Thunderbird" => "org.mozilla.Thunderbird",
                 _ => return None,
             };
-            let info = run("flatpak", &["info", id])?;
-            return info.lines().filter_map(|l| l.split_once(':').map(|x| x.1.trim().to_string())).find(|v| {
-                v.split('.').next().is_some_and(|m| m.parse::<u32>().is_ok_and(|n| n >= 60)) && v.chars().all(|c| c.is_ascii_digit() || c == '.' || c.is_ascii_alphabetic())
-            });
+            return flatpak_app_version(&run("flatpak", &["info", id])?);
         }
         if name.contains("Snap") {
             let snap = base.to_lowercase();
@@ -889,7 +904,7 @@ fn scan_firefox(name: &str, base: &Path, latest: &LatestVersions, inventory: &mu
     if let Some(version) = mozilla_installed_version(name).or_else(|| newest_profile_version(base)) {
         // LibreWolf segue Firefox con qualche giorno di ritardo: si segnala solo un ritardo
         // di almeno due versioni principali rispetto a Firefox.
-        let fresh = latest.mozilla_fresh || name == "LibreWolf";
+        let fresh = latest.mozilla_fresh || is_librewolf(name);
         out.extend(mozilla_version(name, &version, &latest.firefox, &latest.firefox_esr, fresh, false));
     }
     for profile in firefox_profiles(base) {
@@ -1127,4 +1142,29 @@ mod tests {
         assert!(ok(mozilla_version("Firefox", "153.9.0", &rel, &esr, false, false)));
         assert!(!ok(mozilla_version("Thunderbird", "153.8.0", &rel, &esr, false, true)));
     }
+
+    #[test]
+    fn librewolf_flatpak_come_librewolf() {
+        assert!(is_librewolf("LibreWolf"));
+        assert!(is_librewolf("LibreWolf (Flatpak)"));
+        assert!(!is_librewolf("Firefox (Flatpak)"));
+        // LibreWolf una versione indietro rispetto a Firefox non è segnalato.
+        let latest = Some("147.0".to_string());
+        let f = mozilla_version("LibreWolf (Flatpak)", "146.0.1", &latest, &None, is_librewolf("LibreWolf (Flatpak)"), false).unwrap();
+        assert_eq!(f.severity, Severity::Ok);
+        // Due versioni indietro sì.
+        let f = mozilla_version("LibreWolf (Flatpak)", "145.0.2", &latest, &None, true, false).unwrap();
+        assert_eq!(f.severity, Severity::Critical);
+    }
+
+    #[test]
+    fn versione_da_flatpak_info() {
+        let en = "LibreWolf - Web browser\n\n          ID: io.gitlab.librewolf-community\n         Ref: app/io.gitlab.librewolf-community/x86_64/stable\n        Arch: x86_64\n      Branch: stable\n     Version: 146.0.1-1\n     License: MPL-2.0\n      Origin: flathub\n  Collection: org.flathub.Stable\nInstallation: system\n   Installed: 312.4 MB\n     Runtime: org.freedesktop.Platform/x86_64/25.08\n         Sdk: org.freedesktop.Sdk/x86_64/25.08\n\n      Commit: 4f1e9a0c2b\n     Subject: Update to 146.0.1-1\n        Date: 2026-12-20 10:12:01 +0000\n";
+        assert_eq!(flatpak_app_version(en).as_deref(), Some("146.0.1"));
+        let it = "     Versione: 147.0\n      Licenza: MPL-2.0\n";
+        assert_eq!(flatpak_app_version(it).as_deref(), Some("147.0"));
+        assert_eq!(flatpak_app_version("   Version: 128.6.0esr\n").as_deref(), Some("128.6.0esr"));
+        assert_eq!(flatpak_app_version("Arch: x86_64\nInstalled: 312.4 MB\n"), None);
+    }
+
 }
