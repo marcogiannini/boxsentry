@@ -33,6 +33,10 @@ Inoltre:
 - **Programmi installati da aggiornare** con [winget](https://github.com/microsoft/winget-cli) (Windows) e [Homebrew](https://brew.sh) (macOS).
 - **Vulnerabilità note corrette dagli aggiornamenti in sospeso** (Debian, Ubuntu, Pop!_OS, Alpine) con [OSV.dev](https://osv.dev): vengono segnalate solo le falle che l'aggiornamento disponibile corregge davvero.
 - **Programmi in esecuzione con nomi sospetti** (Windows): nomi di virus e strumenti di attacco noti (Mimikatz, njRAT, XMRig…), finti processi di Windows fuori dalla cartella di sistema (svchost.exe in AppData), nomi che li imitano (scvhost.exe, svch0st.exe), doppie estensioni (fattura.pdf.exe) e programmi senza firma digitale avviati da cartelle temporanee, Download o Cestino. BoxSentry non chiude e non cancella nulla.
+- **Attività pianificate sospette**: su Windows l'Utilità di pianificazione (attività che partono da cartelle temporanee o Download, PowerShell nascosto, attività nascoste fuori dalle cartelle di sistema), su Linux /etc/crontab e /etc/cron.d, su macOS il crontab. Segnala anche le attività comparse di recente.
+- **Programmi di controllo remoto** (Windows, macOS, Linux): AnyDesk, TeamViewer, RustDesk, Supremo, UltraViewer, ScreenConnect, Assistenza rapida e altri. Se uno è aperto avvisa e spiega cosa fare se qualcuno te l'ha fatto installare al telefono (truffa del «finto tecnico»).
+- **Protezione antimanomissioni di Defender e SmartScreen** (Windows): impediscono ai malware di spegnere l'antivirus e avvisano prima di aprire programmi poco conosciuti.
+- **Macro di Office e LibreOffice**: avvisa se Word, Excel, PowerPoint (Windows e Mac) o LibreOffice eseguono le macro dei documenti senza chiedere.
 - **Programmi che partono all'avvio** (chiavi Run ed Esecuzione automatica, LaunchAgents, autostart, servizi systemd dell'utente e crontab), con avviso per quelli in posizioni sospette.
 - **Aggiornamenti del firmware** (BIOS/UEFI, SSD, dock…) con [fwupd](https://fwupd.org) su Linux.
 - **Servizi raggiungibili dagli altri dispositivi della rete**, con il nome del servizio quando è noto, e **porte dei container Docker** aperte a tutta la rete (anche quelle che scavalcano ufw/firewalld).
@@ -211,6 +215,10 @@ src/
     ├── system/          Sistema: Windows, macOS, Linux, fine supporto (eol.rs), porte in ascolto, Docker,
     │                    hosts, proxy e certificati (trust.rs)
     ├── software.rs      programmi da aggiornare (winget, Homebrew) e vulnerabilità note (OSV.dev)
+    ├── tasks.rs         attività pianificate
+    ├── remote.rs        programmi di controllo remoto
+    ├── macros.rs        macro di Office e LibreOffice
+    ├── winprotect.rs    antimanomissioni di Defender e SmartScreen (Windows)
     ├── processes.rs     programmi in esecuzione con nomi sospetti (Windows)
     ├── startup.rs       programmi all'avvio e operazioni pianificate
     ├── vpntest.rs       test della VPN (IPv4, IPv6, DNS)

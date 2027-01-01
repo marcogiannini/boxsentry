@@ -21,7 +21,16 @@ pub fn scan() -> Vec<Finding> {
         let a = s.spawn(super::software::scan);
         let b = s.spawn(super::startup::scan);
         let c = s.spawn(super::tools::scan);
-        let d = s.spawn(super::processes::scan);
+        let d = s.spawn(|| {
+            let (p, t, r, m, w) = std::thread::scope(|s| {
+                let t = s.spawn(super::tasks::scan);
+                let r = s.spawn(super::remote::scan);
+                let m = s.spawn(super::macros::scan);
+                let w = s.spawn(super::winprotect::scan);
+                (super::processes::scan(), t.join().unwrap_or_default(), r.join().unwrap_or_default(), m.join().unwrap_or_default(), w.join().unwrap_or_default())
+            });
+            [w, p, t, r, m].concat()
+        });
         let mut out = base();
         out.extend(a.join().unwrap_or_default());
         (out, b.join().unwrap_or_default(), c.join().unwrap_or_default(), d.join().unwrap_or_default())

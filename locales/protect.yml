@@ -1,0 +1,243 @@
+_version: 2
+
+# --- Attività pianificate ----------------------------------------------------------
+changes.tasks.title:
+  en: "%{n} new scheduled tasks"
+  it: "%{n} nuove attività pianificate"
+  fr: "%{n} nouvelles tâches planifiées"
+  de: "%{n} neue geplante Aufgaben"
+  es: "%{n} tareas programadas nuevas"
+changes.tasks.title.one:
+  en: "A new scheduled task"
+  it: "Una nuova attività pianificata"
+  fr: "Une nouvelle tâche planifiée"
+  de: "Eine neue geplante Aufgabe"
+  es: "Una tarea programada nueva"
+changes.tasks.a1:
+  en: "Programs often add a task to check for updates. If you don't recognise it, look up its name online and remove it, then run a scan with your antivirus."
+  it: "Spesso i programmi aggiungono un'attività per cercare aggiornamenti. Se non la riconosci, cerca il nome su internet e rimuovila, poi fai una scansione con l'antivirus."
+  fr: "Les programmes ajoutent souvent une tâche pour rechercher des mises à jour. Si vous ne la reconnaissez pas, cherchez son nom sur internet et supprimez-la, puis lancez une analyse antivirus."
+  de: "Programme fügen oft eine Aufgabe zur Update-Suche hinzu. Wenn Sie sie nicht kennen, suchen Sie den Namen im Internet und entfernen Sie sie, dann scannen Sie mit Ihrem Virenschutz."
+  es: "A menudo los programas añaden una tarea para buscar actualizaciones. Si no la reconoces, busca su nombre en internet y elimínala; después haz un análisis con el antivirus."
+tasks.ok.title:
+  en: "No suspicious scheduled task (%{n} checked)"
+  it: "Nessuna attività pianificata sospetta (%{n} controllate)"
+  fr: "Aucune tâche planifiée suspecte (%{n} vérifiées)"
+  de: "Keine verdächtige geplante Aufgabe (%{n} geprüft)"
+  es: "Ninguna tarea programada sospechosa (%{n} comprobadas)"
+tasks.ok.title.one:
+  en: "No suspicious scheduled task (1 checked)"
+  it: "Nessuna attività pianificata sospetta (1 controllata)"
+  fr: "Aucune tâche planifiée suspecte (1 vérifiée)"
+  de: "Keine verdächtige geplante Aufgabe (1 geprüft)"
+  es: "Ninguna tarea programada sospechosa (1 comprobada)"
+tasks.sus.title:
+  en: "%{n} suspicious scheduled tasks"
+  it: "%{n} attività pianificate sospette"
+  fr: "%{n} tâches planifiées suspectes"
+  de: "%{n} verdächtige geplante Aufgaben"
+  es: "%{n} tareas programadas sospechosas"
+tasks.sus.title.one:
+  en: "A suspicious scheduled task"
+  it: "Un'attività pianificata sospetta"
+  fr: "Une tâche planifiée suspecte"
+  de: "Eine verdächtige geplante Aufgabe"
+  es: "Una tarea programada sospechosa"
+tasks.why.hidden:
+  en: "It is a hidden task and it does not run from the Windows or Program Files folders."
+  it: "È un'attività nascosta e non parte dalle cartelle di Windows o dei Programmi."
+  fr: "C'est une tâche masquée et elle ne se lance pas depuis les dossiers Windows ou Programmes."
+  de: "Es ist eine versteckte Aufgabe und startet nicht aus dem Windows- oder Programme-Ordner."
+  es: "Es una tarea oculta y no se inicia desde las carpetas de Windows o de Archivos de programa."
+tasks.where.win:
+  en: "Open Task Scheduler (Win+R → taskschd.msc), find the task by name, right-click → Disable, and delete it if you don't know it. Tick View → Show Hidden Tasks to see the hidden ones."
+  it: "Apri l'Utilità di pianificazione (Win+R → taskschd.msc), trova l'attività per nome, clic destro → Disabilita, ed eliminala se non la conosci. Per vedere quelle nascoste spunta Visualizza → Mostra attività nascoste."
+  fr: "Ouvrez le Planificateur de tâches (Win+R → taskschd.msc), trouvez la tâche par son nom, clic droit → Désactiver, et supprimez-la si vous ne la connaissez pas. Cochez Affichage → Afficher les tâches masquées pour voir les tâches masquées."
+  de: "Öffnen Sie die Aufgabenplanung (Win+R → taskschd.msc), suchen Sie die Aufgabe nach Namen, Rechtsklick → Deaktivieren, und löschen Sie sie, wenn Sie sie nicht kennen. Unter Ansicht → Ausgeblendete Aufgaben anzeigen sehen Sie die versteckten."
+  es: "Abre el Programador de tareas (Win+R → taskschd.msc), busca la tarea por su nombre, clic derecho → Deshabilitar, y elimínala si no la conoces. Marca Ver → Mostrar tareas ocultas para ver las ocultas."
+tasks.where.mac:
+  en: "See the scheduled commands with «crontab -l» in Terminal and remove the ones you don't know with «crontab -e»."
+  it: "Guarda i comandi pianificati con «crontab -l» nel Terminale e togli quelli che non conosci con «crontab -e»."
+  fr: "Affichez les commandes planifiées avec « crontab -l » dans le Terminal et supprimez celles que vous ne connaissez pas avec « crontab -e »."
+  de: "Zeigen Sie die geplanten Befehle mit „crontab -l“ im Terminal an und entfernen Sie unbekannte mit „crontab -e“."
+  es: "Mira los comandos programados con «crontab -l» en el Terminal y quita los que no conozcas con «crontab -e»."
+tasks.where.linux:
+  en: "The files are in /etc/cron.d and /etc/crontab: open them with «sudo nano …» and remove the lines you don't know, or ask on your distribution's forum."
+  it: "I file sono in /etc/cron.d e /etc/crontab: aprili con «sudo nano …» e togli le righe che non conosci, oppure chiedi sul forum della tua distribuzione."
+  fr: "Les fichiers se trouvent dans /etc/cron.d et /etc/crontab : ouvrez-les avec « sudo nano … » et supprimez les lignes inconnues, ou demandez sur le forum de votre distribution."
+  de: "Die Dateien liegen in /etc/cron.d und /etc/crontab: Öffnen Sie sie mit „sudo nano …“ und entfernen Sie unbekannte Zeilen, oder fragen Sie im Forum Ihrer Distribution."
+  es: "Los archivos están en /etc/cron.d y /etc/crontab: ábrelos con «sudo nano …» y quita las líneas que no conozcas, o pregunta en el foro de tu distribución."
+
+# --- Programmi di controllo remoto -------------------------------------------------
+remote.ok:
+  en: "No remote control program found"
+  it: "Nessun programma di controllo remoto"
+  fr: "Aucun programme de prise en main à distance"
+  de: "Kein Fernsteuerungsprogramm gefunden"
+  es: "Ningún programa de control remoto"
+remote.running.title:
+  en: "A remote control program is open: %{list}"
+  it: "È aperto un programma di controllo remoto: %{list}"
+  fr: "Un programme de prise en main à distance est ouvert : %{list}"
+  de: "Ein Fernsteuerungsprogramm ist geöffnet: %{list}"
+  es: "Hay un programa de control remoto abierto: %{list}"
+remote.running.detail:
+  en: "With this program someone can see your screen and use your computer from far away. It is fine if you are using it with a technician you trust. But it is also the tool of the «fake technician» scam: a call from the «bank», «Microsoft» or a courier convincing you to install it, and then the scammer opens your online banking."
+  it: "Con questo programma qualcuno può vedere lo schermo e usare il computer a distanza. Va bene se lo stai usando con un tecnico di fiducia. Ma è anche lo strumento della truffa del «finto tecnico»: una telefonata dalla «banca», da «Microsoft» o da un corriere che convince a installarlo, e poi il truffatore apre l'home banking."
+  fr: "Avec ce programme, quelqu'un peut voir votre écran et utiliser votre ordinateur à distance. C'est normal si vous l'utilisez avec un technicien de confiance. Mais c'est aussi l'outil de l'arnaque au « faux technicien » : un appel de la « banque », de « Microsoft » ou d'un livreur pour vous convaincre de l'installer, puis l'escroc ouvre votre banque en ligne."
+  de: "Mit diesem Programm kann jemand Ihren Bildschirm sehen und den Computer aus der Ferne bedienen. Das ist in Ordnung, wenn Sie es mit einem vertrauenswürdigen Techniker nutzen. Es ist aber auch das Werkzeug des „falschen Technikers“: Ein Anruf der „Bank“, von „Microsoft“ oder einem Paketdienst überredet Sie zur Installation, dann öffnet der Betrüger Ihr Online-Banking."
+  es: "Con este programa alguien puede ver tu pantalla y usar el ordenador a distancia. Está bien si lo usas con un técnico de confianza. Pero también es la herramienta de la estafa del «falso técnico»: una llamada del «banco», de «Microsoft» o de una mensajería que te convence para instalarlo, y luego el estafador abre tu banca online."
+remote.also_installed:
+  en: "Also installed: %{list}."
+  it: "Installati anche: %{list}."
+  fr: "Également installés : %{list}."
+  de: "Außerdem installiert: %{list}."
+  es: "También instalados: %{list}."
+remote.installed.title:
+  en: "%{n} remote control programs installed: %{list}"
+  it: "%{n} programmi di controllo remoto installati: %{list}"
+  fr: "%{n} programmes de prise en main à distance installés : %{list}"
+  de: "%{n} Fernsteuerungsprogramme installiert: %{list}"
+  es: "%{n} programas de control remoto instalados: %{list}"
+remote.installed.title.one:
+  en: "Remote control program installed: %{list}"
+  it: "Programma di controllo remoto installato: %{list}"
+  fr: "Programme de prise en main à distance installé : %{list}"
+  de: "Fernsteuerungsprogramm installiert: %{list}"
+  es: "Programa de control remoto instalado: %{list}"
+remote.installed.detail:
+  en: "It is not open now. These programs let someone see and use your computer from far away: useful for getting help, but also used in phone scams."
+  it: "Adesso non è aperto. Questi programmi permettono a qualcuno di vedere e usare il computer a distanza: utili per farsi aiutare, ma usati anche nelle truffe al telefono."
+  fr: "Il n'est pas ouvert en ce moment. Ces programmes permettent à quelqu'un de voir et d'utiliser votre ordinateur à distance : utiles pour se faire aider, mais aussi utilisés dans les arnaques téléphoniques."
+  de: "Es ist gerade nicht geöffnet. Mit diesen Programmen kann jemand Ihren Computer aus der Ferne sehen und bedienen: nützlich für Hilfe, aber auch bei Telefonbetrug verwendet."
+  es: "Ahora no está abierto. Estos programas permiten que alguien vea y use tu ordenador a distancia: útiles para pedir ayuda, pero también usados en estafas telefónicas."
+remote.a_scam:
+  en: "No bank, Microsoft, courier or police will ever call you to have one installed. If it happened: close the program, disconnect from the internet, then from another device change your online banking and email passwords and call your bank at its official number."
+  it: "Nessuna banca, Microsoft, corriere o forza dell'ordine ti telefona per fartene installare uno. Se è successo: chiudi il programma, scollega internet, poi da un altro dispositivo cambia le password dell'home banking e dell'email e chiama la banca al numero ufficiale."
+  fr: "Aucune banque, Microsoft, livreur ou police ne vous appellera pour vous en faire installer un. Si c'est arrivé : fermez le programme, déconnectez internet, puis depuis un autre appareil changez les mots de passe de votre banque en ligne et de votre e-mail et appelez votre banque au numéro officiel."
+  de: "Keine Bank, kein Microsoft, kein Paketdienst und keine Polizei ruft Sie an, damit Sie so ein Programm installieren. Wenn es passiert ist: Programm schließen, Internet trennen, dann von einem anderen Gerät die Passwörter für Online-Banking und E-Mail ändern und die Bank über die offizielle Nummer anrufen."
+  es: "Ningún banco, Microsoft, mensajería ni policía te llamará para que instales uno. Si ha pasado: cierra el programa, desconecta internet y, desde otro dispositivo, cambia las contraseñas de la banca online y del correo y llama a tu banco al número oficial."
+remote.a_trusted:
+  en: "If you are using it yourself or with a technician you trust, everything is fine: close it when you have finished."
+  it: "Se lo stai usando tu o con un tecnico di fiducia va tutto bene: chiudilo quando hai finito."
+  fr: "Si vous l'utilisez vous-même ou avec un technicien de confiance, tout va bien : fermez-le quand vous avez terminé."
+  de: "Wenn Sie es selbst oder mit einem vertrauenswürdigen Techniker nutzen, ist alles in Ordnung: Schließen Sie es, wenn Sie fertig sind."
+  es: "Si lo usas tú o con un técnico de confianza, todo está bien: ciérralo cuando termines."
+remote.a_uninstall:
+  en: "If you don't use it, uninstall it: Windows Settings → Apps, on Mac drag it to the Bin, on Linux from the Software Centre."
+  it: "Se non lo usi, disinstallalo: su Windows da Impostazioni → App, su Mac trascinalo nel Cestino, su Linux dal Centro software."
+  fr: "Si vous ne l'utilisez pas, désinstallez-le : sous Windows dans Paramètres → Applications, sur Mac glissez-le dans la Corbeille, sous Linux depuis la Logithèque."
+  de: "Wenn Sie es nicht nutzen, deinstallieren Sie es: unter Windows über Einstellungen → Apps, auf dem Mac in den Papierkorb ziehen, unter Linux über die Softwareverwaltung."
+  es: "Si no lo usas, desinstálalo: en Windows desde Configuración → Aplicaciones, en Mac arrástralo a la Papelera, en Linux desde el Centro de software."
+
+# --- Antimanomissioni e SmartScreen (Windows) --------------------------------------
+winprot.tamper.ok:
+  en: "Microsoft Defender tamper protection is on"
+  it: "La protezione antimanomissioni di Microsoft Defender è attiva"
+  fr: "La protection contre les falsifications de Microsoft Defender est activée"
+  de: "Der Manipulationsschutz von Microsoft Defender ist aktiv"
+  es: "La protección contra alteraciones de Microsoft Defender está activada"
+winprot.tamper.title:
+  en: "Microsoft Defender tamper protection is off"
+  it: "La protezione antimanomissioni di Microsoft Defender è disattivata"
+  fr: "La protection contre les falsifications de Microsoft Defender est désactivée"
+  de: "Der Manipulationsschutz von Microsoft Defender ist ausgeschaltet"
+  es: "La protección contra alteraciones de Microsoft Defender está desactivada"
+winprot.tamper.detail:
+  en: "It stops other programs from turning off the antivirus or adding exclusions: it is the first thing malware tries to do."
+  it: "Impedisce agli altri programmi di spegnere l'antivirus o di aggiungere esclusioni: è la prima cosa che prova a fare un malware."
+  fr: "Elle empêche les autres programmes de désactiver l'antivirus ou d'ajouter des exclusions : c'est la première chose qu'un logiciel malveillant essaie de faire."
+  de: "Er verhindert, dass andere Programme den Virenschutz abschalten oder Ausnahmen hinzufügen: Genau das versucht Schadsoftware als Erstes."
+  es: "Impide que otros programas apaguen el antivirus o añadan exclusiones: es lo primero que intenta un malware."
+winprot.tamper.a1:
+  en: "Windows Security → Virus & threat protection → Manage settings → turn on «Tamper Protection»."
+  it: "Sicurezza di Windows → Protezione da virus e minacce → Gestisci impostazioni → attiva «Protezione antimanomissioni»."
+  fr: "Sécurité Windows → Protection contre les virus et menaces → Gérer les paramètres → activez « Protection contre les falsifications »."
+  de: "Windows-Sicherheit → Viren- & Bedrohungsschutz → Einstellungen verwalten → „Manipulationsschutz“ einschalten."
+  es: "Seguridad de Windows → Protección antivirus y contra amenazas → Administrar la configuración → activa «Protección contra alteraciones»."
+winprot.ss.ok:
+  en: "SmartScreen is on"
+  it: "SmartScreen è attivo"
+  fr: "SmartScreen est activé"
+  de: "SmartScreen ist aktiv"
+  es: "SmartScreen está activado"
+winprot.ss.title:
+  en: "SmartScreen is off"
+  it: "SmartScreen è disattivato"
+  fr: "SmartScreen est désactivé"
+  de: "SmartScreen ist ausgeschaltet"
+  es: "SmartScreen está desactivado"
+winprot.ss.apps:
+  en: "for programs and files you download"
+  it: "per i programmi e i file scaricati"
+  fr: "pour les programmes et fichiers téléchargés"
+  de: "für heruntergeladene Programme und Dateien"
+  es: "para los programas y archivos descargados"
+winprot.ss.edge:
+  en: "in Microsoft Edge (set by a policy)"
+  it: "in Microsoft Edge (impostato da un criterio)"
+  fr: "dans Microsoft Edge (défini par une stratégie)"
+  de: "in Microsoft Edge (per Richtlinie festgelegt)"
+  es: "en Microsoft Edge (establecido por una directiva)"
+winprot.ss.store:
+  en: "for Microsoft Store apps"
+  it: "per le app del Microsoft Store"
+  fr: "pour les applications du Microsoft Store"
+  de: "für Apps aus dem Microsoft Store"
+  es: "para las aplicaciones de Microsoft Store"
+winprot.ss.detail:
+  en: "SmartScreen warns you before you open a program or a site that is little known or reported as dangerous."
+  it: "SmartScreen avvisa prima di aprire un programma o un sito poco conosciuto o segnalato come pericoloso."
+  fr: "SmartScreen vous avertit avant d'ouvrir un programme ou un site peu connu ou signalé comme dangereux."
+  de: "SmartScreen warnt Sie, bevor Sie ein wenig bekanntes oder als gefährlich gemeldetes Programm oder eine solche Website öffnen."
+  es: "SmartScreen te avisa antes de abrir un programa o un sitio poco conocido o denunciado como peligroso."
+winprot.ss.a1:
+  en: "Windows Security → App & browser control → Reputation-based protection settings → turn on «Check apps and files» and «SmartScreen for Microsoft Edge». If it is greyed out, a policy or another program has turned it off."
+  it: "Sicurezza di Windows → Controllo app e browser → Impostazioni della protezione basata sulla reputazione → attiva «Controlla app e file» e «SmartScreen per Microsoft Edge». Se è grigio, l'ha spento un criterio o un altro programma."
+  fr: "Sécurité Windows → Contrôle des applications et du navigateur → Paramètres de protection fondée sur la réputation → activez « Vérifier les applications et les fichiers » et « SmartScreen pour Microsoft Edge ». Si c'est grisé, une stratégie ou un autre programme l'a désactivé."
+  de: "Windows-Sicherheit → App- & Browsersteuerung → Einstellungen für zuverlässigkeitsbasierten Schutz → „Apps und Dateien überprüfen“ und „SmartScreen für Microsoft Edge“ einschalten. Ist es ausgegraut, hat eine Richtlinie oder ein anderes Programm es abgeschaltet."
+  es: "Seguridad de Windows → Control de aplicaciones y navegador → Configuración de protección basada en la reputación → activa «Comprobar aplicaciones y archivos» y «SmartScreen para Microsoft Edge». Si está en gris, lo ha desactivado una directiva u otro programa."
+
+# --- Macro di Office e LibreOffice -------------------------------------------------
+macro.ok:
+  en: "Office macros ask before running"
+  it: "Le macro di Office chiedono conferma prima di partire"
+  fr: "Les macros Office demandent confirmation avant de s'exécuter"
+  de: "Office-Makros fragen vor dem Ausführen nach"
+  es: "Las macros de Office piden confirmación antes de ejecutarse"
+macro.title:
+  en: "Macros run without asking in %{list}"
+  it: "Le macro partono senza chiedere in %{list}"
+  fr: "Les macros s'exécutent sans demander dans %{list}"
+  de: "Makros laufen ohne Nachfrage in %{list}"
+  es: "Las macros se ejecutan sin preguntar en %{list}"
+macro.detail:
+  en: "Macros are small programs inside documents and spreadsheets. With this setting, just opening an attachment runs the code it contains: it is still one of the most common ways to infect a computer."
+  it: "Le macro sono piccoli programmi dentro documenti e fogli di calcolo. Con questa impostazione basta aprire un allegato per eseguire il codice che contiene: è ancora uno dei modi più comuni per infettare un computer."
+  fr: "Les macros sont de petits programmes dans les documents et les tableurs. Avec ce réglage, il suffit d'ouvrir une pièce jointe pour exécuter le code qu'elle contient : c'est encore l'un des moyens les plus courants d'infecter un ordinateur."
+  de: "Makros sind kleine Programme in Dokumenten und Tabellen. Mit dieser Einstellung reicht das Öffnen eines Anhangs, um den enthaltenen Code auszuführen: Das ist immer noch einer der häufigsten Infektionswege."
+  es: "Las macros son pequeños programas dentro de documentos y hojas de cálculo. Con este ajuste basta con abrir un adjunto para ejecutar el código que contiene: sigue siendo una de las formas más comunes de infectar un ordenador."
+macro.a_office_win:
+  en: "In Word, Excel and PowerPoint: File → Options → Trust Center → Trust Center Settings → Macro Settings → «Disable VBA macros with notification». If it is greyed out, ask whoever manages the computer."
+  it: "In Word, Excel e PowerPoint: File → Opzioni → Centro protezione → Impostazioni Centro protezione → Impostazioni macro → «Disattiva macro VBA con notifica». Se è grigio, chiedi a chi gestisce il computer."
+  fr: "Dans Word, Excel et PowerPoint : Fichier → Options → Centre de gestion de la confidentialité → Paramètres → Paramètres des macros → « Désactiver les macros VBA avec notification ». Si c'est grisé, demandez à la personne qui gère l'ordinateur."
+  de: "In Word, Excel und PowerPoint: Datei → Optionen → Trust Center → Einstellungen für das Trust Center → Makroeinstellungen → „VBA-Makros mit Benachrichtigung deaktivieren“. Ist es ausgegraut, fragen Sie, wer den Computer verwaltet."
+  es: "En Word, Excel y PowerPoint: Archivo → Opciones → Centro de confianza → Configuración del Centro de confianza → Configuración de macros → «Deshabilitar macros de VBA con notificación». Si está en gris, pregunta a quien gestiona el ordenador."
+macro.a_office_mac:
+  en: "In Word, Excel and PowerPoint for Mac: menu (app name) → Settings → Security → Macro security → «Disable all macros with notification»."
+  it: "In Word, Excel e PowerPoint per Mac: menu (nome dell'app) → Impostazioni → Sicurezza → Sicurezza macro → «Disabilita tutte le macro con notifica»."
+  fr: "Dans Word, Excel et PowerPoint pour Mac : menu (nom de l'app) → Réglages → Sécurité → Sécurité des macros → « Désactiver toutes les macros avec notification »."
+  de: "In Word, Excel und PowerPoint für Mac: Menü (Name der App) → Einstellungen → Sicherheit → Makrosicherheit → „Alle Makros mit Benachrichtigung deaktivieren“."
+  es: "En Word, Excel y PowerPoint para Mac: menú (nombre de la app) → Configuración → Seguridad → Seguridad de macros → «Deshabilitar todas las macros con notificación»."
+macro.a_libre:
+  en: "In LibreOffice: Tools → Options → LibreOffice → Security → Macro Security → choose «High» (or at least «Medium», which asks every time)."
+  it: "In LibreOffice: Strumenti → Opzioni → LibreOffice → Sicurezza → Sicurezza macro → scegli «Alto» (o almeno «Medio», che chiede ogni volta)."
+  fr: "Dans LibreOffice : Outils → Options → LibreOffice → Sécurité → Sécurité des macros → choisissez « Élevé » (ou au moins « Moyen », qui demande à chaque fois)."
+  de: "In LibreOffice: Extras → Optionen → LibreOffice → Sicherheit → Makrosicherheit → „Hoch“ wählen (oder mindestens „Mittel“, das jedes Mal nachfragt)."
+  es: "En LibreOffice: Herramientas → Opciones → LibreOffice → Seguridad → Seguridad de macros → elige «Alta» (o al menos «Media», que pregunta cada vez)."
+macro.a_attach:
+  en: "Only enable macros in a document when you know who sent it and were expecting it."
+  it: "Attiva le macro di un documento solo se sai chi te l'ha mandato e te lo aspettavi."
+  fr: "N'activez les macros d'un document que si vous savez qui vous l'a envoyé et que vous l'attendiez."
+  de: "Aktivieren Sie Makros in einem Dokument nur, wenn Sie wissen, wer es geschickt hat, und es erwartet haben."
+  es: "Activa las macros de un documento solo si sabes quién te lo ha enviado y lo esperabas."

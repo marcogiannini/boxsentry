@@ -33,6 +33,10 @@ Also:
 - **Installed programs that need updating** via [winget](https://github.com/microsoft/winget-cli) (Windows) and [Homebrew](https://brew.sh) (macOS).
 - **Known vulnerabilities fixed by pending updates** (Debian, Ubuntu, Pop!_OS, Alpine) via [OSV.dev](https://osv.dev): only flaws that the available update actually fixes are reported.
 - **Running programs with suspicious names** (Windows): names of known viruses and attack tools (Mimikatz, njRAT, XMRig…), fake Windows processes outside the system folder (svchost.exe in AppData), names imitating them (scvhost.exe, svch0st.exe), double extensions (invoice.pdf.exe) and unsigned programs started from temporary folders, Downloads or the Recycle Bin. BoxSentry does not end or delete anything.
+- **Suspicious scheduled tasks**: Task Scheduler on Windows (tasks started from temporary or Downloads folders, hidden PowerShell, hidden tasks outside system folders), /etc/crontab and /etc/cron.d on Linux, crontab on macOS. New tasks are reported too.
+- **Remote control programs** (Windows, macOS, Linux): AnyDesk, TeamViewer, RustDesk, Supremo, UltraViewer, ScreenConnect, Quick Assist and others. If one is open, it warns you and explains what to do if someone made you install it over the phone (“fake technician” scam).
+- **Defender tamper protection and SmartScreen** (Windows): they stop malware from turning off the antivirus and warn you before opening little-known programs.
+- **Office and LibreOffice macros**: warns if Word, Excel, PowerPoint (Windows and Mac) or LibreOffice run document macros without asking.
 - **Programs that start automatically** (Run keys and Startup folder, LaunchAgents, autostart, user systemd services and crontab), with a warning for those in suspicious locations.
 - **Firmware updates** (BIOS/UEFI, SSDs, docks…) with [fwupd](https://fwupd.org) on Linux.
 - **Services reachable by other devices on the network**, with the service name when known, and **Docker container ports** open to the whole network (including those that bypass ufw/firewalld).
@@ -211,6 +215,10 @@ src/
     ├── system/          System: Windows, macOS, Linux, end of support (eol.rs), listening ports, Docker,
     │                    hosts, proxy and certificates (trust.rs)
     ├── software.rs      programs to update (winget, Homebrew) and known vulnerabilities (OSV.dev)
+    ├── tasks.rs         scheduled tasks
+    ├── remote.rs        remote control programs
+    ├── macros.rs        Office and LibreOffice macros
+    ├── winprotect.rs    Defender tamper protection and SmartScreen (Windows)
     ├── processes.rs     running programs with suspicious names (Windows)
     ├── startup.rs       start-up programs and scheduled tasks
     ├── vpntest.rs       VPN test (IPv4, IPv6, DNS)

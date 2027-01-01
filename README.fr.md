@@ -33,6 +33,10 @@ En plus :
 - **Programmes installés à mettre à jour** avec [winget](https://github.com/microsoft/winget-cli) (Windows) et [Homebrew](https://brew.sh) (macOS).
 - **Vulnérabilités connues corrigées par les mises à jour en attente** (Debian, Ubuntu, Pop!_OS, Alpine) avec [OSV.dev](https://osv.dev) : seules les failles réellement corrigées par la mise à jour disponible sont signalées.
 - **Programmes en cours d'exécution aux noms suspects** (Windows) : noms de virus et d'outils d'attaque connus (Mimikatz, njRAT, XMRig…), faux processus Windows hors du dossier système (svchost.exe dans AppData), noms qui les imitent (scvhost.exe, svch0st.exe), doubles extensions (facture.pdf.exe) et programmes non signés lancés depuis des dossiers temporaires, Téléchargements ou la Corbeille. BoxSentry n'arrête et ne supprime rien.
+- **Tâches planifiées suspectes** : le Planificateur de tâches sous Windows (tâches lancées depuis des dossiers temporaires ou Téléchargements, PowerShell masqué, tâches masquées hors des dossiers système), /etc/crontab et /etc/cron.d sous Linux, crontab sous macOS. Les nouvelles tâches sont aussi signalées.
+- **Programmes de prise en main à distance** (Windows, macOS, Linux) : AnyDesk, TeamViewer, RustDesk, Supremo, UltraViewer, ScreenConnect, Assistance rapide et d'autres. S'il y en a un d'ouvert, il vous avertit et explique quoi faire si quelqu'un vous l'a fait installer au téléphone (arnaque au « faux technicien »).
+- **Protection contre les falsifications de Defender et SmartScreen** (Windows) : elles empêchent les logiciels malveillants de désactiver l'antivirus et avertissent avant d'ouvrir des programmes peu connus.
+- **Macros Office et LibreOffice** : avertit si Word, Excel, PowerPoint (Windows et Mac) ou LibreOffice exécutent les macros des documents sans demander.
 - **Programmes lancés au démarrage** (clés Run et dossier Démarrage, LaunchAgents, autostart, services systemd de l'utilisateur et crontab), avec un avertissement pour ceux placés à des endroits suspects.
 - **Mises à jour du micrologiciel** (BIOS/UEFI, SSD, stations d'accueil…) avec [fwupd](https://fwupd.org) sous Linux.
 - **Services accessibles par les autres appareils du réseau**, avec le nom du service quand il est connu, et **ports des conteneurs Docker** ouverts à tout le réseau (y compris ceux qui contournent ufw/firewalld).
@@ -211,6 +215,10 @@ src/
     ├── system/          Système : Windows, macOS, Linux, fin de support (eol.rs), ports à l'écoute, Docker,
     │                    hosts, proxy et certificats (trust.rs)
     ├── software.rs      programmes à mettre à jour (winget, Homebrew) et vulnérabilités connues (OSV.dev)
+    ├── tasks.rs         tâches planifiées
+    ├── remote.rs        prise en main à distance
+    ├── macros.rs        macros Office et LibreOffice
+    ├── winprotect.rs    protection contre les falsifications et SmartScreen (Windows)
     ├── processes.rs     programmes en cours d'exécution aux noms suspects (Windows)
     ├── startup.rs       programmes au démarrage et tâches planifiées
     ├── vpntest.rs       test du VPN (IPv4, IPv6, DNS)

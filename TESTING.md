@@ -54,6 +54,15 @@ Controlla che questi risultati siano **giusti** rispetto al computer:
 - [ ] Programmi in esecuzione: su un PC pulito compare «Nessun programma in esecuzione con un nome sospetto».
 - [ ] Copia `C:\Windows\System32\notepad.exe` in Download due volte, con i nomi `fattura.pdf.exe` e `svchost.exe`, e avvia entrambe le copie. Riesegui il controllo.
   → Compaiono due problemi gravi: doppia estensione e finto programma di Windows, con PID e percorso. Chiudi i due Blocco note e cancella le copie.
+- [ ] Antimanomissioni e SmartScreen: su un PC con Defender compaiono «La protezione antimanomissioni di Microsoft Defender è attiva» e «SmartScreen è attivo». Con un altro antivirus l'antimanomissioni non compare.
+- [ ] Spegni «Controlla app e file» in Sicurezza di Windows → Controllo app e browser e riesegui il controllo.
+  → Compare «SmartScreen è disattivato». Riattivalo.
+- [ ] Attività pianificate: su un PC pulito compare «Nessuna attività pianificata sospetta (N controllate)».
+- [ ] In PowerShell crea un'attività di prova che avvia il Blocco note da Temp:
+  `Copy-Item C:\Windows\System32\notepad.exe $env:TEMP\prova.exe; Register-ScheduledTask -TaskName ProvaBoxSentry -Action (New-ScheduledTaskAction -Execute "$env:TEMP\prova.exe") -Trigger (New-ScheduledTaskTrigger -Daily -At 3am)`
+  → Riesegui il controllo: compare «Un'attività pianificata sospetta» con «\ProvaBoxSentry». Poi togli tutto: `Unregister-ScheduledTask ProvaBoxSentry -Confirm:$false; Remove-Item $env:TEMP\prova.exe`.
+- [ ] Macro di Office (se c'è Office): in Word, File → Opzioni → Centro protezione → Impostazioni macro → «Attiva tutte le macro».
+  → Compare «Le macro partono senza chiedere in Microsoft Word». Rimetti «Disattiva macro VBA con notifica».
 
 **macOS**
 - [ ] FileVault, Firewall, Gatekeeper e SIP: stato corretto.
@@ -61,12 +70,22 @@ Controlla che questi risultati siano **giusti** rispetto al computer:
 - [ ] Programmi da aggiornare: la lista è simile a `brew outdated` (se c'è Homebrew).
 - [ ] Elementi di login e LaunchAgent: uguali a Impostazioni di sistema → Generali → Elementi di login.
 - [ ] Fine supporto: la versione di macOS è indicata come supportata o no correttamente.
+- [ ] Attività pianificate: nel Terminale `(crontab -l; echo "0 3 * * * /tmp/prova") | crontab -`.
+  → Compare «Un'attività pianificata sospetta». Poi togli la riga con `crontab -e`.
+- [ ] Macro di Office (se c'è Office): in Word → Impostazioni → Sicurezza → «Abilita tutte le macro».
+  → Compare «Le macro partono senza chiedere in Microsoft Word». Rimetti «Disabilita tutte le macro con notifica».
 
 **Browser (entrambi)**
 - [ ] Ogni browser installato viene trovato, con la versione giusta.
 - [ ] Le estensioni elencate sono quelle installate.
 - [ ] Imposta un motore di ricerca insolito in un browser e riesegui il controllo.
   → Compare l'avviso di browser dirottato. Rimettilo come prima.
+
+**Tutti i sistemi**
+- [ ] Programmi di controllo remoto: senza programmi di questo tipo compare «Nessun programma di controllo remoto».
+- [ ] Installa AnyDesk (o TeamViewer) senza aprirlo: compare come informazione «Programma di controllo remoto installato». Aprilo e riesegui il controllo: diventa un avviso «È aperto un programma di controllo remoto: AnyDesk».
+- [ ] LibreOffice (se c'è): Strumenti → Opzioni → Sicurezza → Sicurezza macro → «Basso».
+  → Compare «Le macro partono senza chiedere in LibreOffice». Rimetti «Alto».
 
 ## 3. Falsi allarmi
 
